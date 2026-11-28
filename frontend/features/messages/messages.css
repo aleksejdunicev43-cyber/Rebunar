@@ -2414,8 +2414,7 @@
     box-shadow: 0 -8px 22px rgba(0, 0, 0, .18);
   }
 
-  .messages-layout.is-attachments-open ~ .mobile-navigation,
-  .app-layout:has(.messages-layout.is-attachments-open) .mobile-navigation {
+  body:has(.messages-layout.is-attachments-open) .mobile-navigation {
     display: none !important;
   }
 }
