@@ -3023,3 +3023,19 @@
 .is-message-selection-mode .messages-favorite-note-footer [data-delete-note] {
   display: none !important;
 }
+
+
+/* Favorites use the same selection controls as regular chat messages. */
+.is-message-selection-mode .messages-favorite-note .message-selection-check {
+  pointer-events: auto !important;
+  z-index: 8 !important;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.is-message-selection-mode .messages-favorite-note {
+  position: relative !important;
+}
+.is-message-selection-mode .messages-favorite-note.is-message-selected {
+  outline: 1px solid rgba(22,135,248,.58);
+  outline-offset: 1px;
+}

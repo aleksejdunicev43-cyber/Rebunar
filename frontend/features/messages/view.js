@@ -39,7 +39,6 @@ import {
   sendMessage,
   getSelfNotes,
   createSelfNote,
-  deleteSelfNote,
   deleteSelectedMessages,
   deleteSelectedSelfNotes,
   uploadSelfImage,
@@ -516,7 +515,7 @@ function exitMessageSelection() {
   conversation?.classList.remove('is-message-selection-mode');
   conversation?.querySelector('[data-message-selection-top]')?.remove();
   conversation?.querySelector('[data-message-selection-bottom]')?.remove();
-  outletRef?.querySelectorAll('.message-row.is-message-selected')?.forEach(row => row.classList.remove('is-message-selected'));
+  outletRef?.querySelectorAll('.message-row.is-message-selected, .messages-favorite-note.is-message-selected')?.forEach(row => row.classList.remove('is-message-selected'));
 }
 function enterMessageSelection(row) {
   if (!row || !outletRef) return;
@@ -595,12 +594,11 @@ function renderFavoriteNotes({ preserveScroll = false } = {}) {
 
   list.innerHTML = notes.length ? notes.map(note => `
     <article class="messages-favorite-note" data-note-pressable data-message-id="${Number(note.id)}">
-      <button type="button" class="message-selection-check" data-select-note aria-label="Выбрать заметку"><span></span></button>
+      <button type="button" class="message-selection-check" data-select-message aria-label="Выбрать заметку"><span></span></button>
       ${note.image_url ? `<img class="messages-favorite-image" src="${escapeHTML(note.image_url)}" alt="Сохранённое фото" loading="lazy">` : ''}
       ${note.text && note.text !== '[Фото]' ? `<p>${renderTextWithLinks(note.text)}</p>` : ''}
       <div class="messages-favorite-note-footer">
         <time>${escapeHTML(note.created_at || '')}</time>
-        <button type="button" data-delete-note="${Number(note.id)}">Удалить</button>
       </div>
     </article>
   `).join('') : '<div class="messages-status">Здесь будут твои личные заметки и фото</div>';
@@ -954,7 +952,12 @@ export function renderMessagesScreen(outlet, params = {}) {
 
   outlet.addEventListener('click', async event => {
     if (event.target.closest('[data-selection-close]')) { exitMessageSelection(); return; }
-    const selectToggle = event.target.closest('[data-select-message], [data-select-note]');
+    const favoriteRowTap = event.target.closest('.messages-favorite-note');
+    if (messageSelectionActive && favoriteRowTap && !event.target.closest('a,button,audio,input')) {
+      toggleMessageSelection(favoriteRowTap);
+      return;
+    }
+    const selectToggle = event.target.closest('[data-select-message]');
     if (selectToggle && messageSelectionActive) {
       toggleMessageSelection(selectToggle.closest('.message-row, .messages-favorite-note'));
       return;
@@ -1205,17 +1208,6 @@ export function renderMessagesScreen(outlet, params = {}) {
       return;
     }
 
-    const deleteButton = event.target.closest('[data-delete-note]');
-    if (deleteButton) {
-      try {
-        await deleteSelfNote(deleteButton.dataset.deleteNote);
-        notes = await getSelfNotes();
-        renderFavoriteNotes({ preserveScroll: true });
-        renderChatList(search.value);
-      } catch (error) {
-        showStatus(outlet.querySelector('[data-message-list]'), error.message);
-      }
-    }
   }, listenerOptions);
 
   outlet.addEventListener('input', event => {
