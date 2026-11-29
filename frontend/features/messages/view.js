@@ -296,6 +296,52 @@ function showStatus(container, message) {
   }
 }
 
+function renderTextWithLinks(value) {
+  return escapeHTML(value).replace(/(https?:\/\/[^\s<]+)/g, url =>
+    `<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`
+  );
+}
+
+async function shareCurrentLocation(button) {
+  const target = activeChat ? { ...activeChat } : null;
+  const list = outletRef?.querySelector('[data-message-list]');
+  if (!target || (!target.user_id && target.kind !== 'favorite')) return;
+  if (!navigator.geolocation?.getCurrentPosition) {
+    showStatus(list, 'Геолокация недоступна. Проверь разрешения браузера или приложения.');
+    return;
+  }
+  button.disabled = true;
+  try {
+    const position = await new Promise((resolve, reject) => {
+      navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 20000, maximumAge: 10000 });
+    });
+    const latitude = Number(position.coords.latitude.toFixed(6));
+    const longitude = Number(position.coords.longitude.toFixed(6));
+    const mapUrl = 'https://www.google.com/maps/search/?api=1&query=' + latitude + '%2C' + longitude;
+    const accuracy = Math.max(1, Math.round(position.coords.accuracy || 0));
+    const message = '📍 Моё местоположение\n' + mapUrl + '\nТочность: примерно ' + accuracy + ' м';
+    if (target.kind === 'favorite') {
+      await createSelfNote(message);
+      notes = await getSelfNotes();
+      if (activeChat?.kind === 'favorite') renderFavoriteNotes();
+      renderChatList(outletRef?.querySelector('[data-chat-search]')?.value || '');
+    } else {
+      await sendMessage(target.user_id, message);
+      if (activeChat?.user_id === target.user_id) renderMessages(await getChatHistory(target.user_id));
+      await loadChats();
+    }
+  } catch (error) {
+    const messages = {
+      1: 'Доступ к местоположению запрещён. Разреши геолокацию в настройках браузера или приложения.',
+      2: 'Не удалось определить местоположение. Проверь GPS и подключение к интернету.',
+      3: 'Определение местоположения заняло слишком много времени. Попробуй ещё раз.'
+    };
+    showStatus(outletRef?.querySelector('[data-message-list]'), messages[error?.code] || 'Не удалось отправить местоположение.');
+  } finally {
+    button.disabled = false;
+  }
+}
+
 function getChatName(chat) {
   return chat.display_name || chat.username || 'Пользователь';
 }
@@ -451,7 +497,7 @@ function renderMessages(messages, { preserveScroll = false, preservePosition = f
             ${message.image_url ? `<a class="message-image-link" href="${escapeHTML(message.image_url)}" target="_blank" rel="noopener"><img class="message-image" src="${escapeHTML(message.image_url)}" alt="Фотография" loading="lazy"></a>` : ''}
             ${message.audio_url ? `<audio class="message-audio" controls preload="metadata" src="${escapeHTML(message.audio_url)}"></audio>` : ''}
             ${message.poll ? pollMarkup(message.poll) : ''}
-            ${message.text && message.text !== '[Фото]' ? `<div class="message-text">${escapeHTML(message.text)}</div>` : ''}
+            ${message.text && message.text !== '[Фото]' ? `<div class="message-text">${renderTextWithLinks(message.text)}</div>` : ''}
           </div>
           <time class="message-time">${escapeHTML(message.created_at || '')}</time>
         </div>
@@ -479,7 +525,7 @@ function renderFavoriteNotes({ preserveScroll = false } = {}) {
   list.innerHTML = notes.length ? notes.map(note => `
     <article class="messages-favorite-note">
       ${note.image_url ? `<img class="messages-favorite-image" src="${escapeHTML(note.image_url)}" alt="Сохранённое фото" loading="lazy">` : ''}
-      ${note.text && note.text !== '[Фото]' ? `<p>${escapeHTML(note.text)}</p>` : ''}
+      ${note.text && note.text !== '[Фото]' ? `<p>${renderTextWithLinks(note.text)}</p>` : ''}
       <div class="messages-favorite-note-footer">
         <time>${escapeHTML(note.created_at || '')}</time>
         <button type="button" data-delete-note="${Number(note.id)}">Удалить</button>
@@ -558,7 +604,7 @@ async function openChat(user) {
         <button type="button" data-open-file><span>▤</span><small>Файл</small></button>
         <button type="button" data-attachment-coming="Опрос"><span>☷</span><small>Опрос</small></button>
         <button type="button" data-attachment-coming="Контакт"><span>♙</span><small>Контакт</small></button>
-        <button type="button" data-attachment-coming="Место"><span>⌖</span><small>Место</small></button>
+        <button type="button" data-share-location><span>⌖</span><small>Место</small></button>
       </nav>
     </form>
   `;
@@ -611,7 +657,7 @@ async function openFavorite() {
         <button type="button" data-open-file><span>▤</span><small>Файл</small></button>
         <button type="button" data-attachment-coming="Опрос"><span>☷</span><small>Опрос</small></button>
         <button type="button" data-attachment-coming="Контакт"><span>♙</span><small>Контакт</small></button>
-        <button type="button" data-attachment-coming="Место"><span>⌖</span><small>Место</small></button>
+        <button type="button" data-share-location><span>⌖</span><small>Место</small></button>
       </nav>
     </form>
   `;
@@ -941,6 +987,12 @@ export function renderMessagesScreen(outlet, params = {}) {
         const message = history.find(item => Number(item.poll?.id) === pollId);
         if (message?.poll) { message.poll.my_votes = []; card.outerHTML = pollMarkup(message.poll); }
       } catch (error) { showStatus(outlet.querySelector('[data-message-list]'), error.message); }
+      return;
+    }
+
+    const locationButton = event.target.closest('[data-share-location]');
+    if (locationButton) {
+      await shareCurrentLocation(locationButton);
       return;
     }
 
