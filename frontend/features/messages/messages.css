@@ -2995,3 +2995,27 @@
   max-width: 100%;
   box-sizing: border-box;
 }
+
+
+/* Selection and confirmed deletion in Favorites. */
+.is-message-selection-mode .messages-favorite-note {
+  position: relative;
+  padding-left: 46px;
+  box-sizing: border-box;
+}
+.is-message-selection-mode .messages-favorite-note .message-selection-check {
+  display: flex;
+  left: 10px;
+  top: 24px;
+  transform: none;
+}
+.is-message-selection-mode .messages-favorite-note.is-message-selected {
+  border-radius: 12px;
+  background: rgba(57,119,202,.13);
+}
+.messages-selection-bottombar.is-delete-confirmation .messages-selection-action.is-danger {
+  background: linear-gradient(135deg,#bd4051,#8f2938);
+}
+.messages-selection-bottombar.is-delete-confirmation .messages-selection-action.is-secondary {
+  background: rgba(255,255,255,.12);
+}
