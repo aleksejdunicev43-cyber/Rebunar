@@ -45,6 +45,20 @@ import {
   uploadMessageAudio
 } from './api.js';
 
+window.RebunarNativeContacts = {
+  onContactSelected(payload) {
+    let contact;
+    try { contact = JSON.parse(payload || '{}'); } catch { return; }
+    const form = outletRef?.querySelector('[data-send-form]');
+    const input = form?.querySelector('textarea[name="text"]');
+    if (!input || !contact.name) return;
+    const card = 'Контакт: ' + contact.name + (contact.phone ? '\nТелефон: ' + contact.phone : '');
+    input.value = input.value.trim() ? input.value.trim() + '\n\n' + card : card;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.focus();
+  }
+};
+
 let outletRef = null;
 let activeChat = null;
 let chats = [];
@@ -68,12 +82,9 @@ function closeImageViewer(fromHistory = false) {
   if (!activeImageViewer) return;
   const current = activeImageViewer;
   activeImageViewer = null;
-  window.removeEventListener('popstate', current.onPopState);
   window.removeEventListener('keydown', current.onKeyDown);
   current.overlay.remove();
-  if (!fromHistory && current.historyPushed && history.state?.rebunarImageViewer) {
-    history.back();
-  }
+
 }
 
 function openImageViewer(src, alt = 'Фотография') {
@@ -160,13 +171,16 @@ function openImageViewer(src, alt = 'Фотография') {
     zoom(event.deltaY < 0 ? 1.12 : 1 / 1.12);
   }, { passive: false });
 
-  window.addEventListener('popstate', onPopState);
   window.addEventListener('keydown', onKeyDown);
-  try {
-    history.pushState({ ...(history.state && typeof history.state === 'object' ? history.state : {}), rebunarImageViewer: true }, '');
-    current.historyPushed = true;
-  } catch {}
 }
+
+window.RebunarImageViewer = {
+  closeFromNativeBack() {
+    if (!activeImageViewer) return false;
+    closeImageViewer();
+    return true;
+  }
+};
 
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -758,8 +772,15 @@ export function renderMessagesScreen(outlet, params = {}) {
     }
 
     if (event.target.closest('[data-attach-message-image]')) {
-      if (window.AndroidMediaGallery?.loadRecentPhotos) window.AndroidMediaGallery.loadRecentPhotos();
-      else showStatus(outlet.querySelector('[data-message-list]'), 'Встроенная лента последних фотографий доступна в приложении Rebunar.');
+      const picker = outlet.querySelector('[data-message-image]');
+      if (picker) picker.click();
+      else showStatus(outlet.querySelector('[data-message-list]'), 'Не удалось открыть галерею.');
+      return;
+    }
+
+    if (event.target.closest('[data-attachment-coming="Контакт"]')) {
+      if (window.AndroidContacts?.pickContact) window.AndroidContacts.pickContact();
+      else showStatus(outlet.querySelector('[data-message-list]'), 'Выбор контакта доступен в приложении Rebunar.');
       return;
     }
 
