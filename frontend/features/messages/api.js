@@ -42,6 +42,14 @@ export function deleteSelfNote(noteId) {
   return api.delete(`/messages/self/${Number(noteId)}`);
 }
 
+export function deleteSelectedMessages(chatWithId, messageIds, scope) {
+  return api.post('/messages/delete', { chat_with_id: Number(chatWithId), message_ids: messageIds.map(Number), scope });
+}
+
+export function deleteSelectedSelfNotes(messageIds) {
+  return api.post('/messages/self/delete', { message_ids: messageIds.map(Number) });
+}
+
 
 export function uploadSelfImage(file) {
   const form = new FormData();
