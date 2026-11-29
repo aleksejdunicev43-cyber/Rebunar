@@ -3045,3 +3045,46 @@
 }
 
 
+
+
+/* Clean selection mode: select by tapping the message, without checkbox rails. */
+.message-selection-check {
+  display: none !important;
+}
+
+.is-message-selection-mode .messages-message-list {
+  gap: 8px !important;
+  padding: 70px 12px 76px !important;
+}
+
+.is-message-selection-mode .message-row {
+  gap: 7px !important;
+  padding: 3px 0 !important;
+}
+
+.is-message-selection-mode .message-row.is-message-selected {
+  border-radius: 14px !important;
+  background: rgba(36, 153, 119, .12) !important;
+}
+
+.is-message-selection-mode .message-row.is-message-selected .message-content {
+  padding: 0 !important;
+  border-radius: 14px;
+  background: transparent !important;
+}
+
+.is-message-selection-mode .message-row.is-message-selected .messages-bubble {
+  outline: 1px solid rgba(66, 190, 151, .62) !important;
+  outline-offset: 1px !important;
+}
+
+.messages-favorite-row {
+  gap: 0 !important;
+}
+
+.is-message-selection-mode .messages-favorite-row.is-message-selected .messages-favorite-note {
+  border-radius: 14px;
+  background: rgba(36, 153, 119, .12);
+  outline: 1px solid rgba(66, 190, 151, .62);
+  outline-offset: 1px;
+}
