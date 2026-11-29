@@ -934,7 +934,7 @@ export function renderMessagesScreen(outlet, params = {}) {
       if (holder && event.target === rows[rows.length - 1] && event.target.value.trim() && rows.length < 10) {
         const row = document.createElement('div');
         row.className = 'messages-poll-option-row';
-        row.innerHTML = '<input name="option" maxlength="120" placeholder="Вариант ' + (rows.length + 1) + '" required><button type="button" data-remove-poll-option aria-label="Удалить вариант">×</button>';
+        row.innerHTML = '<input name="option" maxlength="120" placeholder="Вариант ' + (rows.length + 1) + '"><button type="button" data-remove-poll-option aria-label="Удалить вариант">×</button>';
         holder.append(row);
       }
       return;
