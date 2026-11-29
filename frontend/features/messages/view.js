@@ -51,7 +51,7 @@ window.RebunarNativeContacts = {
   onContactSelected(payload) {
     let contact;
     try { contact = JSON.parse(payload || '{}'); } catch { return; }
-    const form = outletRef?.querySelector('[data-send-form]');
+    const form = outletRef?.querySelector('[data-send-form], [data-note-form]');
     const input = form?.querySelector('textarea[name="text"]');
     if (!input || !contact.name) return;
     const card = 'Контакт: ' + contact.name + (contact.phone ? '\nТелефон: ' + contact.phone : '');
@@ -204,6 +204,47 @@ function stopVoiceInput() {
   const current = voiceRecognition;
   voiceRecognition = null;
   try { current.stop(); } catch {}
+  outletRef?.querySelector('[data-note-form] [data-voice-input]')?.classList.remove('is-listening');
+}
+function toggleFavoriteVoiceInput(button) {
+  if (voiceRecognition) {
+    stopVoiceInput();
+    return;
+  }
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Recognition) {
+    showStatus(outletRef?.querySelector('[data-message-list]'), 'Голосовой ввод не поддерживается этим браузером.');
+    return;
+  }
+  const form = button.closest('[data-note-form]');
+  const input = form?.querySelector('textarea[name="text"]');
+  if (!input) return;
+  const recognition = new Recognition();
+  recognition.lang = 'ru-RU';
+  recognition.interimResults = false;
+  recognition.continuous = false;
+  voiceRecognition = recognition;
+  button.classList.add('is-listening');
+  recognition.onresult = event => {
+    const transcript = Array.from(event.results || []).slice(event.resultIndex || 0)
+      .map(result => result[0]?.transcript || '').join(' ').trim();
+    if (transcript) {
+      input.value = input.value.trim() ? input.value.trim() + ' ' + transcript : transcript;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.focus();
+    }
+  };
+  recognition.onerror = () => showStatus(outletRef?.querySelector('[data-message-list]'), 'Не удалось распознать речь. Проверь разрешение на микрофон.');
+  recognition.onend = () => {
+    if (voiceRecognition === recognition) voiceRecognition = null;
+    button.classList.remove('is-listening');
+  };
+  try { recognition.start(); }
+  catch {
+    voiceRecognition = null;
+    button.classList.remove('is-listening');
+    showStatus(outletRef?.querySelector('[data-message-list]'), 'Не удалось включить голосовой ввод.');
+  }
 }
 async function startVoiceRecording(form) {
   if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
@@ -553,12 +594,25 @@ async function openFavorite() {
     </header>
     <div class="messages-message-list messages-favorite-list" data-message-list></div>
     <form class="messages-compose messages-compose-signal messages-favorite-compose" data-note-form>
-      <input type="file" accept="image/jpeg,image/png,image/webp" data-favorite-image hidden>
+      <input type="file" accept="image/jpeg,image/png,image/webp" data-favorite-image multiple hidden>
+      <input type="file" accept="image/*" capture="environment" data-camera-image hidden>
+      <input type="file" data-favorite-file hidden>
       <div class="messages-compose-field">
-        <button type="button" class="messages-compose-toggle messages-attach-button" data-attach-image aria-label="Добавить фото" title="Добавить фото">＋</button>
+        <span class="messages-recording-label" data-recording-label hidden>Идёт запись…</span>
+        <button type="button" class="messages-compose-toggle" data-compose-toggle aria-label="Вложения" title="Вложения">＋</button>
         <textarea name="text" maxlength="5000" rows="1" placeholder="Записать заметку..." autocomplete="off" enterkeyhint="enter" aria-label="Текст заметки"></textarea>
-        <button type="submit" aria-label="Сохранить заметку" title="Сохранить заметку">➤</button>
+        <button type="button" class="messages-camera-button" data-open-camera aria-label="Камера" title="Камера">▣</button>
+        <button type="button" class="messages-mic-button" data-voice-input aria-label="Голосовой ввод" title="Голосовой ввод">🎙</button>
+        <button type="submit" aria-label="Сохранить заметку" title="Сохранить заметку" hidden>➤</button>
       </div>
+      <div class="messages-gallery-strip" data-compose-gallery aria-label="Последние фотографии"></div>
+      <nav class="messages-attachment-actions" data-attachment-actions aria-label="Вложения">
+        <button type="button" data-attach-message-image><span>▧</span><small>Галерея</small></button>
+        <button type="button" data-open-file><span>▤</span><small>Файл</small></button>
+        <button type="button" data-attachment-coming="Опрос"><span>☷</span><small>Опрос</small></button>
+        <button type="button" data-attachment-coming="Контакт"><span>♙</span><small>Контакт</small></button>
+        <button type="button" data-attachment-coming="Место"><span>⌖</span><small>Место</small></button>
+      </nav>
     </form>
   `;
 
@@ -755,6 +809,11 @@ export function renderMessagesScreen(outlet, params = {}) {
       openImageViewer(imageLink.href, imageLink.querySelector('img')?.alt || 'Фотография');
       return;
     }
+    const favoriteMic = event.target.closest('[data-voice-input]');
+    if (favoriteMic && activeChat?.kind === 'favorite') {
+      toggleFavoriteVoiceInput(favoriteMic);
+      return;
+    }
     const deleteChatButton = event.target.closest('[data-delete-chat]');
     if (deleteChatButton) {
       const userId = Number(deleteChatButton.dataset.deleteChat);
@@ -819,14 +878,9 @@ export function renderMessagesScreen(outlet, params = {}) {
       return;
     }
 
-        const attachButton = event.target.closest('[data-attach-image]');
-    if (attachButton) {
-      outlet.querySelector('[data-favorite-image]')?.click();
-      return;
-    }
     const composeToggle = event.target.closest('[data-compose-toggle]');
     if (composeToggle) {
-      const form = composeToggle.closest('[data-send-form]');
+      const form = composeToggle.closest('[data-send-form], [data-note-form]');
       if (mediaRecorder?.state === 'recording') {
         stopVoiceRecording(false);
         form?.querySelector('textarea[name="text"]')?.focus();
@@ -846,11 +900,15 @@ export function renderMessagesScreen(outlet, params = {}) {
       return;
     }
     if (event.target.closest('[data-open-file]')) {
-      outlet.querySelector('[data-message-file]')?.click();
+      outlet.querySelector(activeChat?.kind === 'favorite' ? '[data-favorite-file]' : '[data-message-file]')?.click();
       return;
     }
 
-    if (event.target.closest('[data-attachment-coming="Опрос"]')) { openPollCreator(); return; }
+    if (event.target.closest('[data-attachment-coming="Опрос"]')) {
+      if (activeChat?.kind === 'favorite') showStatus(outlet.querySelector('[data-message-list]'), 'Опросы доступны в обычных чатах.');
+      else openPollCreator();
+      return;
+    }
     if (event.target.closest('[data-poll-close]')) { closePollCreator(); return; }
 
     const removePollOption = event.target.closest('[data-remove-poll-option]');
@@ -893,7 +951,7 @@ export function renderMessagesScreen(outlet, params = {}) {
     }
 
     if (event.target.closest('[data-attach-message-image]')) {
-      const picker = outlet.querySelector('[data-message-image]');
+      const picker = outlet.querySelector(activeChat?.kind === 'favorite' ? '[data-favorite-image]' : '[data-message-image]');
       if (picker) picker.click();
       else showStatus(outlet.querySelector('[data-message-list]'), 'Не удалось открыть галерею.');
       return;
@@ -907,7 +965,7 @@ export function renderMessagesScreen(outlet, params = {}) {
 
     const nativePhoto = event.target.closest('[data-native-photo]');
     if (nativePhoto) {
-      if (!activeChat || activeChat.kind === 'favorite' || nativePhoto.dataset.busy === '1') return;
+      if (!activeChat || nativePhoto.dataset.busy === '1') return;
       nativePhoto.dataset.busy = '1';
       try {
         const dataUrl = window.AndroidMediaGallery?.readPhoto(nativePhoto.dataset.nativePhoto);
@@ -915,9 +973,16 @@ export function renderMessagesScreen(outlet, params = {}) {
         const blob = await (await fetch(dataUrl)).blob();
         if (blob.size > 10 * 1024 * 1024) throw new Error('Фотография должна быть меньше 10 МБ.');
         const file = new File([blob], 'rebunar-photo-' + Date.now() + '.jpg', { type: blob.type || 'image/jpeg' });
-        await uploadMessageImage(activeChat.user_id, file);
-        renderMessages(await getChatHistory(activeChat.user_id));
-        await loadChats();
+        if (activeChat.kind === 'favorite') {
+          await uploadSelfImage(file);
+          notes = await getSelfNotes();
+          renderFavoriteNotes();
+          renderChatList(search.value);
+        } else {
+          await uploadMessageImage(activeChat.user_id, file);
+          renderMessages(await getChatHistory(activeChat.user_id));
+          await loadChats();
+        }
       } catch (error) {
         showStatus(outlet.querySelector('[data-message-list]'), error.message);
       } finally {
@@ -954,7 +1019,7 @@ export function renderMessagesScreen(outlet, params = {}) {
     if (!event.target.matches('[data-send-form] textarea[name="text"], [data-note-form] textarea[name="text"]')) return;
     event.target.style.height = 'auto';
     event.target.style.height = Math.min(event.target.scrollHeight, 120) + 'px';
-    if (event.target.closest('[data-send-form]')) updateComposerAction(event.target.closest('[data-send-form]'));
+    updateComposerAction(event.target.closest('[data-send-form], [data-note-form]'));
   }, listenerOptions);
 
 
@@ -1021,6 +1086,7 @@ export function renderMessagesScreen(outlet, params = {}) {
       try {
         await createSelfNote(text);
         input.value = '';
+        updateComposerAction(event.target);
         notes = await getSelfNotes();
         renderFavoriteNotes();
         renderChatList(search.value);
@@ -1049,9 +1115,10 @@ export function renderMessagesScreen(outlet, params = {}) {
       }
       return;
     }
-    if (event.target.matches('[data-message-image], [data-camera-image]')) {
+    if (event.target.matches('[data-message-image], [data-camera-image], [data-favorite-image]')) {
       const files = Array.from(event.target.files || []);
-      if (!files.length || !activeChat || activeChat.kind === 'favorite') return;
+      if (!files.length || !activeChat) return;
+      const isFavorite = activeChat.kind === 'favorite';
       const valid = files.filter(file => file.size <= 10 * 1024 * 1024 && ['image/jpeg', 'image/png', 'image/webp'].includes(file.type));
       if (valid.length !== files.length) {
         showStatus(outlet.querySelector('[data-message-list]'), 'Поддерживаются JPG, PNG и WebP размером до 10 МБ каждое.');
@@ -1063,14 +1130,23 @@ export function renderMessagesScreen(outlet, params = {}) {
           return '<img src="' + url + '" alt="Выбранная фотография" class="messages-gallery-thumb">';
         }).join('');
       }
-      const form = outlet.querySelector('[data-send-form]');
+      const form = outlet.querySelector(isFavorite ? '[data-note-form]' : '[data-send-form]');
       const buttons = form?.querySelectorAll('button');
       buttons?.forEach(button => button.disabled = true);
       try {
-        for (const file of valid) await uploadMessageImage(activeChat.user_id, file);
+        for (const file of valid) {
+          if (isFavorite) await uploadSelfImage(file);
+          else await uploadMessageImage(activeChat.user_id, file);
+        }
         if (valid.length) {
-          renderMessages(await getChatHistory(activeChat.user_id));
-          await loadChats();
+          if (isFavorite) {
+            notes = await getSelfNotes();
+            renderFavoriteNotes();
+            renderChatList(search.value);
+          } else {
+            renderMessages(await getChatHistory(activeChat.user_id));
+            await loadChats();
+          }
         }
       } catch (error) {
         showStatus(outlet.querySelector('[data-message-list]'), error.message);
@@ -1080,24 +1156,10 @@ export function renderMessagesScreen(outlet, params = {}) {
       }
       return;
     }
-    if (event.target.matches('[data-message-file]')) {
+    if (event.target.matches('[data-message-file], [data-favorite-file]')) {
       if (event.target.files?.length) showStatus(outlet.querySelector('[data-message-list]'), 'Отправка документов появится в одном из следующих обновлений.');
       event.target.value = '';
       return;
-    }
-    if (!event.target.matches('[data-favorite-image]')) return;
-    const file = event.target.files?.[0];
-    if (!file) return;
-
-    try {
-      await uploadSelfImage(file);
-      notes = await getSelfNotes();
-      renderFavoriteNotes();
-      renderChatList(search.value);
-    } catch (error) {
-      showStatus(outlet.querySelector('[data-message-list]'), error.message);
-    } finally {
-      event.target.value = '';
     }
   }, listenerOptions);
 
