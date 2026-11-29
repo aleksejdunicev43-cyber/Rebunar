@@ -1421,29 +1421,9 @@
 }
 
 
-/* Избранное: отдельная кнопка вложения и отправка текстовой заметки */
+/* Избранное использует ту же общую строку ввода и геометрию кнопок, что и чат. */
 .messages-favorite-compose {
-  gap: 8px;
-}
-.messages-favorite-compose textarea {
-  box-sizing: border-box;
-  min-width: 0;
-  min-height: 42px;
-  max-height: 120px;
-  flex: 1;
-  padding: 10px 14px;
-  color: #f0f2f6;
-  background: #2a3543;
-  border: 1px solid rgba(150, 160, 175, .12);
-  border-radius: 20px;
-  outline: none;
-  resize: vertical;
-  font: inherit;
-}
-.messages-favorite-compose [data-attach-image] {
-  background: #303b49;
-  border: 1px solid rgba(150, 160, 175, .22);
-  color: #d7e0eb;
+  gap: 9px;
 }
 .messages-favorite-image {
   display: block;
