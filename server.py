@@ -1685,7 +1685,7 @@ def vote_message_poll(poll_id):
         """, (poll_id,)).fetchone()
         if not poll or me not in (poll[0], poll[1]):
             return jsonify({"error": "Опрос не найден"}), 404
-        if not poll[2] and len(option_ids) != 1:
+        if option_ids and not poll[2] and len(option_ids) != 1:
             return jsonify({"error": "В этом опросе можно выбрать только один вариант"}), 400
         if option_ids:
             placeholders = ",".join("?" for _ in option_ids)
