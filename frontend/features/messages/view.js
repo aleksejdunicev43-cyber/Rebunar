@@ -42,7 +42,9 @@ import {
   deleteSelfNote,
   uploadSelfImage,
   uploadMessageImage,
-  uploadMessageAudio
+  uploadMessageAudio,
+  createMessagePoll,
+  voteMessagePoll
 } from './api.js';
 
 window.RebunarNativeContacts = {
@@ -315,6 +317,76 @@ function renderChatList(filter = '') {
   ));
 }
 
+
+function closePollCreator() {
+  outletRef?.querySelector('[data-poll-creator]')?.remove();
+}
+
+function openPollCreator() {
+  if (!activeChat?.user_id || activeChat.kind === 'favorite') return;
+  closePollCreator();
+  const overlay = document.createElement('div');
+  overlay.className = 'messages-poll-creator';
+  overlay.dataset.pollCreator = '1';
+  overlay.innerHTML = `
+    <form class="messages-poll-form" data-poll-form>
+      <header class="messages-poll-header">
+        <button type="button" data-poll-close aria-label="Закрыть">×</button>
+        <span>Новый опрос</span>
+      </header>
+      <div class="messages-poll-editor-body">
+        <label class="messages-poll-label" for="messages-poll-question">Вопрос</label>
+        <textarea id="messages-poll-question" name="question" maxlength="300" placeholder="Задать вопрос" required></textarea>
+        <label class="messages-poll-label messages-poll-options-label">Варианты</label>
+        <div class="messages-poll-options" data-poll-options>
+          <div class="messages-poll-option-row"><input name="option" maxlength="120" placeholder="Вариант 1" required><button type="button" data-remove-poll-option aria-label="Удалить вариант">×</button></div>
+          <div class="messages-poll-option-row"><input name="option" maxlength="120" placeholder="Вариант 2" required><button type="button" data-remove-poll-option aria-label="Удалить вариант">×</button></div>
+        </div>
+        <button type="button" class="messages-poll-add-option" data-add-poll-option>＋ Добавить вариант</button>
+      </div>
+      <footer class="messages-poll-footer">
+        <label class="messages-poll-multiple">
+          <span>Разрешить несколько голосов</span>
+          <input type="checkbox" name="multiple_answers" checked>
+          <i aria-hidden="true"></i>
+        </label>
+        <button type="submit" class="messages-poll-submit">Отправить</button>
+      </footer>
+    </form>
+  `;
+  outletRef?.querySelector('[data-conversation]')?.append(overlay);
+  overlay.querySelector('[name="question"]')?.focus();
+}
+
+function pollMarkup(poll) {
+  if (!poll) return '';
+  const total = Number(poll.total_votes || 0);
+  const voted = Array.isArray(poll.my_votes) && poll.my_votes.length > 0;
+  const multiple = Boolean(poll.multiple_answers);
+  const options = (poll.options || []).map(option => {
+    const count = Number(option.votes || 0);
+    const percent = total ? Math.round(count * 100 / total) : 0;
+    const selected = poll.my_votes?.includes(option.id);
+    return `
+      <label class="messages-poll-answer ${voted ? 'is-result' : ''} ${selected ? 'is-selected' : ''}">
+        <input type="${multiple ? 'checkbox' : 'radio'}" name="poll-${Number(poll.id)}" value="${Number(option.id)}" data-poll-option ${selected ? 'checked' : ''} ${voted ? 'disabled' : ''}>
+        <span class="messages-poll-answer-text">${escapeHTML(option.text)}</span>
+        ${voted ? `<span class="messages-poll-result-bar"><i style="width:${percent}%"></i></span><strong class="messages-poll-percent">${percent}%</strong><small>${count}</small>` : ''}
+      </label>
+    `;
+  }).join('');
+  return `
+    <section class="messages-poll-card" data-poll-card="${Number(poll.id)}">
+      <div class="messages-poll-card-title"><span>☷</span><strong>${escapeHTML(poll.question)}</strong></div>
+      <div class="messages-poll-card-options">${options}</div>
+      <div class="messages-poll-card-footer">
+        <small>${total} ${total === 1 ? 'голос' : total >= 2 && total <= 4 ? 'голоса' : 'голосов'} ${multiple ? '· можно выбрать несколько' : ''}</small>
+        ${voted ? '<button type="button" data-poll-change>Изменить голос</button>' : '<button type="button" data-poll-vote="' + Number(poll.id) + '">Проголосовать</button>'}
+      </div>
+    </section>
+  `;
+}
+
 function renderMessages(messages) {
   const list = outletRef?.querySelector('[data-message-list]');
   if (!list) return;
@@ -336,6 +408,7 @@ function renderMessages(messages) {
           <div class="messages-bubble">
             ${message.image_url ? `<a class="message-image-link" href="${escapeHTML(message.image_url)}" target="_blank" rel="noopener"><img class="message-image" src="${escapeHTML(message.image_url)}" alt="Фотография" loading="lazy"></a>` : ''}
             ${message.audio_url ? `<audio class="message-audio" controls preload="metadata" src="${escapeHTML(message.audio_url)}"></audio>` : ''}
+            ${message.poll ? pollMarkup(message.poll) : ''}
             ${message.text && message.text !== '[Фото]' ? `<div class="message-text">${escapeHTML(message.text)}</div>` : ''}
           </div>
           <time class="message-time">${escapeHTML(message.created_at || '')}</time>
@@ -765,6 +838,56 @@ export function renderMessagesScreen(outlet, params = {}) {
       outlet.querySelector('[data-message-file]')?.click();
       return;
     }
+
+    if (event.target.closest('[data-attachment-coming="Опрос"]')) { openPollCreator(); return; }
+    if (event.target.closest('[data-poll-close]')) { closePollCreator(); return; }
+
+    const addPollOption = event.target.closest('[data-add-poll-option]');
+    if (addPollOption) {
+      const holder = outlet.querySelector('[data-poll-options]');
+      const count = holder?.querySelectorAll('input[name="option"]').length || 0;
+      if (holder && count < 10) {
+        const row = document.createElement('div');
+        row.className = 'messages-poll-option-row';
+        row.innerHTML = '<input name="option" maxlength="120" placeholder="Вариант ' + (count + 1) + '" required><button type="button" data-remove-poll-option aria-label="Удалить вариант">×</button>';
+        holder.append(row);
+        row.querySelector('input')?.focus();
+      }
+      return;
+    }
+    const removePollOption = event.target.closest('[data-remove-poll-option]');
+    if (removePollOption) {
+      const holder = removePollOption.closest('[data-poll-options]');
+      if ((holder?.querySelectorAll('input[name="option"]').length || 0) > 2) removePollOption.closest('.messages-poll-option-row')?.remove();
+      return;
+    }
+    const voteButton = event.target.closest('[data-poll-vote]');
+    if (voteButton) {
+      const card = voteButton.closest('[data-poll-card]');
+      const optionIds = Array.from(card?.querySelectorAll('[data-poll-option]:checked') || []).map(input => Number(input.value));
+      if (!optionIds.length) { showStatus(outlet.querySelector('[data-message-list]'), 'Сначала выбери вариант ответа.'); return; }
+      voteButton.disabled = true;
+      try {
+        await voteMessagePoll(voteButton.dataset.pollVote, optionIds);
+        renderMessages(await getChatHistory(activeChat.user_id));
+      } catch (error) {
+        showStatus(outlet.querySelector('[data-message-list]'), error.message);
+        voteButton.disabled = false;
+      }
+      return;
+    }
+    const changePoll = event.target.closest('[data-poll-change]');
+    if (changePoll) {
+      const card = changePoll.closest('[data-poll-card]');
+      const pollId = Number(card?.dataset.pollCard);
+      try {
+        const history = await getChatHistory(activeChat.user_id);
+        const message = history.find(item => Number(item.poll?.id) === pollId);
+        if (message?.poll) { message.poll.my_votes = []; card.outerHTML = pollMarkup(message.poll); }
+      } catch (error) { showStatus(outlet.querySelector('[data-message-list]'), error.message); }
+      return;
+    }
+
     const coming = event.target.closest('[data-attachment-coming]');
     if (coming) {
       showStatus(outlet.querySelector('[data-message-list]'), coming.dataset.attachmentComing + ' — эта функция пока готовится.');
@@ -847,6 +970,26 @@ export function renderMessagesScreen(outlet, params = {}) {
       } finally {
         button.disabled = false;
       }
+    }
+
+    if (event.target.matches('[data-poll-form]')) {
+      event.preventDefault();
+      if (!activeChat?.user_id || activeChat.kind === 'favorite') return;
+      const form = event.target;
+      const question = form.elements.question.value.trim();
+      const options = Array.from(form.querySelectorAll('input[name="option"]')).map(input => input.value.trim()).filter(Boolean);
+      const button = form.querySelector('[type="submit]');
+      button.disabled = true;
+      try {
+        await createMessagePoll(activeChat.user_id, question, options, form.elements.multiple_answers.checked);
+        closePollCreator();
+        renderMessages(await getChatHistory(activeChat.user_id));
+        await loadChats();
+      } catch (error) {
+        showStatus(outlet.querySelector('[data-message-list]'), error.message);
+        button.disabled = false;
+      }
+      return;
     }
 
     if (event.target.matches('[data-note-form]')) {
