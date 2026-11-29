@@ -485,8 +485,23 @@ function openMessageMenu(row) {
   const text = (row.querySelector('.messages-bubble')?.innerText || '').trim();
   const own = row.classList.contains('is-own');
   row.classList.add('is-context-selected');
-  const menu = document.createElement('div'); menu.className = 'message-context-overlay'; menu.dataset.messageMenu = '1'; menu.dataset.text = text;
-  menu.innerHTML = '<button class="message-context-backdrop" data-menu-close></button><div class="message-context-panel"><div class="message-context-reactions"><button>❤️</button><button>👍</button><button>👎</button><button>😂</button><button>😮</button><button>😢</button><button>•••</button></div><div class="message-context-actions"><button data-menu-action="reply">↶　Ответить</button>' + (own ? '<button disabled>✎　Изменить</button>' : '') + '<button disabled>➦　Переслать</button><button data-menu-action="copy">▢　Копировать</button><button data-menu-action="select">☑　Выбрать</button><button data-menu-action="info">ⓘ　Информация</button><button disabled>⌖　Прикрепить</button>' + (own ? '<button disabled>▤　Удалить</button>' : '') + '</div><div data-menu-hint hidden></div></div>';
+  const rect = row.getBoundingClientRect();
+  const menu = document.createElement('div');
+  menu.className = 'message-context-overlay';
+  menu.dataset.messageMenu = '1';
+  menu.dataset.text = text;
+  menu.innerHTML = '<button class="message-context-backdrop" data-menu-close aria-label="Закрыть меню"></button><div class="message-context-reactions"><button aria-label="Нравится">❤️</button><button aria-label="Палец вверх">👍</button><button aria-label="Палец вниз">👎</button><button aria-label="Смех">😂</button><button aria-label="Удивление">😮</button><button aria-label="Грусть">😢</button><button aria-label="Другие реакции">•••</button></div><div class="message-context-actions"><button data-menu-action="reply">↶　Ответить</button>' + (own ? '<button disabled>✎　Изменить</button>' : '') + '<button disabled>➦　Переслать</button><button data-menu-action="copy">▢　Копировать</button><button data-menu-action="select">☑　Выбрать</button><button data-menu-action="info">ⓘ　Информация</button><button disabled>⌖　Прикрепить</button>' + (own ? '<button disabled>▤　Удалить</button>' : '') + '<div data-menu-hint hidden></div></div>';
+  const reactions = menu.querySelector('.message-context-reactions');
+  const actions = menu.querySelector('.message-context-actions');
+  const gap = 10;
+  const width = Math.min(340, window.innerWidth - 32);
+  const actionWidth = Math.min(280, window.innerWidth - 32);
+  const left = Math.max(16, Math.min(window.innerWidth - width - 16, rect.left + rect.width / 2 - width / 2));
+  const actionLeft = Math.max(16, Math.min(window.innerWidth - actionWidth - 16, rect.right - actionWidth));
+  reactions.style.left = left + 'px';
+  reactions.style.top = Math.max(8, rect.top - 64) + 'px';
+  actions.style.left = actionLeft + 'px';
+  actions.style.top = Math.min(Math.max(8, rect.bottom + gap), Math.max(8, window.innerHeight - Math.min(actions.scrollHeight || 420, window.innerHeight - 24) - 8)) + 'px';
   outletRef.querySelector('[data-conversation]')?.append(menu);
 }
 function renderMessages(messages, { preserveScroll = false, preservePosition = false } = {}) {
