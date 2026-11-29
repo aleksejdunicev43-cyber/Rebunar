@@ -473,6 +473,22 @@ function pollMarkup(poll) {
   `;
 }
 
+let messageHoldTimer = null;
+function closeMessageMenu() {
+  clearTimeout(messageHoldTimer); messageHoldTimer = null;
+  outletRef?.querySelector('[data-message-menu]')?.remove();
+  outletRef?.querySelectorAll('.message-row.is-context-selected')?.forEach(node => node.classList.remove('is-context-selected'));
+}
+function openMessageMenu(row) {
+  if (!row || !outletRef) return;
+  closeMessageMenu();
+  const text = (row.querySelector('.messages-bubble')?.innerText || '').trim();
+  const own = row.classList.contains('is-own');
+  row.classList.add('is-context-selected');
+  const menu = document.createElement('div'); menu.className = 'message-context-overlay'; menu.dataset.messageMenu = '1'; menu.dataset.text = text;
+  menu.innerHTML = '<button class="message-context-backdrop" data-menu-close></button><div class="message-context-panel"><div class="message-context-reactions"><button>❤️</button><button>👍</button><button>👎</button><button>😂</button><button>😮</button><button>😢</button><button>•••</button></div><div class="message-context-actions"><button data-menu-action="reply">↶　Ответить</button>' + (own ? '<button disabled>✎　Изменить</button>' : '') + '<button disabled>➦　Переслать</button><button data-menu-action="copy">▢　Копировать</button><button data-menu-action="select">☑　Выбрать</button><button data-menu-action="info">ⓘ　Информация</button><button disabled>⌖　Прикрепить</button>' + (own ? '<button disabled>▤　Удалить</button>' : '') + '</div><div data-menu-hint hidden></div></div>';
+  outletRef.querySelector('[data-conversation]')?.append(menu);
+}
 function renderMessages(messages, { preserveScroll = false, preservePosition = false } = {}) {
   const list = outletRef?.querySelector('[data-message-list]');
   if (!list) return;
@@ -490,7 +506,7 @@ function renderMessages(messages, { preserveScroll = false, preservePosition = f
     const avatar = avatarMarkup(profile, { size: 'message' });
 
     return `
-      <div class="message-row ${isOwn ? 'is-own' : 'is-incoming'}">
+      <div class="message-row ${isOwn ? 'is-own' : 'is-incoming'}" data-message-pressable>
         ${avatar}
         <div class="message-content">
           <div class="messages-bubble">
@@ -796,6 +812,14 @@ export function renderMessagesScreen(outlet, params = {}) {
     swipeStart = null;
   }, { passive: true, signal: screenController.signal });
 
+  outlet.addEventListener('pointerdown', event => {
+    const row = event.target.closest('[data-message-pressable]');
+    if (!row || event.target.closest('a,button,audio,input')) return;
+    clearTimeout(messageHoldTimer);
+    messageHoldTimer = setTimeout(() => { if (row.isConnected) openMessageMenu(row); }, 550);
+  }, listenerOptions);
+  outlet.addEventListener('pointerup', () => { clearTimeout(messageHoldTimer); messageHoldTimer = null; }, listenerOptions);
+  outlet.addEventListener('pointercancel', () => { clearTimeout(messageHoldTimer); messageHoldTimer = null; }, listenerOptions);
   outlet.addEventListener('pointerdown', async event => {
     const mic = event.target.closest('[data-voice-input]');
     if (!mic || !activeChat || activeChat.kind === 'favorite' || !event.isPrimary || event.button !== 0 || pressToTalk) return;
@@ -849,6 +873,15 @@ export function renderMessagesScreen(outlet, params = {}) {
   outlet.addEventListener('pointercancel', event => releasePushToTalk(event, true), listenerOptions);
 
   outlet.addEventListener('click', async event => {
+    if (event.target.closest('[data-menu-close]')) { closeMessageMenu(); return; }
+    const menuAction = event.target.closest('[data-menu-action]');
+    if (menuAction) {
+      const menu = menuAction.closest('[data-message-menu]'); const text = menu?.dataset.text || '';
+      if (menuAction.dataset.menuAction === 'copy') { try { await navigator.clipboard.writeText(text); closeMessageMenu(); } catch { const hint = menu?.querySelector('[data-menu-hint]'); if (hint) { hint.hidden = false; hint.textContent = 'Не удалось скопировать текст.'; } } return; }
+      if (menuAction.dataset.menuAction === 'reply') { const input = outlet.querySelector('[data-send-form] textarea[name="text"], [data-note-form] textarea[name="text"]'); if (input) { input.value = '«' + text.slice(0,180) + '»\n'; input.focus(); input.dispatchEvent(new Event('input',{bubbles:true})); } closeMessageMenu(); return; }
+      if (menuAction.dataset.menuAction === 'select') { const row = outlet.querySelector('.message-row.is-context-selected'); closeMessageMenu(); row?.classList.add('is-message-selected'); return; }
+      if (menuAction.dataset.menuAction === 'info') { const hint = menu?.querySelector('[data-menu-hint]'); if (hint) { hint.hidden = false; hint.textContent = 'Информация о сообщении.'; } return; }
+    }
     const imageLink = event.target.closest('a.message-image-link');
     if (imageLink) {
       event.preventDefault();
