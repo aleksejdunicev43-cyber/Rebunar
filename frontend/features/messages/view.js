@@ -507,11 +507,11 @@ function enterMessageSelection(row) {
     const top = document.createElement('div');
     top.className = 'messages-selection-topbar';
     top.dataset.messageSelectionTop = '1';
-    top.innerHTML = '<button type="button" data-selection-close aria-label="Закрыть выбор">×</button><strong data-selection-count>0</strong><span class="messages-selection-spacer"></span><button type="button" data-selection-copy aria-label="Копировать выбранное">▢</button>';
+    top.innerHTML = '<button type="button" class="messages-selection-close" data-selection-close aria-label="Закрыть выбор">×</button><strong data-selection-count>0</strong><span class="messages-selection-spacer"></span><button type="button" class="messages-selection-icon" data-selection-copy aria-label="Копировать выбранное" title="Копировать"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg></button><button type="button" class="messages-selection-icon is-danger" data-selection-delete aria-label="Удалить выбранное" title="Удалить"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"></path></svg></button>';
     const bottom = document.createElement('div');
     bottom.className = 'messages-selection-bottombar';
     bottom.dataset.messageSelectionBottom = '1';
-    bottom.innerHTML = '<button type="button" data-selection-reply>↶　Ответить</button><button type="button" data-selection-forward disabled>➦　Переслать</button>';
+    bottom.innerHTML = '<button type="button" class="messages-selection-action is-reply" data-selection-reply><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 10 4 15l5 5M4 15h9a7 7 0 0 0 7-7V5"></path></svg><span>Ответить</span></button><button type="button" class="messages-selection-action is-forward" data-selection-forward><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5l7 7-7 7M21 12H9a6 6 0 0 0-6 6"></path></svg><span>Переслать</span></button>';
     conversation.append(top, bottom);
   }
   row.classList.add('is-message-selected');
@@ -949,6 +949,10 @@ export function renderMessagesScreen(outlet, params = {}) {
       const input = outlet.querySelector('[data-send-form] textarea[name="text"], [data-note-form] textarea[name="text"]');
       if (input && text) { input.value = '«' + text.slice(0, 500) + '»\n'; input.focus(); input.dispatchEvent(new Event('input', { bubbles: true })); }
       exitMessageSelection();
+      return;
+    }
+    if (event.target.closest('[data-selection-delete]')) {
+      showStatus(outlet.querySelector('[data-message-list]'), 'Удаление сообщений пока не поддерживается сервером.');
       return;
     }
     if (event.target.closest('[data-selection-forward]')) {
