@@ -339,8 +339,8 @@ function openPollCreator() {
         <textarea id="messages-poll-question" name="question" maxlength="300" placeholder="Задать вопрос" required></textarea>
         <label class="messages-poll-label messages-poll-options-label">Варианты</label>
         <div class="messages-poll-options" data-poll-options>
-          <div class="messages-poll-option-row"><input name="option" maxlength="120" placeholder="Вариант 1" required><button type="button" data-remove-poll-option aria-label="Удалить вариант">×</button></div>
-          <div class="messages-poll-option-row"><input name="option" maxlength="120" placeholder="Вариант 2" required><button type="button" data-remove-poll-option aria-label="Удалить вариант">×</button></div>
+          <div class="messages-poll-option-row"><input name="option" maxlength="120" placeholder="Вариант 1"><button type="button" data-remove-poll-option aria-label="Удалить вариант">×</button></div>
+          <div class="messages-poll-option-row"><input name="option" maxlength="120" placeholder="Вариант 2"><button type="button" data-remove-poll-option aria-label="Удалить вариант">×</button></div>
         </div>
       </div>
       <footer class="messages-poll-footer">
@@ -360,28 +360,28 @@ function openPollCreator() {
 function pollMarkup(poll) {
   if (!poll) return '';
   const total = Number(poll.total_votes || 0);
-  const voted = Array.isArray(poll.my_votes) && poll.my_votes.length > 0;
   const multiple = Boolean(poll.multiple_answers);
   const options = (poll.options || []).map(option => {
     const count = Number(option.votes || 0);
     const percent = total ? Math.round(count * 100 / total) : 0;
     const selected = poll.my_votes?.includes(option.id);
     return `
-      <label class="messages-poll-answer ${voted ? 'is-result' : ''} ${selected ? 'is-selected' : ''}">
-        <input type="${multiple ? 'checkbox' : 'radio'}" name="poll-${Number(poll.id)}" value="${Number(option.id)}" data-poll-option ${selected ? 'checked' : ''} ${voted ? 'disabled' : ''}>
-        <span class="messages-poll-answer-text">${escapeHTML(option.text)}</span>
-        ${voted ? `<span class="messages-poll-result-bar"><i style="width:${percent}%"></i></span><strong class="messages-poll-percent">${percent}%</strong><small>${count}</small>` : ''}
+      <label class="messages-poll-answer ${selected ? 'is-selected' : ''}">
+        <input type="${multiple ? 'checkbox' : 'radio'}" name="poll-${Number(poll.id)}" value="${Number(option.id)}" data-poll-option ${selected ? 'checked' : ''}>
+        <span class="messages-poll-check" aria-hidden="true"></span>
+        <span class="messages-poll-answer-content">
+          <span class="messages-poll-answer-text">${escapeHTML(option.text)}</span>
+          <span class="messages-poll-result-bar"><i style="width:${percent}%"></i></span>
+        </span>
+        <span class="messages-poll-count">${count}</span>
       </label>
     `;
   }).join('');
   return `
     <section class="messages-poll-card" data-poll-card="${Number(poll.id)}">
-      <div class="messages-poll-card-title"><span>☷</span><strong>${escapeHTML(poll.question)}</strong></div>
+      <div class="messages-poll-card-title"><strong>${escapeHTML(poll.question)}</strong></div>
+      <div class="messages-poll-card-subtitle">Опрос • ${multiple ? 'Выберите один или несколько вариантов' : 'Выберите один вариант'}</div>
       <div class="messages-poll-card-options">${options}</div>
-      <div class="messages-poll-card-footer">
-        <small>${total} ${total === 1 ? 'голос' : total >= 2 && total <= 4 ? 'голоса' : 'голосов'} ${multiple ? '· можно выбрать несколько' : ''}</small>
-        ${voted ? '<button type="button" data-poll-change>Изменить голос</button>' : '<button type="button" data-poll-vote="' + Number(poll.id) + '">Проголосовать</button>'}
-      </div>
     </section>
   `;
 }
@@ -934,7 +934,7 @@ export function renderMessagesScreen(outlet, params = {}) {
       if (holder && event.target === rows[rows.length - 1] && event.target.value.trim() && rows.length < 10) {
         const row = document.createElement('div');
         row.className = 'messages-poll-option-row';
-        row.innerHTML = '<input name="option" maxlength="120" placeholder="Вариант ' + (rows.length + 1) + '" required><button type="button" data-remove-poll-option aria-label="Удалить вариант">×</button>';
+        row.innerHTML = '<input name="option" maxlength="120" placeholder="Вариант ' + (rows.length + 1) + '"><button type="button" data-remove-poll-option aria-label="Удалить вариант">×</button>';
         holder.append(row);
       }
       return;
@@ -976,6 +976,15 @@ export function renderMessagesScreen(outlet, params = {}) {
       const question = form.elements.question.value.trim();
       const options = Array.from(form.querySelectorAll('input[name="option"]')).map(input => input.value.trim()).filter(Boolean);
       const button = form.querySelector('button[type="submit"]');
+      if (!question) {
+        form.elements.question.focus();
+        return;
+      }
+      if (options.length < 2) {
+        showStatus(outlet.querySelector('[data-message-list]'), 'Заполни хотя бы два варианта ответа.');
+        form.querySelectorAll('input[name="option"]').forEach(input => { if (!input.value.trim()) input.focus(); });
+        return;
+      }
       button.disabled = true;
       try {
         await createMessagePoll(activeChat.user_id, question, options, form.elements.multiple_answers.checked);
@@ -1012,6 +1021,22 @@ export function renderMessagesScreen(outlet, params = {}) {
   }, listenerOptions);
 
   outlet.addEventListener('change', async event => {
+    const pollInput = event.target.closest('[data-poll-option]');
+    if (pollInput) {
+      const card = pollInput.closest('[data-poll-card]');
+      const pollId = Number(card?.dataset.pollCard);
+      const inputs = Array.from(card?.querySelectorAll('[data-poll-option]') || []);
+      const optionIds = inputs.filter(input => input.checked).map(input => Number(input.value));
+      inputs.forEach(input => { input.disabled = true; });
+      try {
+        await voteMessagePoll(pollId, optionIds);
+        renderMessages(await getChatHistory(activeChat.user_id));
+      } catch (error) {
+        showStatus(outlet.querySelector('[data-message-list]'), error.message);
+        renderMessages(await getChatHistory(activeChat.user_id));
+      }
+      return;
+    }
     if (event.target.matches('[data-message-image], [data-camera-image]')) {
       const files = Array.from(event.target.files || []);
       if (!files.length || !activeChat || activeChat.kind === 'favorite') return;
