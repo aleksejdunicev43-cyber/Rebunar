@@ -1578,7 +1578,7 @@ def message_chats():
             "username": row[1],
             "display_name": row[2] or row[1],
             "avatar": row[3] or "",
-            "last_message": row[4],
+            "last_message": "Опрос" if row[4] == "[Опрос]" else row[4],
             "created_at": row[5]
         }
         for row in rows
