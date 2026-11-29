@@ -28,6 +28,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.provider.MediaStore
+import android.provider.ContactsContract
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.Base64
@@ -50,6 +51,7 @@ class MainActivity : Activity() {
         private const val APP_URL = "https://rebunar.pythonanywhere.com/new"
         private const val APP_HOST = "rebunar.pythonanywhere.com"
         private const val FILE_PICKER_REQUEST = 4102
+        private const val CONTACT_PICKER_REQUEST = 4104
         private const val LATEST_RELEASE_API = "https://api.github.com/repos/aleksejdunicev43-cyber/Rebunar/releases/latest"
     }
 
@@ -202,6 +204,20 @@ class MainActivity : Activity() {
                 runOnUiThread { openInternalBrowser(url, title.orEmpty()) }
             }
         }, "AndroidBrowser")
+
+        webView.addJavascriptInterface(object {
+            @JavascriptInterface
+            fun pickContact() {
+                runOnUiThread {
+                    val intent = Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI)
+                    try {
+                        startActivityForResult(intent, CONTACT_PICKER_REQUEST)
+                    } catch (_: Exception) {
+                        android.widget.Toast.makeText(this@MainActivity, "Не удалось открыть контакты.", android.widget.Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+        }, "AndroidContacts")
 
         webView.addJavascriptInterface(object {
             @JavascriptInterface
@@ -879,6 +895,27 @@ class MainActivity : Activity() {
             } else null
             filePathCallback?.onReceiveValue(result)
             filePathCallback = null
+            return
+        }
+        if (requestCode == CONTACT_PICKER_REQUEST) {
+            if (resultCode == Activity.RESULT_OK && data?.data != null) {
+                val contactUri = data.data!!
+                var name = ""
+                var phone = ""
+                contentResolver.query(
+                    contactUri,
+                    arrayOf(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER),
+                    null, null, null
+                )?.use { cursor ->
+                    if (cursor.moveToFirst()) {
+                        name = cursor.getString(0).orEmpty()
+                        phone = cursor.getString(1).orEmpty()
+                    }
+                }
+                val payload = JSONObject().put("name", name).put("phone", phone).toString()
+                val quoted = JSONObject.quote(payload)
+                webView.evaluateJavascript("window.RebunarNativeContacts && window.RebunarNativeContacts.onContactSelected($quoted)", null)
+            }
         }
     }
 
@@ -903,8 +940,13 @@ class MainActivity : Activity() {
     override fun onBackPressed() {
         if (::browserPanel.isInitialized && browserPanel.visibility == View.VISIBLE) {
             if (::browserWebView.isInitialized && browserWebView.canGoBack()) browserWebView.goBack() else closeInternalBrowser()
-        } else if (::webView.isInitialized && webView.canGoBack()) {
-            webView.goBack()
+            return
+        }
+        if (::webView.isInitialized) {
+            webView.evaluateJavascript("window.RebunarImageViewer && window.RebunarImageViewer.closeFromNativeBack() === true") { result ->
+                if (result != "true" && ::webView.isInitialized && webView.canGoBack()) webView.goBack()
+                else if (result != "true") super.onBackPressed()
+            }
         } else {
             super.onBackPressed()
         }
