@@ -52,8 +52,8 @@ window.RebunarNativeContacts = {
     const form = outletRef?.querySelector('[data-send-form]');
     const input = form?.querySelector('textarea[name="text"]');
     if (!input || !contact.name) return;
-    const card = 'Контакт: ' + contact.name + (contact.phone ? '\\nТелефон: ' + contact.phone : '');
-    input.value = input.value.trim() ? input.value.trim() + '\\n\\n' + card : card;
+    const card = 'Контакт: ' + contact.name + (contact.phone ? '\nТелефон: ' + contact.phone : '');
+    input.value = input.value.trim() ? input.value.trim() + '\n\n' + card : card;
     input.dispatchEvent(new Event('input', { bubbles: true }));
     input.focus();
   }
