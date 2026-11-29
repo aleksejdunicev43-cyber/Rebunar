@@ -1669,8 +1669,8 @@ def vote_message_poll(poll_id):
         return jsonify({"error": "Войди в аккаунт"}), 401
     data = request.get_json(silent=True) or {}
     raw_option_ids = data.get("option_ids")
-    if not isinstance(raw_option_ids, list) or not raw_option_ids:
-        return jsonify({"error": "Выбери хотя бы один вариант"}), 400
+    if not isinstance(raw_option_ids, list):
+        return jsonify({"error": "Некорректный список вариантов"}), 400
     try:
         option_ids = list(dict.fromkeys(int(value) for value in raw_option_ids))
     except (TypeError, ValueError):
@@ -1687,18 +1687,20 @@ def vote_message_poll(poll_id):
             return jsonify({"error": "Опрос не найден"}), 404
         if not poll[2] and len(option_ids) != 1:
             return jsonify({"error": "В этом опросе можно выбрать только один вариант"}), 400
-        placeholders = ",".join("?" for _ in option_ids)
-        valid = con.execute(
-            f"SELECT id FROM message_poll_options WHERE poll_id = ? AND id IN ({placeholders})",
-            (poll_id, *option_ids)
-        ).fetchall()
-        if len(valid) != len(option_ids):
-            return jsonify({"error": "Вариант ответа не найден"}), 400
+        if option_ids:
+            placeholders = ",".join("?" for _ in option_ids)
+            valid = con.execute(
+                f"SELECT id FROM message_poll_options WHERE poll_id = ? AND id IN ({placeholders})",
+                (poll_id, *option_ids)
+            ).fetchall()
+            if len(valid) != len(option_ids):
+                return jsonify({"error": "Вариант ответа не найден"}), 400
         con.execute("DELETE FROM message_poll_votes WHERE poll_id = ? AND user_id = ?", (poll_id, me))
-        con.executemany(
-            "INSERT INTO message_poll_votes (poll_id, option_id, user_id) VALUES (?, ?, ?)",
-            [(poll_id, option_id, me) for option_id in option_ids]
-        )
+        if option_ids:
+            con.executemany(
+                "INSERT INTO message_poll_votes (poll_id, option_id, user_id) VALUES (?, ?, ?)",
+                [(poll_id, option_id, me) for option_id in option_ids]
+            )
     return jsonify({"ok": True}), 200
 
 
