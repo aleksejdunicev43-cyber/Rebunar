@@ -495,8 +495,8 @@ function showMessageDeleteConfirmation() {
     bottom.innerHTML = '<button type="button" class="messages-selection-action is-danger" data-selection-confirm-delete><span>Подтвердить</span></button><button type="button" class="messages-selection-action is-secondary" data-selection-cancel-delete><span>Отмена</span></button>';
     return;
   }
-  const hasOwnMessages = selectedMessageRows().some(row => row.classList.contains('is-own'));
-  bottom.innerHTML = '<button type="button" class="messages-selection-action is-danger" data-selection-delete-me><span>Удалить у меня</span></button><button type="button" class="messages-selection-action is-danger" data-selection-delete-everyone ' + (hasOwnMessages ? '' : 'disabled') + '><span>Удалить у всех</span></button>';
+  const onlyOwnMessages = selectedMessageRows().every(row => row.classList.contains('is-own'));
+  bottom.innerHTML = '<button type="button" class="messages-selection-action is-danger" data-selection-delete-me><span>Удалить у меня</span></button><button type="button" class="messages-selection-action is-danger" data-selection-delete-everyone ' + (onlyOwnMessages ? '' : 'disabled') + '><span>Удалить у всех</span></button>';
 }
 function updateMessageSelectionToolbar() {
   const conversation = outletRef?.querySelector('[data-conversation]');
