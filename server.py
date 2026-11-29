@@ -973,11 +973,6 @@ def search_users():
             "%" + q + "%",
             "%" + q + "%"
         )).fetchall()
-        polls_by_message = {
-            row[0]: serialize_message_poll(con, row[10], me)
-            for row in rows if row[10]
-        }
-
     return jsonify([
         {
             "id": row["id"],
@@ -1777,6 +1772,10 @@ def message_history():
             me, chat_with_id,
             chat_with_id, me
         )).fetchall()
+        polls_by_message = {
+            row[0]: serialize_message_poll(con, row[10], me)
+            for row in rows if row[10]
+        }
 
     return jsonify([
         {
