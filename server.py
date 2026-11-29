@@ -257,6 +257,14 @@ def init_db():
         """)
         con.execute("CREATE INDEX IF NOT EXISTS idx_message_poll_options_poll ON message_poll_options(poll_id)")
         con.execute("CREATE INDEX IF NOT EXISTS idx_message_poll_votes_poll ON message_poll_votes(poll_id)")
+        con.execute("""
+            CREATE TABLE IF NOT EXISTS hidden_messages (
+                user_id INTEGER NOT NULL,
+                message_id INTEGER NOT NULL,
+                PRIMARY KEY(user_id, message_id)
+            )
+        """)
+        con.execute("CREATE INDEX IF NOT EXISTS idx_hidden_messages_message ON hidden_messages(message_id)")
 
         post_columns = [row[1] for row in con.execute("PRAGMA table_info(posts)")]
         if "community_id" not in post_columns:
@@ -1363,7 +1371,11 @@ def get_message_audio(filename):
     if Path(filename).name != filename: return jsonify({"error": "Запись не найдена"}), 404
     me = session["user_id"]
     with connect() as con:
-        row = con.execute("SELECT id FROM messages WHERE audio_path = ? AND (sender_id = ? OR receiver_id = ?)", (filename, me, me)).fetchone()
+        row = con.execute("""
+            SELECT id FROM messages
+            WHERE audio_path = ? AND (sender_id = ? OR receiver_id = ?)
+              AND NOT EXISTS (SELECT 1 FROM hidden_messages hm WHERE hm.message_id = messages.id AND hm.user_id = ?)
+        """, (filename, me, me, me)).fetchone()
     if not row: return jsonify({"error": "Запись не найдена"}), 404
     return send_from_directory(BASE / "uploads" / "messages", filename, conditional=True)
 
@@ -1380,7 +1392,8 @@ def get_message_image(filename):
             SELECT id FROM messages
             WHERE image_path = ?
               AND (sender_id = ? OR receiver_id = ?)
-        """, (filename, me, me)).fetchone()
+              AND NOT EXISTS (SELECT 1 FROM hidden_messages hm WHERE hm.message_id = messages.id AND hm.user_id = ?)
+        """, (filename, me, me, me)).fetchone()
 
     if not row:
         return jsonify({"error": "Фотография не найдена"}), 404
@@ -1564,13 +1577,17 @@ def message_chats():
                             ELSE m2.sender_id
                         END
                   )
+                  AND NOT EXISTS (
+                      SELECT 1 FROM hidden_messages hm
+                      WHERE hm.message_id = m2.id AND hm.user_id = ?
+                  )
                 GROUP BY CASE
                     WHEN m2.sender_id = ? THEN m2.receiver_id
                     ELSE m2.sender_id
                 END
               )
             ORDER BY m.id DESC
-        """, (me, me, me, me, me, me)).fetchall()
+        """, (me, me, me, me, me, me, me)).fetchall()
 
     return jsonify([
         {
@@ -1609,6 +1626,100 @@ def hide_message_chat(other_user_id):
 
     return jsonify({"ok": True, "hidden_for_me": True}), 200
 
+
+
+
+@app.post("/api/messages/delete")
+def delete_selected_messages():
+    if "user_id" not in session:
+        return jsonify({"error": "Войди в аккаунт"}), 401
+    data = request.get_json(silent=True) or {}
+    raw_ids = data.get("message_ids")
+    if not isinstance(raw_ids, list) or not raw_ids or len(raw_ids) > 100:
+        return jsonify({"error": "Выбери от 1 до 100 сообщений"}), 400
+    try:
+        message_ids = list(dict.fromkeys(int(value) for value in raw_ids))
+        chat_with_id = int(data.get("chat_with_id"))
+    except (TypeError, ValueError):
+        return jsonify({"error": "Некорректные данные для удаления"}), 400
+    scope = str(data.get("scope", ""))
+    if scope not in ("me", "everyone"):
+        return jsonify({"error": "Неизвестный способ удаления"}), 400
+    me = session["user_id"]
+    if chat_with_id == me:
+        return jsonify({"error": "Для Избранного используется отдельное удаление"}), 400
+
+    removed, skipped, media_to_check = 0, 0, []
+    with connect() as con:
+        if not con.execute("SELECT id FROM users WHERE id = ?", (chat_with_id,)).fetchone():
+            return jsonify({"error": "Собеседник не найден"}), 404
+        for message_id in message_ids:
+            row = con.execute("""
+                SELECT sender_id, image_path, audio_path, poll_id
+                FROM messages
+                WHERE id = ? AND ((sender_id = ? AND receiver_id = ?)
+                                  OR (sender_id = ? AND receiver_id = ?))
+            """, (message_id, me, chat_with_id, chat_with_id, me)).fetchone()
+            if not row:
+                skipped += 1
+                continue
+            if scope == "me":
+                con.execute("INSERT OR IGNORE INTO hidden_messages (user_id, message_id) VALUES (?, ?)", (me, message_id))
+                removed += 1
+                continue
+            if row[0] != me:
+                skipped += 1
+                continue
+            con.execute("DELETE FROM messages WHERE id = ?", (message_id,))
+            if row[3]:
+                con.execute("DELETE FROM message_poll_votes WHERE poll_id = ?", (row[3],))
+                con.execute("DELETE FROM message_poll_options WHERE poll_id = ?", (row[3],))
+                con.execute("DELETE FROM message_polls WHERE id = ?", (row[3],))
+            if row[1]: media_to_check.append(("image_path", row[1]))
+            if row[2]: media_to_check.append(("audio_path", row[2]))
+            con.execute("DELETE FROM hidden_messages WHERE message_id = ?", (message_id,))
+            removed += 1
+
+    for column, stored_name in media_to_check:
+        filename = Path(stored_name).name
+        if filename != stored_name: continue
+        with connect() as con:
+            used = con.execute(f"SELECT 1 FROM messages WHERE {column} = ? LIMIT 1", (filename,)).fetchone()
+        if not used:
+            media_file = BASE / "uploads" / "messages" / filename
+            if media_file.is_file(): media_file.unlink()
+    return jsonify({"ok": True, "deleted": removed, "skipped": skipped, "scope": scope}), 200
+
+
+@app.post("/api/messages/self/delete")
+def delete_selected_self_notes():
+    if "user_id" not in session:
+        return jsonify({"error": "Войди в аккаунт"}), 401
+    data = request.get_json(silent=True) or {}
+    raw_ids = data.get("message_ids")
+    if not isinstance(raw_ids, list) or not raw_ids or len(raw_ids) > 100:
+        return jsonify({"error": "Выбери от 1 до 100 заметок"}), 400
+    try:
+        message_ids = list(dict.fromkeys(int(value) for value in raw_ids))
+    except (TypeError, ValueError):
+        return jsonify({"error": "Некорректный список заметок"}), 400
+    me, images_to_check, deleted = session["user_id"], [], 0
+    with connect() as con:
+        for message_id in message_ids:
+            row = con.execute("SELECT image_path FROM messages WHERE id = ? AND sender_id = ? AND receiver_id = ?", (message_id, me, me)).fetchone()
+            if not row: continue
+            con.execute("DELETE FROM messages WHERE id = ? AND sender_id = ? AND receiver_id = ?", (message_id, me, me))
+            if row[0]: images_to_check.append(row[0])
+            deleted += 1
+    for stored_name in images_to_check:
+        filename = Path(stored_name).name
+        if filename != stored_name: continue
+        with connect() as con:
+            used = con.execute("SELECT 1 FROM messages WHERE image_path = ? LIMIT 1", (filename,)).fetchone()
+        if not used:
+            image_file = BASE / "uploads" / "self_notes" / filename
+            if image_file.is_file(): image_file.unlink()
+    return jsonify({"ok": True, "deleted": deleted}), 200
 
 
 @app.post("/api/messages/polls")
@@ -1766,13 +1877,19 @@ def message_history():
             FROM messages m
             JOIN users u ON u.id = m.sender_id
             WHERE
-                (m.sender_id = ? AND m.receiver_id = ?)
-                OR
-                (m.sender_id = ? AND m.receiver_id = ?)
+                (
+                    (m.sender_id = ? AND m.receiver_id = ?)
+                    OR
+                    (m.sender_id = ? AND m.receiver_id = ?)
+                )
+                AND NOT EXISTS (
+                    SELECT 1 FROM hidden_messages hm
+                    WHERE hm.message_id = m.id AND hm.user_id = ?
+                )
             ORDER BY m.id ASC
         """, (
             me, chat_with_id,
-            chat_with_id, me
+            chat_with_id, me, me
         )).fetchall()
         polls_by_message = {
             row[0]: serialize_message_poll(con, row[10], me)
