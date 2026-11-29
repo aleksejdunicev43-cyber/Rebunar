@@ -478,7 +478,7 @@ let messageHoldTimer = null;
 let messageHoldState = null;
 let messageSelectionActive = false;
 function selectedMessageRows() {
-  return Array.from(outletRef?.querySelectorAll('.message-row.is-message-selected, .messages-favorite-note.is-message-selected') || []);
+  return Array.from(outletRef?.querySelectorAll('.message-row.is-message-selected, .messages-favorite-row.is-message-selected') || []);
 }
 function renderSelectionBottomActions() {
   const bottom = outletRef?.querySelector('[data-message-selection-bottom]');
@@ -515,7 +515,7 @@ function exitMessageSelection() {
   conversation?.classList.remove('is-message-selection-mode');
   conversation?.querySelector('[data-message-selection-top]')?.remove();
   conversation?.querySelector('[data-message-selection-bottom]')?.remove();
-  outletRef?.querySelectorAll('.message-row.is-message-selected, .messages-favorite-note.is-message-selected')?.forEach(row => row.classList.remove('is-message-selected'));
+  outletRef?.querySelectorAll('.message-row.is-message-selected, .messages-favorite-row.is-message-selected')?.forEach(row => row.classList.remove('is-message-selected'));
 }
 function enterMessageSelection(row) {
   if (!row || !outletRef) return;
@@ -593,14 +593,16 @@ function renderFavoriteNotes({ preserveScroll = false } = {}) {
   const wasNearBottom = list.scrollHeight - list.clientHeight - list.scrollTop < 80;
 
   list.innerHTML = notes.length ? notes.map(note => `
-    <article class="messages-favorite-note" data-note-pressable data-message-id="${Number(note.id)}">
+    <div class="messages-favorite-row" data-note-pressable data-message-id="${Number(note.id)}">
       <button type="button" class="message-selection-check" data-select-message aria-label="Выбрать заметку"><span></span></button>
-      ${note.image_url ? `<img class="messages-favorite-image" src="${escapeHTML(note.image_url)}" alt="Сохранённое фото" loading="lazy">` : ''}
-      ${note.text && note.text !== '[Фото]' ? `<p>${renderTextWithLinks(note.text)}</p>` : ''}
-      <div class="messages-favorite-note-footer">
-        <time>${escapeHTML(note.created_at || '')}</time>
-      </div>
-    </article>
+      <article class="messages-favorite-note">
+        ${note.image_url ? `<img class="messages-favorite-image" src="${escapeHTML(note.image_url)}" alt="Сохранённое фото" loading="lazy">` : ''}
+        ${note.text && note.text !== '[Фото]' ? `<p>${renderTextWithLinks(note.text)}</p>` : ''}
+        <div class="messages-favorite-note-footer">
+          <time>${escapeHTML(note.created_at || '')}</time>
+        </div>
+      </article>
+    </div>
   `).join('') : '<div class="messages-status">Здесь будут твои личные заметки и фото</div>';
 
   if (preserveScroll) {
@@ -952,14 +954,14 @@ export function renderMessagesScreen(outlet, params = {}) {
 
   outlet.addEventListener('click', async event => {
     if (event.target.closest('[data-selection-close]')) { exitMessageSelection(); return; }
-    const favoriteRowTap = event.target.closest('.messages-favorite-note');
+    const favoriteRowTap = event.target.closest('.messages-favorite-row');
     if (messageSelectionActive && favoriteRowTap && !event.target.closest('a,button,audio,input')) {
       toggleMessageSelection(favoriteRowTap);
       return;
     }
     const selectToggle = event.target.closest('[data-select-message]');
     if (selectToggle && messageSelectionActive) {
-      toggleMessageSelection(selectToggle.closest('.message-row, .messages-favorite-note'));
+      toggleMessageSelection(selectToggle.closest('.message-row, .messages-favorite-row'));
       return;
     }
     const selectionCopy = event.target.closest('[data-selection-copy]');
