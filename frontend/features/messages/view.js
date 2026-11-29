@@ -204,6 +204,47 @@ function stopVoiceInput() {
   const current = voiceRecognition;
   voiceRecognition = null;
   try { current.stop(); } catch {}
+  outletRef?.querySelector('[data-note-form] [data-voice-input]')?.classList.remove('is-listening');
+}
+function toggleFavoriteVoiceInput(button) {
+  if (voiceRecognition) {
+    stopVoiceInput();
+    return;
+  }
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Recognition) {
+    showStatus(outletRef?.querySelector('[data-message-list]'), 'Голосовой ввод не поддерживается этим браузером.');
+    return;
+  }
+  const form = button.closest('[data-note-form]');
+  const input = form?.querySelector('textarea[name="text"]');
+  if (!input) return;
+  const recognition = new Recognition();
+  recognition.lang = 'ru-RU';
+  recognition.interimResults = false;
+  recognition.continuous = false;
+  voiceRecognition = recognition;
+  button.classList.add('is-listening');
+  recognition.onresult = event => {
+    const transcript = Array.from(event.results || []).slice(event.resultIndex || 0)
+      .map(result => result[0]?.transcript || '').join(' ').trim();
+    if (transcript) {
+      input.value = input.value.trim() ? input.value.trim() + ' ' + transcript : transcript;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.focus();
+    }
+  };
+  recognition.onerror = () => showStatus(outletRef?.querySelector('[data-message-list]'), 'Не удалось распознать речь. Проверь разрешение на микрофон.');
+  recognition.onend = () => {
+    if (voiceRecognition === recognition) voiceRecognition = null;
+    button.classList.remove('is-listening');
+  };
+  try { recognition.start(); }
+  catch {
+    voiceRecognition = null;
+    button.classList.remove('is-listening');
+    showStatus(outletRef?.querySelector('[data-message-list]'), 'Не удалось включить голосовой ввод.');
+  }
 }
 async function startVoiceRecording(form) {
   if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
@@ -768,6 +809,11 @@ export function renderMessagesScreen(outlet, params = {}) {
       openImageViewer(imageLink.href, imageLink.querySelector('img')?.alt || 'Фотография');
       return;
     }
+    const favoriteMic = event.target.closest('[data-voice-input]');
+    if (favoriteMic && activeChat?.kind === 'favorite') {
+      toggleFavoriteVoiceInput(favoriteMic);
+      return;
+    }
     const deleteChatButton = event.target.closest('[data-delete-chat]');
     if (deleteChatButton) {
       const userId = Number(deleteChatButton.dataset.deleteChat);
@@ -973,7 +1019,7 @@ export function renderMessagesScreen(outlet, params = {}) {
     if (!event.target.matches('[data-send-form] textarea[name="text"], [data-note-form] textarea[name="text"]')) return;
     event.target.style.height = 'auto';
     event.target.style.height = Math.min(event.target.scrollHeight, 120) + 'px';
-    if (event.target.closest('[data-send-form]')) updateComposerAction(event.target.closest('[data-send-form]'));
+    updateComposerAction(event.target.closest('[data-send-form], [data-note-form]'));
   }, listenerOptions);
 
 
@@ -1068,9 +1114,10 @@ export function renderMessagesScreen(outlet, params = {}) {
       }
       return;
     }
-    if (event.target.matches('[data-message-image], [data-camera-image]')) {
+    if (event.target.matches('[data-message-image], [data-camera-image], [data-favorite-image]')) {
       const files = Array.from(event.target.files || []);
-      if (!files.length || !activeChat || activeChat.kind === 'favorite') return;
+      if (!files.length || !activeChat) return;
+      const isFavorite = activeChat.kind === 'favorite';
       const valid = files.filter(file => file.size <= 10 * 1024 * 1024 && ['image/jpeg', 'image/png', 'image/webp'].includes(file.type));
       if (valid.length !== files.length) {
         showStatus(outlet.querySelector('[data-message-list]'), 'Поддерживаются JPG, PNG и WebP размером до 10 МБ каждое.');
@@ -1082,14 +1129,23 @@ export function renderMessagesScreen(outlet, params = {}) {
           return '<img src="' + url + '" alt="Выбранная фотография" class="messages-gallery-thumb">';
         }).join('');
       }
-      const form = outlet.querySelector('[data-send-form]');
+      const form = outlet.querySelector(isFavorite ? '[data-note-form]' : '[data-send-form]');
       const buttons = form?.querySelectorAll('button');
       buttons?.forEach(button => button.disabled = true);
       try {
-        for (const file of valid) await uploadMessageImage(activeChat.user_id, file);
+        for (const file of valid) {
+          if (isFavorite) await uploadSelfImage(file);
+          else await uploadMessageImage(activeChat.user_id, file);
+        }
         if (valid.length) {
-          renderMessages(await getChatHistory(activeChat.user_id));
-          await loadChats();
+          if (isFavorite) {
+            notes = await getSelfNotes();
+            renderFavoriteNotes();
+            renderChatList(search.value);
+          } else {
+            renderMessages(await getChatHistory(activeChat.user_id));
+            await loadChats();
+          }
         }
       } catch (error) {
         showStatus(outlet.querySelector('[data-message-list]'), error.message);
@@ -1099,24 +1155,10 @@ export function renderMessagesScreen(outlet, params = {}) {
       }
       return;
     }
-    if (event.target.matches('[data-message-file]')) {
+    if (event.target.matches('[data-message-file], [data-favorite-file]')) {
       if (event.target.files?.length) showStatus(outlet.querySelector('[data-message-list]'), 'Отправка документов появится в одном из следующих обновлений.');
       event.target.value = '';
       return;
-    }
-    if (!event.target.matches('[data-favorite-image]')) return;
-    const file = event.target.files?.[0];
-    if (!file) return;
-
-    try {
-      await uploadSelfImage(file);
-      notes = await getSelfNotes();
-      renderFavoriteNotes();
-      renderChatList(search.value);
-    } catch (error) {
-      showStatus(outlet.querySelector('[data-message-list]'), error.message);
-    } finally {
-      event.target.value = '';
     }
   }, listenerOptions);
 
