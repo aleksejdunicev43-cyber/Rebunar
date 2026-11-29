@@ -386,10 +386,12 @@ function pollMarkup(poll) {
   `;
 }
 
-function renderMessages(messages) {
+function renderMessages(messages, { preserveScroll = false } = {}) {
   const list = outletRef?.querySelector('[data-message-list]');
   if (!list) return;
 
+  const previousScrollTop = list.scrollTop;
+  const wasNearBottom = list.scrollHeight - list.clientHeight - list.scrollTop < 100;
   const myId = Number(getUser()?.id);
 
   list.innerHTML = messages.length ? messages.map(message => {
@@ -416,7 +418,12 @@ function renderMessages(messages) {
     `;
   }).join('') : '<div class="messages-status">Пока нет сообщений. Напиши первым!</div>';
 
-  list.scrollTop = list.scrollHeight;
+  if (preserveScroll && !wasNearBottom) {
+    // Фоновое обновление истории не должно вырывать пользователя из ручной прокрутки.
+    list.scrollTop = previousScrollTop;
+  } else {
+    list.scrollTop = list.scrollHeight;
+  }
 }
 
 function renderFavoriteNotes({ preserveScroll = false } = {}) {
@@ -1115,7 +1122,7 @@ export function renderMessagesScreen(outlet, params = {}) {
         renderFavoriteNotes({ preserveScroll: true });
       } else if (activeChat?.user_id) {
         refreshChatPresence(activeChat.user_id);
-        renderMessages(await getChatHistory(activeChat.user_id));
+        renderMessages(await getChatHistory(activeChat.user_id), { preserveScroll: true });
       }
     } catch {}
   }, 5000);
