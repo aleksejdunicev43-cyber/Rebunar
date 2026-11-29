@@ -474,6 +474,7 @@ function pollMarkup(poll) {
 }
 
 let messageHoldTimer = null;
+let messageHoldState = null;
 function closeMessageMenu() {
   clearTimeout(messageHoldTimer); messageHoldTimer = null;
   outletRef?.querySelector('[data-message-menu]')?.remove();
@@ -827,14 +828,34 @@ export function renderMessagesScreen(outlet, params = {}) {
     swipeStart = null;
   }, { passive: true, signal: screenController.signal });
 
+  const cancelMessageHold = () => {
+    clearTimeout(messageHoldTimer);
+    messageHoldTimer = null;
+    messageHoldState = null;
+  };
   outlet.addEventListener('pointerdown', event => {
     const row = event.target.closest('[data-message-pressable]');
-    if (!row || event.target.closest('a,button,audio,input')) return;
-    clearTimeout(messageHoldTimer);
-    messageHoldTimer = setTimeout(() => { if (row.isConnected) openMessageMenu(row); }, 550);
+    if (!row || event.target.closest('a,button,audio,input') || !event.isPrimary || event.button !== 0) return;
+    cancelMessageHold();
+    const state = { row, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, opened: false };
+    messageHoldState = state;
+    messageHoldTimer = setTimeout(() => {
+      if (messageHoldState !== state || !row.isConnected) return;
+      state.opened = true;
+      openMessageMenu(row);
+    }, 700);
   }, listenerOptions);
-  outlet.addEventListener('pointerup', () => { clearTimeout(messageHoldTimer); messageHoldTimer = null; }, listenerOptions);
-  outlet.addEventListener('pointercancel', () => { clearTimeout(messageHoldTimer); messageHoldTimer = null; }, listenerOptions);
+  outlet.addEventListener('pointermove', event => {
+    const state = messageHoldState;
+    if (!state || state.pointerId !== event.pointerId || state.opened) return;
+    if (Math.hypot(event.clientX - state.startX, event.clientY - state.startY) > 10) cancelMessageHold();
+  }, listenerOptions);
+  outlet.addEventListener('pointerup', cancelMessageHold, listenerOptions);
+  outlet.addEventListener('pointercancel', cancelMessageHold, listenerOptions);
+  outlet.addEventListener('contextmenu', event => {
+    if (!event.target.closest('[data-message-pressable]')) return;
+    event.preventDefault();
+  }, listenerOptions);
   outlet.addEventListener('pointerdown', async event => {
     const mic = event.target.closest('[data-voice-input]');
     if (!mic || !activeChat || activeChat.kind === 'favorite' || !event.isPrimary || event.button !== 0 || pressToTalk) return;
