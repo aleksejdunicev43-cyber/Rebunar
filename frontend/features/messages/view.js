@@ -380,7 +380,7 @@ function pollMarkup(poll) {
   return \`
     <section class="messages-poll-card" data-poll-card="\${Number(poll.id)}">
       <div class="messages-poll-card-title"><strong>\${escapeHTML(poll.question)}</strong></div>
-      <div class="messages-poll-card-subtitle">Опрос · \${multiple ? 'Выберите один или несколько вариантов' : 'Выберите один вариант'}</div>
+      <div class="messages-poll-card-subtitle">Опрос • \${multiple ? 'Выберите один или несколько вариантов' : 'Выберите один вариант'}</div>
       <div class="messages-poll-card-options">\${options}</div>
     </section>
   \`;
