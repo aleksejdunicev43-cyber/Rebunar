@@ -386,7 +386,7 @@ function pollMarkup(poll) {
   `;
 }
 
-function renderMessages(messages, { preserveScroll = false } = {}) {
+function renderMessages(messages, { preserveScroll = false, preservePosition = false } = {}) {
   const list = outletRef?.querySelector('[data-message-list]');
   if (!list) return;
 
@@ -418,7 +418,10 @@ function renderMessages(messages, { preserveScroll = false } = {}) {
     `;
   }).join('') : '<div class="messages-status">Пока нет сообщений. Напиши первым!</div>';
 
-  if (preserveScroll && !wasNearBottom) {
+  if (preservePosition) {
+    // Голосование обновляет карточку опроса, но не должно менять место чтения.
+    list.scrollTop = previousScrollTop;
+  } else if (preserveScroll && !wasNearBottom) {
     // Фоновое обновление истории не должно вырывать пользователя из ручной прокрутки.
     list.scrollTop = previousScrollTop;
   } else {
@@ -1037,10 +1040,10 @@ export function renderMessagesScreen(outlet, params = {}) {
       inputs.forEach(input => { input.disabled = true; });
       try {
         await voteMessagePoll(pollId, optionIds);
-        renderMessages(await getChatHistory(activeChat.user_id));
+        renderMessages(await getChatHistory(activeChat.user_id), { preservePosition: true });
       } catch (error) {
         showStatus(outlet.querySelector('[data-message-list]'), error.message);
-        renderMessages(await getChatHistory(activeChat.user_id));
+        renderMessages(await getChatHistory(activeChat.user_id), { preservePosition: true });
       }
       return;
     }
