@@ -557,7 +557,7 @@ async function openFavorite() {
       <div class="messages-compose-field">
         <button type="button" class="messages-compose-toggle messages-attach-button" data-attach-image aria-label="Добавить фото" title="Добавить фото">＋</button>
         <textarea name="text" maxlength="5000" rows="1" placeholder="Записать заметку..." autocomplete="off" enterkeyhint="enter" aria-label="Текст заметки"></textarea>
-        <button type="submit" aria-label="Сохранить заметку" title="Сохранить заметку" hidden>➤</button>
+        <button type="submit" aria-label="Сохранить заметку" title="Сохранить заметку">➤</button>
       </div>
     </form>
   `;
