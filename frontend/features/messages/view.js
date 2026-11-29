@@ -51,7 +51,7 @@ window.RebunarNativeContacts = {
   onContactSelected(payload) {
     let contact;
     try { contact = JSON.parse(payload || '{}'); } catch { return; }
-    const form = outletRef?.querySelector('[data-send-form]');
+    const form = outletRef?.querySelector('[data-send-form], [data-note-form]');
     const input = form?.querySelector('textarea[name="text"]');
     if (!input || !contact.name) return;
     const card = 'Контакт: ' + contact.name + (contact.phone ? '\nТелефон: ' + contact.phone : '');
@@ -832,14 +832,9 @@ export function renderMessagesScreen(outlet, params = {}) {
       return;
     }
 
-        const attachButton = event.target.closest('[data-attach-image]');
-    if (attachButton) {
-      outlet.querySelector('[data-favorite-image]')?.click();
-      return;
-    }
     const composeToggle = event.target.closest('[data-compose-toggle]');
     if (composeToggle) {
-      const form = composeToggle.closest('[data-send-form]');
+      const form = composeToggle.closest('[data-send-form], [data-note-form]');
       if (mediaRecorder?.state === 'recording') {
         stopVoiceRecording(false);
         form?.querySelector('textarea[name="text"]')?.focus();
@@ -859,11 +854,15 @@ export function renderMessagesScreen(outlet, params = {}) {
       return;
     }
     if (event.target.closest('[data-open-file]')) {
-      outlet.querySelector('[data-message-file]')?.click();
+      outlet.querySelector(activeChat?.kind === 'favorite' ? '[data-favorite-file]' : '[data-message-file]')?.click();
       return;
     }
 
-    if (event.target.closest('[data-attachment-coming="Опрос"]')) { openPollCreator(); return; }
+    if (event.target.closest('[data-attachment-coming="Опрос"]')) {
+      if (activeChat?.kind === 'favorite') showStatus(outlet.querySelector('[data-message-list]'), 'Опросы доступны в обычных чатах.');
+      else openPollCreator();
+      return;
+    }
     if (event.target.closest('[data-poll-close]')) { closePollCreator(); return; }
 
     const removePollOption = event.target.closest('[data-remove-poll-option]');
@@ -906,7 +905,7 @@ export function renderMessagesScreen(outlet, params = {}) {
     }
 
     if (event.target.closest('[data-attach-message-image]')) {
-      const picker = outlet.querySelector('[data-message-image]');
+      const picker = outlet.querySelector(activeChat?.kind === 'favorite' ? '[data-favorite-image]' : '[data-message-image]');
       if (picker) picker.click();
       else showStatus(outlet.querySelector('[data-message-list]'), 'Не удалось открыть галерею.');
       return;
@@ -920,7 +919,7 @@ export function renderMessagesScreen(outlet, params = {}) {
 
     const nativePhoto = event.target.closest('[data-native-photo]');
     if (nativePhoto) {
-      if (!activeChat || activeChat.kind === 'favorite' || nativePhoto.dataset.busy === '1') return;
+      if (!activeChat || nativePhoto.dataset.busy === '1') return;
       nativePhoto.dataset.busy = '1';
       try {
         const dataUrl = window.AndroidMediaGallery?.readPhoto(nativePhoto.dataset.nativePhoto);
@@ -928,9 +927,16 @@ export function renderMessagesScreen(outlet, params = {}) {
         const blob = await (await fetch(dataUrl)).blob();
         if (blob.size > 10 * 1024 * 1024) throw new Error('Фотография должна быть меньше 10 МБ.');
         const file = new File([blob], 'rebunar-photo-' + Date.now() + '.jpg', { type: blob.type || 'image/jpeg' });
-        await uploadMessageImage(activeChat.user_id, file);
-        renderMessages(await getChatHistory(activeChat.user_id));
-        await loadChats();
+        if (activeChat.kind === 'favorite') {
+          await uploadSelfImage(file);
+          notes = await getSelfNotes();
+          renderFavoriteNotes();
+          renderChatList(search.value);
+        } else {
+          await uploadMessageImage(activeChat.user_id, file);
+          renderMessages(await getChatHistory(activeChat.user_id));
+          await loadChats();
+        }
       } catch (error) {
         showStatus(outlet.querySelector('[data-message-list]'), error.message);
       } finally {
