@@ -225,6 +225,38 @@ def init_db():
             con.execute("ALTER TABLE messages ADD COLUMN image_path TEXT")
         if "audio_path" not in message_columns:
             con.execute("ALTER TABLE messages ADD COLUMN audio_path TEXT")
+        if "poll_id" not in message_columns:
+            con.execute("ALTER TABLE messages ADD COLUMN poll_id INTEGER")
+
+        con.execute("""
+            CREATE TABLE IF NOT EXISTS message_polls (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                sender_id INTEGER NOT NULL,
+                receiver_id INTEGER NOT NULL,
+                question TEXT NOT NULL,
+                multiple_answers INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        con.execute("""
+            CREATE TABLE IF NOT EXISTS message_poll_options (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                poll_id INTEGER NOT NULL,
+                option_text TEXT NOT NULL
+            )
+        """)
+        con.execute("""
+            CREATE TABLE IF NOT EXISTS message_poll_votes (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                poll_id INTEGER NOT NULL,
+                option_id INTEGER NOT NULL,
+                user_id INTEGER NOT NULL,
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE(poll_id, option_id, user_id)
+            )
+        """)
+        con.execute("CREATE INDEX IF NOT EXISTS idx_message_poll_options_poll ON message_poll_options(poll_id)")
+        con.execute("CREATE INDEX IF NOT EXISTS idx_message_poll_votes_poll ON message_poll_votes(poll_id)")
 
         post_columns = [row[1] for row in con.execute("PRAGMA table_info(posts)")]
         if "community_id" not in post_columns:
@@ -941,7 +973,6 @@ def search_users():
             "%" + q + "%",
             "%" + q + "%"
         )).fetchall()
-
     return jsonify([
         {
             "id": row["id"],
@@ -1547,7 +1578,7 @@ def message_chats():
             "username": row[1],
             "display_name": row[2] or row[1],
             "avatar": row[3] or "",
-            "last_message": row[4],
+            "last_message": "Опрос" if row[4] == "[Опрос]" else row[4],
             "created_at": row[5]
         }
         for row in rows
@@ -1579,6 +1610,126 @@ def hide_message_chat(other_user_id):
     return jsonify({"ok": True, "hidden_for_me": True}), 200
 
 
+
+@app.post("/api/messages/polls")
+def create_message_poll():
+    if "user_id" not in session:
+        return jsonify({"error": "Войди в аккаунт"}), 401
+    data = request.get_json(silent=True) or {}
+    try:
+        receiver_id = int(data.get("receiver_id"))
+    except (TypeError, ValueError):
+        return jsonify({"error": "Некорректный получатель"}), 400
+    me = session["user_id"]
+    if receiver_id == me:
+        return jsonify({"error": "Нельзя создать опрос в Избранном"}), 400
+    question = str(data.get("question", "")).strip()[:300]
+    raw_options = data.get("options")
+    if not question:
+        return jsonify({"error": "Напиши вопрос"}), 400
+    if not isinstance(raw_options, list):
+        return jsonify({"error": "Добавь варианты ответа"}), 400
+    options = []
+    for value in raw_options:
+        option = str(value or "").strip()[:120]
+        if option and option not in options:
+            options.append(option)
+    if len(options) < 2:
+        return jsonify({"error": "Нужно минимум два разных варианта"}), 400
+    if len(options) > 10:
+        return jsonify({"error": "Можно добавить не больше 10 вариантов"}), 400
+    multiple_answers = bool(data.get("multiple_answers"))
+    with connect() as con:
+        if not con.execute("SELECT id FROM users WHERE id = ?", (receiver_id,)).fetchone():
+            return jsonify({"error": "Пользователь не найден"}), 404
+        con.execute("""
+            DELETE FROM hidden_chats
+            WHERE (user_id = ? AND other_user_id = ?)
+               OR (user_id = ? AND other_user_id = ?)
+        """, (me, receiver_id, receiver_id, me))
+        poll_cursor = con.execute("""
+            INSERT INTO message_polls (sender_id, receiver_id, question, multiple_answers)
+            VALUES (?, ?, ?, ?)
+        """, (me, receiver_id, question, 1 if multiple_answers else 0))
+        poll_id = poll_cursor.lastrowid
+        con.executemany(
+            "INSERT INTO message_poll_options (poll_id, option_text) VALUES (?, ?)",
+            [(poll_id, option) for option in options]
+        )
+        message_cursor = con.execute("""
+            INSERT INTO messages (sender_id, receiver_id, text, poll_id)
+            VALUES (?, ?, '[Опрос]', ?)
+        """, (me, receiver_id, poll_id))
+    return jsonify({"ok": True, "id": message_cursor.lastrowid, "poll_id": poll_id}), 201
+
+
+@app.post("/api/messages/polls/<int:poll_id>/vote")
+def vote_message_poll(poll_id):
+    if "user_id" not in session:
+        return jsonify({"error": "Войди в аккаунт"}), 401
+    data = request.get_json(silent=True) or {}
+    raw_option_ids = data.get("option_ids")
+    if not isinstance(raw_option_ids, list) or not raw_option_ids:
+        return jsonify({"error": "Выбери хотя бы один вариант"}), 400
+    try:
+        option_ids = list(dict.fromkeys(int(value) for value in raw_option_ids))
+    except (TypeError, ValueError):
+        return jsonify({"error": "Некорректный вариант ответа"}), 400
+    if len(option_ids) > 10:
+        return jsonify({"error": "Слишком много вариантов"}), 400
+    me = session["user_id"]
+    with connect() as con:
+        poll = con.execute("""
+            SELECT sender_id, receiver_id, multiple_answers
+            FROM message_polls WHERE id = ?
+        """, (poll_id,)).fetchone()
+        if not poll or me not in (poll[0], poll[1]):
+            return jsonify({"error": "Опрос не найден"}), 404
+        if not poll[2] and len(option_ids) != 1:
+            return jsonify({"error": "В этом опросе можно выбрать только один вариант"}), 400
+        placeholders = ",".join("?" for _ in option_ids)
+        valid = con.execute(
+            f"SELECT id FROM message_poll_options WHERE poll_id = ? AND id IN ({placeholders})",
+            (poll_id, *option_ids)
+        ).fetchall()
+        if len(valid) != len(option_ids):
+            return jsonify({"error": "Вариант ответа не найден"}), 400
+        con.execute("DELETE FROM message_poll_votes WHERE poll_id = ? AND user_id = ?", (poll_id, me))
+        con.executemany(
+            "INSERT INTO message_poll_votes (poll_id, option_id, user_id) VALUES (?, ?, ?)",
+            [(poll_id, option_id, me) for option_id in option_ids]
+        )
+    return jsonify({"ok": True}), 200
+
+
+def serialize_message_poll(con, poll_id, viewer_id):
+    poll = con.execute(
+        "SELECT id, question, multiple_answers FROM message_polls WHERE id = ?", (poll_id,)
+    ).fetchone()
+    if not poll:
+        return None
+    options = con.execute("""
+        SELECT o.id, o.option_text, COUNT(v.id)
+        FROM message_poll_options o
+        LEFT JOIN message_poll_votes v ON v.option_id = o.id
+        WHERE o.poll_id = ?
+        GROUP BY o.id, o.option_text
+        ORDER BY o.id
+    """, (poll_id,)).fetchall()
+    my_votes = [row[0] for row in con.execute(
+        "SELECT option_id FROM message_poll_votes WHERE poll_id = ? AND user_id = ?",
+        (poll_id, viewer_id)
+    ).fetchall()]
+    total_voters = con.execute(
+        "SELECT COUNT(DISTINCT user_id) FROM message_poll_votes WHERE poll_id = ?", (poll_id,)
+    ).fetchone()[0]
+    return {
+        "id": poll[0], "question": poll[1], "multiple_answers": bool(poll[2]),
+        "options": [{"id": row[0], "text": row[1], "votes": row[2]} for row in options],
+        "my_votes": my_votes, "total_votes": total_voters
+    }
+
+
 @app.get("/api/messages/history")
 def message_history():
     if "user_id" not in session:
@@ -1608,7 +1759,8 @@ def message_history():
                 u.display_name,
                 u.avatar,
                 m.image_path,
-                m.audio_path
+                m.audio_path,
+                m.poll_id
             FROM messages m
             JOIN users u ON u.id = m.sender_id
             WHERE
@@ -1620,6 +1772,10 @@ def message_history():
             me, chat_with_id,
             chat_with_id, me
         )).fetchall()
+        polls_by_message = {
+            row[0]: serialize_message_poll(con, row[10], me)
+            for row in rows if row[10]
+        }
 
     return jsonify([
         {
@@ -1633,6 +1789,7 @@ def message_history():
             "avatar": row[7] or "",
             "image_url": "/api/messages/image/" + row[8] if row[8] else None,
             "audio_url": "/api/messages/audio/" + row[9] if row[9] else None,
+            "poll": polls_by_message.get(row[0]),
         }
         for row in rows
     ])
