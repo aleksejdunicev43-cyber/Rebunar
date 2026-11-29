@@ -40,6 +40,8 @@ import {
   getSelfNotes,
   createSelfNote,
   deleteSelfNote,
+  deleteSelectedMessages,
+  deleteSelectedSelfNotes,
   uploadSelfImage,
   uploadMessageImage,
   uploadMessageAudio,
@@ -477,7 +479,24 @@ let messageHoldTimer = null;
 let messageHoldState = null;
 let messageSelectionActive = false;
 function selectedMessageRows() {
-  return Array.from(outletRef?.querySelectorAll('.message-row.is-message-selected') || []);
+  return Array.from(outletRef?.querySelectorAll('.message-row.is-message-selected, .messages-favorite-note.is-message-selected') || []);
+}
+function renderSelectionBottomActions() {
+  const bottom = outletRef?.querySelector('[data-message-selection-bottom]');
+  if (!bottom) return;
+  bottom.classList.remove('is-delete-confirmation');
+  bottom.innerHTML = '<button type="button" class="messages-selection-action is-reply" data-selection-reply><span>Ответить</span></button><button type="button" class="messages-selection-action is-forward" data-selection-forward><span>Переслать</span></button>';
+}
+function showMessageDeleteConfirmation() {
+  const bottom = outletRef?.querySelector('[data-message-selection-bottom]');
+  if (!bottom || !selectedMessageRows().length) return;
+  bottom.classList.add('is-delete-confirmation');
+  if (activeChat?.kind === 'favorite') {
+    bottom.innerHTML = '<button type="button" class="messages-selection-action is-danger" data-selection-confirm-delete><span>Подтвердить</span></button><button type="button" class="messages-selection-action is-secondary" data-selection-cancel-delete><span>Отмена</span></button>';
+    return;
+  }
+  const onlyOwnMessages = selectedMessageRows().every(row => row.classList.contains('is-own'));
+  bottom.innerHTML = '<button type="button" class="messages-selection-action is-danger" data-selection-delete-me><span>Удалить у меня</span></button><button type="button" class="messages-selection-action is-danger" data-selection-delete-everyone ' + (onlyOwnMessages ? '' : 'disabled') + '><span>Удалить у всех</span></button>';
 }
 function updateMessageSelectionToolbar() {
   const conversation = outletRef?.querySelector('[data-conversation]');
@@ -487,7 +506,9 @@ function updateMessageSelectionToolbar() {
   if (!top || !bottom) return;
   top.querySelector('[data-selection-count]').textContent = String(count);
   top.querySelector('[data-selection-copy]').disabled = !count;
-  bottom.querySelector('[data-selection-reply]').disabled = !count;
+  top.querySelector('[data-selection-delete]').disabled = !count;
+  const reply = bottom.querySelector('[data-selection-reply]');
+  if (reply) reply.disabled = !count;
 }
 function exitMessageSelection() {
   messageSelectionActive = false;
@@ -511,8 +532,8 @@ function enterMessageSelection(row) {
     const bottom = document.createElement('div');
     bottom.className = 'messages-selection-bottombar';
     bottom.dataset.messageSelectionBottom = '1';
-    bottom.innerHTML = '<button type="button" class="messages-selection-action is-reply" data-selection-reply><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 10 4 15l5 5M4 15h9a7 7 0 0 0 7-7V5"></path></svg><span>Ответить</span></button><button type="button" class="messages-selection-action is-forward" data-selection-forward><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5l7 7-7 7M21 12H9a6 6 0 0 0-6 6"></path></svg><span>Переслать</span></button>';
     conversation.append(top, bottom);
+    renderSelectionBottomActions();
   }
   row.classList.add('is-message-selected');
   updateMessageSelectionToolbar();
@@ -540,7 +561,7 @@ function renderMessages(messages, { preserveScroll = false, preservePosition = f
     const avatar = avatarMarkup(profile, { size: 'message' });
 
     return `
-      <div class="message-row ${isOwn ? 'is-own' : 'is-incoming'}" data-message-pressable><button type="button" class="message-selection-check" data-select-message aria-label="Выбрать сообщение"><span></span></button>
+      <div class="message-row ${isOwn ? 'is-own' : 'is-incoming'}" data-message-pressable data-message-id="${Number(message.id)}"><button type="button" class="message-selection-check" data-select-message aria-label="Выбрать сообщение"><span></span></button>
         ${avatar}
         <div class="message-content">
           <div class="messages-bubble">
@@ -573,7 +594,8 @@ function renderFavoriteNotes({ preserveScroll = false } = {}) {
   const wasNearBottom = list.scrollHeight - list.clientHeight - list.scrollTop < 80;
 
   list.innerHTML = notes.length ? notes.map(note => `
-    <article class="messages-favorite-note">
+    <article class="messages-favorite-note" data-note-pressable data-message-id="${Number(note.id)}">
+      <button type="button" class="message-selection-check" data-select-note aria-label="Выбрать заметку"><span></span></button>
       ${note.image_url ? `<img class="messages-favorite-image" src="${escapeHTML(note.image_url)}" alt="Сохранённое фото" loading="lazy">` : ''}
       ${note.text && note.text !== '[Фото]' ? `<p>${renderTextWithLinks(note.text)}</p>` : ''}
       <div class="messages-favorite-note-footer">
@@ -855,7 +877,7 @@ export function renderMessagesScreen(outlet, params = {}) {
     messageHoldState = null;
   };
   outlet.addEventListener('pointerdown', event => {
-    const row = event.target.closest('[data-message-pressable]');
+    const row = event.target.closest('[data-message-pressable], [data-note-pressable]');
     if (!row || event.target.closest('a,button,audio,input') || !event.isPrimary || event.button !== 0) return;
     if (messageSelectionActive) return;
     cancelMessageHold();
@@ -875,7 +897,7 @@ export function renderMessagesScreen(outlet, params = {}) {
   outlet.addEventListener('pointerup', cancelMessageHold, listenerOptions);
   outlet.addEventListener('pointercancel', cancelMessageHold, listenerOptions);
   outlet.addEventListener('contextmenu', event => {
-    if (!event.target.closest('[data-message-pressable]')) return;
+    if (!event.target.closest('[data-message-pressable], [data-note-pressable]')) return;
     event.preventDefault();
   }, listenerOptions);
   outlet.addEventListener('pointerdown', async event => {
@@ -932,27 +954,57 @@ export function renderMessagesScreen(outlet, params = {}) {
 
   outlet.addEventListener('click', async event => {
     if (event.target.closest('[data-selection-close]')) { exitMessageSelection(); return; }
-    const selectToggle = event.target.closest('[data-select-message]');
+    const selectToggle = event.target.closest('[data-select-message], [data-select-note]');
     if (selectToggle && messageSelectionActive) {
-      toggleMessageSelection(selectToggle.closest('.message-row'));
+      toggleMessageSelection(selectToggle.closest('.message-row, .messages-favorite-note'));
       return;
     }
     const selectionCopy = event.target.closest('[data-selection-copy]');
     if (selectionCopy) {
-      const text = selectedMessageRows().map(row => row.querySelector('.messages-bubble')?.innerText?.trim() || '').filter(Boolean).join('\n\n');
+      const text = selectedMessageRows().map(row => row.querySelector('.messages-bubble, p')?.innerText?.trim() || '').filter(Boolean).join('\n\n');
       try { await navigator.clipboard.writeText(text); exitMessageSelection(); }
       catch { showStatus(outlet.querySelector('[data-message-list]'), 'Не удалось скопировать выбранные сообщения.'); }
       return;
     }
     if (event.target.closest('[data-selection-reply]')) {
-      const text = selectedMessageRows().map(row => row.querySelector('.messages-bubble')?.innerText?.trim() || '').filter(Boolean).join('\n');
+      const text = selectedMessageRows().map(row => row.querySelector('.messages-bubble, p')?.innerText?.trim() || '').filter(Boolean).join('\n');
       const input = outlet.querySelector('[data-send-form] textarea[name="text"], [data-note-form] textarea[name="text"]');
       if (input && text) { input.value = '«' + text.slice(0, 500) + '»\n'; input.focus(); input.dispatchEvent(new Event('input', { bubbles: true })); }
       exitMessageSelection();
       return;
     }
     if (event.target.closest('[data-selection-delete]')) {
-      showStatus(outlet.querySelector('[data-message-list]'), 'Удаление сообщений пока не поддерживается сервером.');
+      showMessageDeleteConfirmation();
+      return;
+    }
+    if (event.target.closest('[data-selection-cancel-delete]')) {
+      renderSelectionBottomActions();
+      updateMessageSelectionToolbar();
+      return;
+    }
+    const deleteScopeButton = event.target.closest('[data-selection-delete-me], [data-selection-delete-everyone], [data-selection-confirm-delete]');
+    if (deleteScopeButton) {
+      const selectedIds = selectedMessageRows().map(row => Number(row.dataset.messageId)).filter(id => Number.isInteger(id) && id > 0);
+      if (!selectedIds.length) return;
+      const isFavorite = activeChat?.kind === 'favorite';
+      deleteScopeButton.disabled = true;
+      try {
+        if (isFavorite) {
+          await deleteSelectedSelfNotes(selectedIds);
+          notes = await getSelfNotes();
+          exitMessageSelection();
+          renderFavoriteNotes({ preserveScroll: true });
+        } else {
+          const scope = deleteScopeButton.hasAttribute('data-selection-delete-everyone') ? 'everyone' : 'me';
+          await deleteSelectedMessages(activeChat.user_id, selectedIds, scope);
+          exitMessageSelection();
+          renderMessages(await getChatHistory(activeChat.user_id), { preserveScroll: true });
+          await loadChats();
+        }
+      } catch (error) {
+        deleteScopeButton.disabled = false;
+        showStatus(outlet.querySelector('[data-message-list]'), error.message || 'Не удалось удалить выбранные сообщения.');
+      }
       return;
     }
     if (event.target.closest('[data-selection-forward]')) {
@@ -1347,8 +1399,10 @@ export function renderMessagesScreen(outlet, params = {}) {
     try {
       await loadChats();
       if (activeChat?.kind === 'favorite') {
-        notes = await getSelfNotes();
-        renderFavoriteNotes({ preserveScroll: true });
+        if (!messageSelectionActive) {
+          notes = await getSelfNotes();
+          renderFavoriteNotes({ preserveScroll: true });
+        }
       } else if (activeChat?.user_id) {
         refreshChatPresence(activeChat.user_id);
         if (!messageSelectionActive) renderMessages(await getChatHistory(activeChat.user_id), { preserveScroll: true });
