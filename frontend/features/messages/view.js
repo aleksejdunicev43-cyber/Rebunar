@@ -342,7 +342,6 @@ function openPollCreator() {
           <div class="messages-poll-option-row"><input name="option" maxlength="120" placeholder="Вариант 1" required><button type="button" data-remove-poll-option aria-label="Удалить вариант">×</button></div>
           <div class="messages-poll-option-row"><input name="option" maxlength="120" placeholder="Вариант 2" required><button type="button" data-remove-poll-option aria-label="Удалить вариант">×</button></div>
         </div>
-        <button type="button" class="messages-poll-add-option" data-add-poll-option>＋ Добавить вариант</button>
       </div>
       <footer class="messages-poll-footer">
         <label class="messages-poll-multiple">
@@ -842,19 +841,6 @@ export function renderMessagesScreen(outlet, params = {}) {
     if (event.target.closest('[data-attachment-coming="Опрос"]')) { openPollCreator(); return; }
     if (event.target.closest('[data-poll-close]')) { closePollCreator(); return; }
 
-    const addPollOption = event.target.closest('[data-add-poll-option]');
-    if (addPollOption) {
-      const holder = outlet.querySelector('[data-poll-options]');
-      const count = holder?.querySelectorAll('input[name="option"]').length || 0;
-      if (holder && count < 10) {
-        const row = document.createElement('div');
-        row.className = 'messages-poll-option-row';
-        row.innerHTML = '<input name="option" maxlength="120" placeholder="Вариант ' + (count + 1) + '" required><button type="button" data-remove-poll-option aria-label="Удалить вариант">×</button>';
-        holder.append(row);
-        row.querySelector('input')?.focus();
-      }
-      return;
-    }
     const removePollOption = event.target.closest('[data-remove-poll-option]');
     if (removePollOption) {
       const holder = removePollOption.closest('[data-poll-options]');
@@ -942,6 +928,17 @@ export function renderMessagesScreen(outlet, params = {}) {
   }, listenerOptions);
 
   outlet.addEventListener('input', event => {
+    if (event.target.matches('[data-poll-options] input[name="option"]')) {
+      const holder = event.target.closest('[data-poll-options]');
+      const rows = Array.from(holder?.querySelectorAll('input[name="option"]') || []);
+      if (holder && event.target === rows[rows.length - 1] && event.target.value.trim() && rows.length < 10) {
+        const row = document.createElement('div');
+        row.className = 'messages-poll-option-row';
+        row.innerHTML = '<input name="option" maxlength="120" placeholder="Вариант ' + (rows.length + 1) + '" required><button type="button" data-remove-poll-option aria-label="Удалить вариант">×</button>';
+        holder.append(row);
+      }
+      return;
+    }
     if (!event.target.matches('[data-send-form] textarea[name="text"], [data-note-form] textarea[name="text"]')) return;
     event.target.style.height = 'auto';
     event.target.style.height = Math.min(event.target.scrollHeight, 120) + 'px';
