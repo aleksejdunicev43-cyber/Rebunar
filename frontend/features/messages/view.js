@@ -553,12 +553,25 @@ async function openFavorite() {
     </header>
     <div class="messages-message-list messages-favorite-list" data-message-list></div>
     <form class="messages-compose messages-compose-signal messages-favorite-compose" data-note-form>
-      <input type="file" accept="image/jpeg,image/png,image/webp" data-favorite-image hidden>
+      <input type="file" accept="image/jpeg,image/png,image/webp" data-favorite-image multiple hidden>
+      <input type="file" accept="image/*" capture="environment" data-camera-image hidden>
+      <input type="file" data-favorite-file hidden>
       <div class="messages-compose-field">
-        <button type="button" class="messages-compose-toggle messages-attach-button" data-attach-image aria-label="Добавить фото" title="Добавить фото">＋</button>
+        <span class="messages-recording-label" data-recording-label hidden>Идёт запись…</span>
+        <button type="button" class="messages-compose-toggle" data-compose-toggle aria-label="Вложения" title="Вложения">＋</button>
         <textarea name="text" maxlength="5000" rows="1" placeholder="Записать заметку..." autocomplete="off" enterkeyhint="enter" aria-label="Текст заметки"></textarea>
-        <button type="submit" aria-label="Сохранить заметку" title="Сохранить заметку">➤</button>
+        <button type="button" class="messages-camera-button" data-open-camera aria-label="Камера" title="Камера">▣</button>
+        <button type="button" class="messages-mic-button" data-voice-input aria-label="Голосовой ввод" title="Голосовой ввод">🎙</button>
+        <button type="submit" aria-label="Сохранить заметку" title="Сохранить заметку" hidden>➤</button>
       </div>
+      <div class="messages-gallery-strip" data-compose-gallery aria-label="Последние фотографии"></div>
+      <nav class="messages-attachment-actions" data-attachment-actions aria-label="Вложения">
+        <button type="button" data-attach-message-image><span>▧</span><small>Галерея</small></button>
+        <button type="button" data-open-file><span>▤</span><small>Файл</small></button>
+        <button type="button" data-attachment-coming="Опрос"><span>☷</span><small>Опрос</small></button>
+        <button type="button" data-attachment-coming="Контакт"><span>♙</span><small>Контакт</small></button>
+        <button type="button" data-attachment-coming="Место"><span>⌖</span><small>Место</small></button>
+      </nav>
     </form>
   `;
 
