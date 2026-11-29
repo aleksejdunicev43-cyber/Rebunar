@@ -1086,6 +1086,7 @@ export function renderMessagesScreen(outlet, params = {}) {
       try {
         await createSelfNote(text);
         input.value = '';
+        updateComposerAction(event.target);
         notes = await getSelfNotes();
         renderFavoriteNotes();
         renderChatList(search.value);
