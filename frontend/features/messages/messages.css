@@ -2795,3 +2795,144 @@
 }
 .messages-selection-bottombar button:disabled,
 .messages-selection-topbar button:disabled { opacity: .35; }
+
+
+/* Refined Signal-like selection: compact rows, square checks and clear actions. */
+.is-message-selection-mode .messages-message-list {
+  gap: 0 !important;
+  padding: 70px 10px 76px !important;
+}
+.is-message-selection-mode .message-row {
+  margin: 0 !important;
+  padding: 0 !important;
+  min-height: 0;
+  border-radius: 0 !important;
+  background: transparent;
+}
+.is-message-selection-mode .message-selection-check {
+  left: 7px;
+  top: 50%;
+  width: 23px;
+  height: 23px;
+  min-width: 23px;
+  min-height: 23px;
+  border-radius: 7px;
+  border: 2px solid #8e98a7;
+  background: rgba(25,29,36,.75);
+  box-shadow: 0 1px 4px rgba(0,0,0,.25);
+}
+.is-message-selection-mode .message-selection-check span { border-radius: 4px; }
+.is-message-selection-mode .message-row.is-message-selected {
+  background: rgba(57,119,202,.13);
+  border-radius: 0 !important;
+}
+.is-message-selection-mode .message-row.is-message-selected:first-child,
+.is-message-selection-mode .message-row.is-message-selected:has(+ .message-row:not(.is-message-selected)),
+.is-message-selection-mode .message-row:not(.is-message-selected) + .message-row.is-message-selected {
+  border-radius: 0;
+}
+.is-message-selection-mode .message-row.is-message-selected .messages-bubble {
+  outline: none !important;
+  outline-offset: 0 !important;
+}
+.is-message-selection-mode .message-row.is-message-selected .message-selection-check {
+  border-radius: 7px;
+  border-color: #1687f8;
+  background: #1687f8;
+}
+.is-message-selection-mode .message-row.is-message-selected .message-selection-check span::after {
+  content: "✓";
+  display: block;
+  color: #fff;
+  font-size: 15px;
+  line-height: 19px;
+  text-align: center;
+  font-weight: 800;
+}
+.messages-selection-topbar {
+  min-height: 62px;
+  gap: 16px;
+  padding: 0 20px;
+  background: linear-gradient(180deg,#171a20,#111318);
+  box-shadow: 0 5px 18px rgba(0,0,0,.2);
+}
+.messages-selection-topbar .messages-selection-close {
+  width: 38px;
+  min-width: 38px;
+  height: 38px;
+  min-height: 38px;
+  border-radius: 50%;
+  background: rgba(255,255,255,.08);
+  font-size: 26px;
+  line-height: 1;
+}
+.messages-selection-topbar strong {
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.messages-selection-topbar .messages-selection-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  min-width: 42px;
+  height: 42px;
+  min-height: 42px;
+  border-radius: 13px;
+  background: rgba(255,255,255,.075);
+  transition: background .16s ease, transform .16s ease;
+}
+.messages-selection-topbar .messages-selection-icon:active { transform: scale(.94); }
+.messages-selection-topbar .messages-selection-icon svg,
+.messages-selection-action svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.messages-selection-topbar .messages-selection-icon.is-danger {
+  color: #ff6878;
+  background: rgba(255,91,112,.11);
+}
+.messages-selection-bottombar {
+  min-height: 76px;
+  justify-content: center;
+  gap: 12px;
+  padding: 9px 16px calc(9px + env(safe-area-inset-bottom));
+  background: linear-gradient(180deg,#171a20,#111318);
+  box-shadow: 0 -5px 18px rgba(0,0,0,.2);
+}
+.messages-selection-bottombar .messages-selection-action {
+  display: inline-flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 50px;
+  border-radius: 16px;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: .1px;
+  box-shadow: 0 5px 14px rgba(0,0,0,.18);
+  transition: transform .16s ease, filter .16s ease;
+}
+.messages-selection-bottombar .messages-selection-action:active {
+  transform: translateY(1px) scale(.98);
+  filter: brightness(1.12);
+}
+.messages-selection-bottombar .messages-selection-action.is-reply {
+  background: linear-gradient(135deg,#237c70,#17645d);
+}
+.messages-selection-bottombar .messages-selection-action.is-forward {
+  background: linear-gradient(135deg,#586fe0,#4054b8);
+}
+.messages-selection-bottombar .messages-selection-action svg {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+}
