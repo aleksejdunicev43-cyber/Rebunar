@@ -622,6 +622,7 @@ export function renderMessagesScreen(outlet, params = {}) {
       }
       const opening = !form?.classList.contains('is-attachments-open');
       form?.classList.toggle('is-attachments-open', opening);
+      form?.closest('.messages-layout')?.classList.toggle('is-attachments-open', opening);
       if (opening) {
         if (window.AndroidMediaGallery?.loadRecentPhotos) window.AndroidMediaGallery.loadRecentPhotos();
         else showStatus(outlet.querySelector('[data-message-list]'), 'Встроенная лента последних фотографий доступна в приложении Rebunar.');
