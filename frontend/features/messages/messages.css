@@ -2440,3 +2440,122 @@
     background: #101820;
   }
 }
+
+
+/* Four-up photo rail: edge-to-edge thumbnails without dark letterbox panels. */
+@media (max-width: 760px) {
+  .messages-compose-signal.is-attachments-open .messages-gallery-strip {
+    height: min(31vw, 124px) !important;
+    min-height: 108px !important;
+    max-height: 124px !important;
+    gap: 6px !important;
+    padding: 3px 1px 5px !important;
+    align-items: stretch !important;
+  }
+  .messages-compose-signal.is-attachments-open .messages-gallery-photo {
+    flex: 0 0 calc((100% - 18px) / 4) !important;
+    width: calc((100% - 18px) / 4) !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    border-radius: 9px !important;
+    background: transparent !important;
+  }
+  .messages-compose-signal.is-attachments-open .messages-gallery-photo img {
+    object-fit: cover !important;
+    background: transparent !important;
+  }
+}
+
+/* Sent photos are displayed without the green message-bubble frame. */
+.messages-bubble:has(.message-image-link) {
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.message-image-link {
+  display: block;
+  max-width: min(100%, 340px);
+  border: 0 !important;
+  outline: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.message-image {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  max-height: 420px;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 12px;
+  object-fit: contain;
+}
+
+/* Full-screen photo viewer: fit first, pinch/drag to zoom, always closable. */
+.messages-image-viewer {
+  position: fixed;
+  z-index: 99999;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: max(16px, env(safe-area-inset-top)) 12px max(16px, env(safe-area-inset-bottom));
+  box-sizing: border-box;
+  background: rgba(0, 0, 0, .96);
+}
+.messages-image-viewer-stage {
+  display: flex;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  touch-action: none;
+}
+.messages-image-viewer-image {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  transform-origin: center center;
+  user-select: none;
+  -webkit-user-drag: none;
+  will-change: transform;
+}
+.messages-image-viewer-close {
+  position: absolute;
+  z-index: 2;
+  top: max(12px, env(safe-area-inset-top));
+  right: 14px;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(40, 48, 58, .92);
+  color: #fff;
+  font-size: 30px;
+  line-height: 1;
+}
+.messages-image-viewer-controls {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 12px 0 4px;
+}
+.messages-image-viewer-controls button {
+  min-width: 42px;
+  min-height: 40px;
+  padding: 7px 12px;
+  border: 1px solid rgba(255,255,255,.18);
+  border-radius: 20px;
+  background: #27313d;
+  color: #fff;
+  font-size: 16px;
+}
