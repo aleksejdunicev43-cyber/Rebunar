@@ -2936,3 +2936,62 @@
   height: 20px;
   flex: 0 0 auto;
 }
+
+
+/* Selection layout fix: reserve a checkbox rail without overlapping message media. */
+.is-message-selection-mode .messages-message-list {
+  gap: 4px !important;
+  padding: 70px 10px 76px 10px !important;
+}
+.is-message-selection-mode .message-row {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 7px !important;
+  width: 100%;
+  min-width: 0;
+  min-height: max-content;
+  margin: 0 !important;
+  padding: 2px 0 2px 36px !important;
+  box-sizing: border-box;
+}
+.is-message-selection-mode .message-row.is-own {
+  flex-direction: row-reverse;
+}
+.is-message-selection-mode .message-selection-check {
+  left: 5px;
+  top: 50%;
+  z-index: 4;
+  width: 23px;
+  height: 23px;
+  min-width: 23px;
+  min-height: 23px;
+}
+.is-message-selection-mode .message-content {
+  flex: 0 1 auto;
+  min-width: 0;
+  width: fit-content;
+  max-width: min(82%, 560px);
+}
+.is-message-selection-mode .message-row .messages-bubble {
+  max-width: 100%;
+  box-sizing: border-box;
+  padding-left: 14px !important;
+  padding-right: 14px !important;
+}
+.is-message-selection-mode .message-row.is-message-selected .message-content {
+  border-radius: 18px;
+  background: rgba(22,135,248,.10);
+  padding: 2px;
+  box-sizing: border-box;
+}
+.is-message-selection-mode .message-row.is-message-selected .messages-bubble {
+  outline: 1px solid rgba(22,135,248,.58) !important;
+  outline-offset: 0 !important;
+}
+.is-message-selection-mode .message-row .message-image-link,
+.is-message-selection-mode .message-row .messages-poll-card,
+.is-message-selection-mode .message-row .message-audio {
+  max-width: 100%;
+  box-sizing: border-box;
+}
