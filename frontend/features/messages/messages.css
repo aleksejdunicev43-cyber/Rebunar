@@ -2621,3 +2621,83 @@
 .messages-poll-result-bar i{display:block;height:100%;border-radius:5px;background:#aebcff;transition:width .18s ease}
 .messages-poll-count{font-size:12px;color:#c5cfda}
 .messages-poll-answer.is-selected .messages-poll-answer-text{font-weight:600}
+
+
+/* Full-screen conversation: remove global app bars while a chat is open. */
+@media (max-width: 760px) {
+  body:has(.messages-layout.is-chat-open) {
+    height: 100dvh !important;
+    overflow: hidden !important;
+  }
+
+  .app-shell:has(.messages-layout.is-chat-open) {
+    height: 100dvh !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+  }
+
+  body:has(.messages-layout.is-chat-open) .app-header,
+  body:has(.messages-layout.is-chat-open) .mobile-navigation,
+  body:has(.messages-layout.is-chat-open) .sidebar,
+  body:has(.messages-layout.is-chat-open) .context-panel {
+    display: none !important;
+  }
+
+  .app-layout:has(.messages-layout.is-chat-open) {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    gap: 0 !important;
+    overflow: hidden !important;
+  }
+
+  .main-content:has(.messages-layout.is-chat-open) {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    overflow: hidden !important;
+  }
+
+  #screen-outlet:has(.messages-layout.is-chat-open),
+  .messages-screen:has(.messages-layout.is-chat-open),
+  .messages-layout.is-chat-open,
+  .messages-layout.is-chat-open .messages-conversation {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+  }
+
+  .messages-layout.is-chat-open .messages-conversation {
+    flex-direction: column !important;
+  }
+
+  .messages-layout.is-chat-open .messages-chat-header,
+  .messages-layout.is-chat-open .messages-compose {
+    flex: 0 0 auto !important;
+  }
+
+  .messages-layout.is-chat-open .messages-message-list {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+    touch-action: pan-y;
+  }
+}
