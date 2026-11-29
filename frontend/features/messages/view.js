@@ -339,8 +339,8 @@ function openPollCreator() {
         <textarea id="messages-poll-question" name="question" maxlength="300" placeholder="Задать вопрос" required></textarea>
         <label class="messages-poll-label messages-poll-options-label">Варианты</label>
         <div class="messages-poll-options" data-poll-options>
-          <div class="messages-poll-option-row"><input name="option" maxlength="120" placeholder="Вариант 1" required><button type="button" data-remove-poll-option aria-label="Удалить вариант">×</button></div>
-          <div class="messages-poll-option-row"><input name="option" maxlength="120" placeholder="Вариант 2" required><button type="button" data-remove-poll-option aria-label="Удалить вариант">×</button></div>
+          <div class="messages-poll-option-row"><input name="option" maxlength="120" placeholder="Вариант 1"><button type="button" data-remove-poll-option aria-label="Удалить вариант">×</button></div>
+          <div class="messages-poll-option-row"><input name="option" maxlength="120" placeholder="Вариант 2"><button type="button" data-remove-poll-option aria-label="Удалить вариант">×</button></div>
         </div>
       </div>
       <footer class="messages-poll-footer">
@@ -976,6 +976,15 @@ export function renderMessagesScreen(outlet, params = {}) {
       const question = form.elements.question.value.trim();
       const options = Array.from(form.querySelectorAll('input[name="option"]')).map(input => input.value.trim()).filter(Boolean);
       const button = form.querySelector('button[type="submit"]');
+      if (!question) {
+        form.elements.question.focus();
+        return;
+      }
+      if (options.length < 2) {
+        showStatus(outlet.querySelector('[data-message-list]'), 'Заполни хотя бы два варианта ответа.');
+        form.querySelectorAll('input[name="option"]').forEach(input => { if (!input.value.trim()) input.focus(); });
+        return;
+      }
       button.disabled = true;
       try {
         await createMessagePoll(activeChat.user_id, question, options, form.elements.multiple_answers.checked);
