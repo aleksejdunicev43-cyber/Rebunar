@@ -2997,21 +2997,41 @@
 }
 
 
-/* Selection and confirmed deletion in Favorites. */
-.is-message-selection-mode .messages-favorite-note {
-  position: relative;
-  padding-left: 46px;
+/* Favorites selection: keep the checkbox in a separate rail, outside the note card. */
+.messages-favorite-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  width: 100%;
+  min-width: 0;
   box-sizing: border-box;
 }
-.is-message-selection-mode .messages-favorite-note .message-selection-check {
-  display: flex;
-  left: 10px;
-  top: 24px;
-  transform: none;
+.messages-favorite-row .messages-favorite-note {
+  flex: 0 1 auto;
+  min-width: 0;
 }
-.is-message-selection-mode .messages-favorite-note.is-message-selected {
+.is-message-selection-mode .messages-favorite-row .message-selection-check {
+  display: flex !important;
+  position: relative !important;
+  flex: 0 0 23px;
+  width: 23px;
+  height: 23px;
+  min-width: 23px;
+  min-height: 23px;
+  left: auto !important;
+  top: auto !important;
+  margin: 13px 0 0 2px;
+  transform: none !important;
+  pointer-events: auto !important;
+  z-index: 8 !important;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.is-message-selection-mode .messages-favorite-row.is-message-selected .messages-favorite-note {
   border-radius: 12px;
   background: rgba(57,119,202,.13);
+  outline: 1px solid rgba(22,135,248,.58);
+  outline-offset: 1px;
 }
 .messages-selection-bottombar.is-delete-confirmation .messages-selection-action.is-danger {
   background: linear-gradient(135deg,#bd4051,#8f2938);
@@ -3025,17 +3045,3 @@
 }
 
 
-/* Favorites use the same selection controls as regular chat messages. */
-.is-message-selection-mode .messages-favorite-note .message-selection-check {
-  pointer-events: auto !important;
-  z-index: 8 !important;
-  cursor: pointer;
-  touch-action: manipulation;
-}
-.is-message-selection-mode .messages-favorite-note {
-  position: relative !important;
-}
-.is-message-selection-mode .messages-favorite-note.is-message-selected {
-  outline: 1px solid rgba(22,135,248,.58);
-  outline-offset: 1px;
-}
