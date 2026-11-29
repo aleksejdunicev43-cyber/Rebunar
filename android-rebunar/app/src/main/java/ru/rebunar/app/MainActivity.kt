@@ -379,13 +379,13 @@ class MainActivity : Activity() {
                     val uri = android.content.ContentUris.withAppendedId(collection, id)
                     val thumbnail = try {
                         if (Build.VERSION.SDK_INT >= 29) {
-                            contentResolver.loadThumbnail(uri, Size(180, 180), null)
+                            contentResolver.loadThumbnail(uri, Size(480, 480), null)
                         } else {
                             contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
                         }
                     } catch (_: Exception) { null } ?: continue
                     val bytes = java.io.ByteArrayOutputStream().use { output ->
-                        thumbnail.compress(Bitmap.CompressFormat.JPEG, 68, output)
+                        thumbnail.compress(Bitmap.CompressFormat.JPEG, 88, output)
                         output.toByteArray()
                     }
                     items.put(org.json.JSONObject()
