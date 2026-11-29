@@ -978,7 +978,7 @@ export function renderMessagesScreen(outlet, params = {}) {
       const form = event.target;
       const question = form.elements.question.value.trim();
       const options = Array.from(form.querySelectorAll('input[name="option"]')).map(input => input.value.trim()).filter(Boolean);
-      const button = form.querySelector('[type="submit]');
+      const button = form.querySelector('button[type="submit"]');
       button.disabled = true;
       try {
         await createMessagePoll(activeChat.user_id, question, options, form.elements.multiple_answers.checked);
