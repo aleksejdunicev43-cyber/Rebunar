@@ -2426,3 +2426,17 @@
     height: 140px !important;
   }
 }
+
+
+/* Chat gallery: show the full photo with sharper, higher-resolution thumbnails. */
+@media (max-width: 760px) {
+  .messages-compose-signal.is-attachments-open .messages-gallery-strip {
+    height: min(52vw, 220px) !important;
+    max-height: 220px !important;
+  }
+
+  .messages-compose-signal.is-attachments-open .messages-gallery-photo img {
+    object-fit: contain !important;
+    background: #101820;
+  }
+}
