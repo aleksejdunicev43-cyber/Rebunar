@@ -944,12 +944,15 @@ class MainActivity : Activity() {
         }
         if (::webView.isInitialized) {
             webView.evaluateJavascript("window.RebunarImageViewer && window.RebunarImageViewer.closeFromNativeBack() === true") { result ->
-                if (result != "true" && ::webView.isInitialized && webView.canGoBack()) webView.goBack()
-                else if (result != "true") super.onBackPressed()
+                if (result != "true") handleDefaultWebBack()
             }
         } else {
             super.onBackPressed()
         }
+    }
+
+    private fun handleDefaultWebBack() {
+        if (::webView.isInitialized && webView.canGoBack()) webView.goBack() else super.onBackPressed()
     }
 
     override fun onDestroy() {
