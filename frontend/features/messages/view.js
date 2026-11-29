@@ -877,7 +877,7 @@ export function renderMessagesScreen(outlet, params = {}) {
   };
   outlet.addEventListener('pointerdown', event => {
     const row = event.target.closest('[data-message-pressable], [data-note-pressable]');
-    if (!row || event.target.closest('a,button,audio,input') || !event.isPrimary || event.button !== 0) return;
+    if (!row || event.target.closest('button,audio,input') || !event.isPrimary || event.button !== 0) return;
     if (messageSelectionActive) return;
     cancelMessageHold();
     const state = { row, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, opened: false };
