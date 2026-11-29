@@ -618,6 +618,7 @@ async function refreshChatPresence(userId) {
 }
 
 async function openChat(user) {
+  exitMessageSelection();
   stopVoiceInput();
   stopVoiceRecording(false);
   activeChat = user;
@@ -670,6 +671,7 @@ async function openChat(user) {
 }
 
 async function openFavorite() {
+  exitMessageSelection();
   stopVoiceInput();
   activeChat = { kind: 'favorite' };
   renderChatList(outletRef?.querySelector('[data-chat-search]')?.value || '');
@@ -768,6 +770,7 @@ function renderShell() {
 export function renderMessagesScreen(outlet, params = {}) {
   stopVoiceInput();
   outletRef = outlet;
+  messageSelectionActive = false;
   activeChat = null;
   chats = [];
   notes = [];
@@ -1344,7 +1347,7 @@ export function renderMessagesScreen(outlet, params = {}) {
         renderFavoriteNotes({ preserveScroll: true });
       } else if (activeChat?.user_id) {
         refreshChatPresence(activeChat.user_id);
-        renderMessages(await getChatHistory(activeChat.user_id), { preserveScroll: true });
+        if (!messageSelectionActive) renderMessages(await getChatHistory(activeChat.user_id), { preserveScroll: true });
       }
     } catch {}
   }, 5000);
