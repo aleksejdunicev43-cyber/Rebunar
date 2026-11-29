@@ -46,6 +46,48 @@ jobs:
       - name: Build Rebunar
         run: npm run build
 
+      # Website-only attachment tray layout. Android builds use the untouched canonical frontend.
+      - name: Apply website-only compact attachment tray
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          html = Path("frontend/build/index.html")
+          source = html.read_text()
+          style = """<style id="rebunar-site-attachments-only">
+          @media (max-width: 760px) {
+            .messages-compose-signal.is-attachments-open {
+              padding-bottom: 0 !important;
+              gap: 7px !important;
+            }
+            .messages-compose-signal.is-attachments-open .messages-gallery-strip {
+              display: none !important;
+              height: 0 !important;
+              min-height: 0 !important;
+              max-height: 0 !important;
+              margin: 0 !important;
+              padding: 0 !important;
+              overflow: hidden !important;
+            }
+            .messages-compose-signal.is-attachments-open .messages-attachment-actions {
+              position: static !important;
+              inset: auto !important;
+              z-index: auto !important;
+              min-height: 54px !important;
+              max-height: none !important;
+              margin: 0 !important;
+              padding: 5px 9px max(5px, env(safe-area-inset-bottom)) !important;
+              border-radius: 12px !important;
+            }
+          }
+          </style>"""
+          if "rebunar-site-attachments-only" not in source:
+              if "</head>" not in source:
+                  raise SystemExit("Could not find </head> in the website build")
+              source = source.replace("</head>", style + "</head>", 1)
+              html.write_text(source)
+          print("Applied website-only five-button attachment tray; Android source remains unchanged.")
+          PY
+
       - name: Save production build
         uses: actions/upload-artifact@v4
         with:
