@@ -2575,7 +2575,6 @@
 .messages-poll-option-row{display:flex;align-items:center;gap:8px}
 .messages-poll-option-row input{min-width:0;min-height:70px}
 .messages-poll-option-row button{flex:0 0 36px;border:0;background:transparent;color:#aeb2bd;font-size:24px}
-.messages-poll-add-option{margin-top:14px;padding:12px 0;border:0;background:transparent;color:#aebcff;font-size:15px;text-align:left}
 .messages-poll-footer{flex:0 0 auto;padding:22px;border-top:1px solid rgba(255,255,255,.12)}
 .messages-poll-multiple{display:flex;min-height:58px;align-items:center;justify-content:space-between;gap:12px;font-size:15px}
 .messages-poll-multiple input{position:absolute;opacity:0;pointer-events:none}
