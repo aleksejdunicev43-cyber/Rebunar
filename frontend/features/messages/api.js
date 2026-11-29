@@ -60,3 +60,16 @@ export function uploadMessageAudio(receiverId, file) {
   form.append('audio', file);
   return api.upload('/messages/audio', form);
 }
+
+export function createMessagePoll(receiverId, question, options, multipleAnswers) {
+  return api.post('/messages/polls', {
+    receiver_id: Number(receiverId), question, options,
+    multiple_answers: Boolean(multipleAnswers)
+  });
+}
+
+export function voteMessagePoll(pollId, optionIds) {
+  return api.post(`/messages/polls/${Number(pollId)}/vote`, {
+    option_ids: optionIds.map(Number)
+  });
+}
