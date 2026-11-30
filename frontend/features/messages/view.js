@@ -119,6 +119,7 @@ let activeCamera = null;
 async function closeCameraScreen() {
   const camera = activeCamera;
   activeCamera = null;
+  if (camera) camera.cancelled = true;
   if (camera?.recorder?.state === 'recording') {
     try { camera.recorder.stop(); } catch {}
   }
@@ -219,6 +220,7 @@ async function openCameraModePicker() {
       camera.chunks = [];
       camera.recorder.ondataavailable = event => { if (event.data?.size) camera.chunks.push(event.data); };
       camera.recorder.onstop = async () => {
+        if (camera.cancelled) return;
         const type = camera.recorder?.mimeType || 'video/webm';
         const blob = new Blob(camera.chunks, { type });
         const extension = type.includes('mp4') ? 'mp4' : 'webm';
