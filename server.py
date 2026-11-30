@@ -1438,6 +1438,11 @@ def upload_message_video():
     me = session["user_id"]
     if receiver_id == me:
         return jsonify({"error": "Нельзя отправить видео самому себе"}), 400
+    raw_reply_to_id = request.form.get("reply_to_id")
+    try:
+        reply_to_id = int(raw_reply_to_id) if raw_reply_to_id not in (None, "") else None
+    except (TypeError, ValueError):
+        return jsonify({"error": "Некорректное сообщение для ответа"}), 400
     file = request.files.get("video")
     if not file or not file.filename:
         return jsonify({"error": "Видеозапись не найдена"}), 400
@@ -1458,14 +1463,24 @@ def upload_message_video():
     with connect() as con:
         if not con.execute("SELECT id FROM users WHERE id = ?", (receiver_id,)).fetchone():
             return jsonify({"error": "Пользователь не найден"}), 404
+        if reply_to_id is not None:
+            replied = con.execute("""
+                SELECT id FROM messages
+                WHERE id = ? AND (
+                    (sender_id = ? AND receiver_id = ?)
+                    OR (sender_id = ? AND receiver_id = ?)
+                )
+            """, (reply_to_id, me, receiver_id, receiver_id, me)).fetchone()
+            if not replied:
+                return jsonify({"error": "Сообщение, на которое ты отвечаешь, не найдено"}), 404
         folder = BASE / "uploads" / "messages"
         folder.mkdir(parents=True, exist_ok=True)
         filename = uuid.uuid4().hex + "." + ext
         (folder / filename).write_bytes(data)
         con.execute("""DELETE FROM hidden_chats WHERE (user_id = ? AND other_user_id = ?) OR (user_id = ? AND other_user_id = ?)""", (me, receiver_id, receiver_id, me))
         cur = con.execute(
-            "INSERT INTO messages (sender_id, receiver_id, text, video_path) VALUES (?, ?, ?, ?)",
-            (me, receiver_id, "[Видео]", filename)
+            "INSERT INTO messages (sender_id, receiver_id, text, video_path, reply_to_id) VALUES (?, ?, ?, ?, ?)",
+            (me, receiver_id, "[Видео]", filename, reply_to_id)
         )
     return jsonify({"ok": True, "id": cur.lastrowid}), 201
 
