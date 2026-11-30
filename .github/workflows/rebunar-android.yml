@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - feat/add-android-project-to-main
       - feature/rebunar-android-shell
       - feature/android-bundled-frontend
     paths:
