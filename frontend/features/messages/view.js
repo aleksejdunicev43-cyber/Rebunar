@@ -104,7 +104,7 @@ function openReactionPicker(row) {
   picker.className = 'messages-reaction-picker';
   picker.setAttribute('role', 'group');
   picker.setAttribute('aria-label', 'Реакция на сообщение');
-  picker.innerHTML = ['👍','❤️','😂','😮','😢','🔥'].map(emoji => '<button type="button" data-reaction-select="' + emoji + '" data-message-id="' + messageId + '">' + emoji + '</button>').join('') + '<button type="button" data-reaction-select-mode="' + messageId + '">Выбрать</button>';
+  picker.innerHTML = ['👍','❤️','😂','😮','😢','🔥'].map(emoji => '<button type="button" data-reaction-select="' + emoji + '" data-message-id="' + messageId + '">' + emoji + '</button>').join('');
   outletRef?.append(picker);
   const rect = row.getBoundingClientRect();
   const width = Math.min(330, window.innerWidth - 20);
@@ -112,6 +112,15 @@ function openReactionPicker(row) {
   picker.style.left = Math.max(10, Math.min(window.innerWidth - width - 10, rect.left + rect.width / 2 - width / 2)) + 'px';
   picker.style.top = Math.max(10, Math.min(window.innerHeight - 64, rect.top - 58)) + 'px';
   activeReactionPicker = picker;
+}
+
+function openCameraModePicker() {
+  outletRef?.querySelector('[data-camera-mode-picker]')?.remove();
+  const sheet = document.createElement('div');
+  sheet.className = 'messages-camera-mode-backdrop';
+  sheet.dataset.cameraModePicker = '1';
+  sheet.innerHTML = '<div class="messages-camera-mode-sheet" role="dialog" aria-modal="true" aria-label="Режим камеры"><strong>Камера</strong><button type="button" data-camera-mode="photo"><span>▣</span>Сделать фото</button><button type="button" data-camera-mode="video"><span>▶</span>Записать видео</button><button type="button" data-camera-mode-cancel>Отмена</button></div>';
+  outletRef?.append(sheet);
 }
 
 function renderReactionChips(message) {
@@ -129,6 +138,7 @@ async function toggleReaction(messageId, emoji, button) {
   try {
     await toggleMessageReaction(messageId, emoji);
     closeReactionPicker();
+    exitMessageSelection();
     renderMessages(await getChatHistory(activeChat.user_id), { preserveScroll: true });
   } catch (error) {
     showStatus(outletRef?.querySelector('[data-message-list]'), error.message || 'Не удалось поставить реакцию.');
@@ -667,6 +677,7 @@ function pollMarkup(poll) {
 let messageHoldTimer = null;
 let messageHoldState = null;
 let messageSelectionActive = false;
+let suppressMessageClickFor = null;
 function selectedMessageRows() {
   return Array.from(outletRef?.querySelectorAll('.message-row.is-message-selected, .messages-favorite-row.is-message-selected') || []);
 }
@@ -924,7 +935,6 @@ async function openChat(user) {
       <div class="messages-gallery-strip" data-compose-gallery aria-label="Последние фотографии"></div>
       <nav class="messages-attachment-actions" data-attachment-actions aria-label="Вложения">
         <button type="button" data-open-camera><span>▣</span><small>Камера</small></button>
-        <button type="button" data-open-video><span>▶</span><small>Видео</small></button>
         <button type="button" data-attach-message-image><span>▧</span><small>Галерея</small></button>
         <button type="button" data-open-file><span>▤</span><small>Файл</small></button>
         <button type="button" data-attachment-coming="Опрос"><span>☷</span><small>Опрос</small></button>
@@ -1150,8 +1160,9 @@ export function renderMessagesScreen(outlet, params = {}) {
     messageHoldTimer = setTimeout(() => {
       if (messageHoldState !== state || !row.isConnected) return;
       state.opened = true;
-      if (activeChat?.kind === 'favorite') enterMessageSelection(row);
-      else openReactionPicker(row);
+      suppressMessageClickFor = row;
+      enterMessageSelection(row);
+      if (activeChat?.kind !== 'favorite') openReactionPicker(row);
     }, 520);
   }, listenerOptions);
   outlet.addEventListener('pointermove', event => {
@@ -1173,11 +1184,15 @@ export function renderMessagesScreen(outlet, params = {}) {
       await toggleReaction(Number(reactionButton.dataset.messageId), reactionButton.dataset.reactionSelect || reactionButton.dataset.messageReaction, reactionButton);
       return;
     }
-    const selectMode = event.target.closest('[data-reaction-select-mode]');
-    if (selectMode) {
-      const row = outlet.querySelector('.message-row[data-message-id="' + Number(selectMode.dataset.reactionSelectMode) + '"]');
-      closeReactionPicker();
-      if (row) enterMessageSelection(row);
+    if (event.target.closest('[data-camera-mode-cancel]') || (event.target.matches('[data-camera-mode-picker]'))) {
+      outlet.querySelector('[data-camera-mode-picker]')?.remove();
+      return;
+    }
+    const cameraMode = event.target.closest('[data-camera-mode]');
+    if (cameraMode) {
+      const mode = cameraMode.dataset.cameraMode;
+      outlet.querySelector('[data-camera-mode-picker]')?.remove();
+      outlet.querySelector(mode === 'video' ? '[data-camera-video]' : '[data-camera-image]')?.click();
       return;
     }
     if (activeReactionPicker && !event.target.closest('.messages-reaction-picker') && !event.target.closest('[data-message-pressable]')) closeReactionPicker();
@@ -1196,6 +1211,11 @@ export function renderMessagesScreen(outlet, params = {}) {
     const replyJump = event.target.closest('[data-reply-jump]');
     if (replyJump) { event.preventDefault(); event.stopPropagation(); jumpToMessage(replyJump.dataset.replyJump); return; }
     const selectedRowTap = event.target.closest('.message-row, .messages-favorite-row');
+    if (suppressMessageClickFor && selectedRowTap === suppressMessageClickFor) {
+      suppressMessageClickFor = null;
+      event.preventDefault();
+      return;
+    }
     if (messageSelectionActive && selectedRowTap && !event.target.closest('a,button,audio,input,textarea')) {
       toggleMessageSelection(selectedRowTap);
       return;
@@ -1357,13 +1377,8 @@ export function renderMessagesScreen(outlet, params = {}) {
       return;
     }
     if (event.target.closest('[data-open-camera]')) {
-      outlet.querySelector('[data-camera-image]')?.click();
-      return;
-    }
-    if (event.target.closest('[data-open-video]')) {
-      const picker = outlet.querySelector('[data-camera-video]');
-      if (picker) picker.click();
-      else showStatus(outlet.querySelector('[data-message-list]'), 'Запись видео доступна в обычных переписках.');
+      if (activeChat?.kind === 'favorite') outlet.querySelector('[data-camera-image]')?.click();
+      else openCameraModePicker();
       return;
     }
     if (event.target.closest('[data-open-file]')) {
