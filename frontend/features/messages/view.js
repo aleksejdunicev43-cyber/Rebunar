@@ -783,6 +783,7 @@ function jumpToMessage(messageId) {
 }
 
 function renderMessages(messages, { preserveScroll = false, preservePosition = false } = {}) {
+  closeReactionPicker();
   const list = outletRef?.querySelector('[data-message-list]');
   if (!list) return;
 
@@ -1149,7 +1150,8 @@ export function renderMessagesScreen(outlet, params = {}) {
     messageHoldTimer = setTimeout(() => {
       if (messageHoldState !== state || !row.isConnected) return;
       state.opened = true;
-      openReactionPicker(row);
+      if (activeChat?.kind === 'favorite') enterMessageSelection(row);
+      else openReactionPicker(row);
     }, 520);
   }, listenerOptions);
   outlet.addEventListener('pointermove', event => {
