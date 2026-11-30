@@ -69,6 +69,7 @@ let notes = [];
 let searchTimer = null;
 let refreshTimer = null;
 let screenToken = 0;
+let conversationToken = 0;
 let screenController = null;
 let voiceRecognition = null;
 let mediaRecorder = null;
@@ -613,8 +614,10 @@ function renderFavoriteNotes({ preserveScroll = false } = {}) {
   }
 }
 
-async function loadChats() {
-  chats = await getChats();
+async function loadChats(expectedScreenToken = screenToken) {
+  const nextChats = await getChats();
+  if (expectedScreenToken !== screenToken) return;
+  chats = nextChats;
   renderChatList(outletRef?.querySelector('[data-chat-search]')?.value || '');
 }
 
@@ -639,6 +642,8 @@ async function refreshChatPresence(userId) {
 }
 
 async function openChat(user) {
+  const viewToken = ++conversationToken;
+  const targetUserId = Number(user.user_id);
   exitMessageSelection();
   stopVoiceInput();
   stopVoiceRecording(false);
@@ -685,15 +690,21 @@ async function openChat(user) {
   refreshChatPresence(user.user_id);
 
   try {
-    renderMessages(await getChatHistory(user.user_id));
+    const history = await getChatHistory(targetUserId);
+    if (viewToken !== conversationToken || Number(activeChat?.user_id) !== targetUserId) return;
+    renderMessages(history);
   } catch (error) {
-    showStatus(conversation.querySelector('[data-message-list]'), error.message);
+    if (viewToken === conversationToken && Number(activeChat?.user_id) === targetUserId) {
+      showStatus(conversation.querySelector('[data-message-list]'), error.message);
+    }
   }
 }
 
 async function openFavorite() {
+  const viewToken = ++conversationToken;
   exitMessageSelection();
   stopVoiceInput();
+  stopVoiceRecording(false);
   activeChat = { kind: 'favorite' };
   renderChatList(outletRef?.querySelector('[data-chat-search]')?.value || '');
 
@@ -756,10 +767,14 @@ async function openFavorite() {
   }, { passive: false, signal: screenController?.signal });
 
   try {
-    notes = await getSelfNotes();
+    const nextNotes = await getSelfNotes();
+    if (viewToken !== conversationToken || activeChat?.kind !== 'favorite') return;
+    notes = nextNotes;
     renderFavoriteNotes();
   } catch (error) {
-    showStatus(conversation.querySelector('[data-message-list]'), error.message);
+    if (viewToken === conversationToken && activeChat?.kind === 'favorite') {
+      showStatus(conversation.querySelector('[data-message-list]'), error.message);
+    }
   }
 }
 
@@ -1079,6 +1094,7 @@ export function renderMessagesScreen(outlet, params = {}) {
     }
 
     if (event.target.closest('[data-back]')) {
+      conversationToken += 1;
       activeChat = null;
       outlet.querySelector('.messages-layout')?.classList.remove('is-chat-open');
       renderChatList(search.value);
@@ -1365,7 +1381,8 @@ export function renderMessagesScreen(outlet, params = {}) {
     }
   }, listenerOptions);
 
-  loadChats().then(async () => {
+  loadChats(token).then(async () => {
+    if (token !== screenToken) return;
     const targetId = Number(params.userId || 0);
     if (targetId > 0 && targetId !== Number(getUser()?.id)) {
       const profile = params.user || {};
@@ -1382,19 +1399,36 @@ export function renderMessagesScreen(outlet, params = {}) {
     showStatus(outlet.querySelector('[data-chat-list]'), error.message)
   );
 
+  let refreshInProgress = false;
   refreshTimer = setInterval(async () => {
-    if (token !== screenToken) return;
+    if (token !== screenToken || refreshInProgress) return;
+    refreshInProgress = true;
+    const currentChat = activeChat ? { ...activeChat } : null;
+    const viewToken = conversationToken;
     try {
-      await loadChats();
-      if (activeChat?.kind === 'favorite') {
-        if (!messageSelectionActive) {
-          notes = await getSelfNotes();
-          renderFavoriteNotes({ preserveScroll: true });
+      await loadChats(token);
+      if (token !== screenToken || viewToken !== conversationToken) return;
+      if (currentChat?.kind === 'favorite') {
+        if (!messageSelectionActive && activeChat?.kind === 'favorite') {
+          const nextNotes = await getSelfNotes();
+          if (token === screenToken && viewToken === conversationToken && activeChat?.kind === 'favorite' && !messageSelectionActive) {
+            notes = nextNotes;
+            renderFavoriteNotes({ preserveScroll: true });
+          }
         }
-      } else if (activeChat?.user_id) {
-        refreshChatPresence(activeChat.user_id);
-        if (!messageSelectionActive) renderMessages(await getChatHistory(activeChat.user_id), { preserveScroll: true });
+      } else if (currentChat?.user_id && Number(activeChat?.user_id) === Number(currentChat.user_id)) {
+        refreshChatPresence(currentChat.user_id);
+        if (!messageSelectionActive) {
+          const history = await getChatHistory(currentChat.user_id);
+          if (token === screenToken && viewToken === conversationToken && Number(activeChat?.user_id) === Number(currentChat.user_id) && !messageSelectionActive) {
+            renderMessages(history, { preserveScroll: true });
+          }
+        }
       }
-    } catch {}
+    } catch {
+      // A temporary network error must not interrupt the next refresh cycle.
+    } finally {
+      refreshInProgress = false;
+    }
   }, 5000);
 }
