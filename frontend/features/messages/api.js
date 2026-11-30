@@ -83,3 +83,16 @@ export function voteMessagePoll(pollId, optionIds) {
     option_ids: optionIds.map(Number)
   });
 }
+
+
+export function uploadMessageVideo(receiverId, file, replyToId = null) {
+  const form = new FormData();
+  form.append('receiver_id', String(Number(receiverId)));
+  if (replyToId) form.append('reply_to_id', String(Number(replyToId)));
+  form.append('video', file);
+  return api.upload('/messages/video', form);
+}
+
+export function toggleMessageReaction(messageId, emoji) {
+  return api.post('/messages/' + Number(messageId) + '/reactions', { emoji });
+}
