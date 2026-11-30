@@ -3262,3 +3262,66 @@
   text-align: center;
   font-family: Arial, sans-serif;
 }
+
+
+/* Long voice messages: tap to start/stop, preview, then explicitly send. */
+.messages-compose-signal.is-recording .messages-compose-field > button[data-voice-input] {
+  width: 52px !important;
+  height: 52px !important;
+  min-width: 52px !important;
+  min-height: 52px !important;
+  flex-basis: 52px !important;
+  margin: 0 !important;
+  border-radius: 50% !important;
+  background: #e34b56 !important;
+  color: #fff !important;
+  font-size: 23px !important;
+}
+.messages-voice-preview {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 9px 10px;
+  border: 1px solid rgba(53,201,154,.25);
+  border-radius: 14px;
+  background: #202d36;
+}
+.messages-voice-preview[hidden] { display: none !important; }
+.messages-voice-preview audio {
+  display: block;
+  flex: 1 1 190px;
+  width: 100%;
+  min-width: 0;
+  height: 38px;
+}
+.messages-voice-preview-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.messages-voice-preview-actions button {
+  min-height: 36px !important;
+  padding: 0 14px !important;
+  border: 0 !important;
+  border-radius: 18px !important;
+  background: #28bd91 !important;
+  color: #08251d !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+}
+.messages-voice-preview-actions button[data-cancel-voice] {
+  background: #35434e !important;
+  color: #e1e9ee !important;
+}
+.messages-voice-preview-actions button:disabled { opacity: .55; }
+.messages-compose-signal.has-voice-preview .messages-compose-field > textarea,
+.messages-compose-signal.has-voice-preview .messages-compose-toggle,
+.messages-compose-signal.has-voice-preview .messages-camera-button,
+.messages-compose-signal.has-voice-preview .messages-mic-button,
+.messages-compose-signal.has-voice-preview .messages-compose-field > button[type="submit"] {
+  display: none !important;
+}
+.messages-compose-signal.is-recording .messages-attachment-actions,
+.messages-compose-signal.is-recording .messages-gallery-strip { display: none !important; }

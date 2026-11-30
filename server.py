@@ -13,7 +13,7 @@ import warnings
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 app = Flask(__name__)
-app.config["MAX_CONTENT_LENGTH"] = 13 * 1024 * 1024
+app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024
 KEY_FILE = Path(__file__).resolve().parent / ".secret_key"
 if not KEY_FILE.exists():
     import secrets
@@ -1388,7 +1388,8 @@ def upload_message_audio():
     ext = formats.get(mime)
     if not ext: return jsonify({"error": "Формат голосовой записи не поддерживается"}), 400
     data = file.read(15 * 1024 * 1024 + 1)
-    if not data or len(data) > 15 * 1024 * 1024: return jsonify({"error": "Голосовое сообщение должно быть не больше 15 МБ"}), 413
+    if not data or len(data) > 15 * 1024 * 1024:
+        return jsonify({"error": "Голосовое сообщение должно быть не больше 15 МБ"}), 413
     with connect() as con:
         user = con.execute("SELECT id FROM users WHERE id = ?", (receiver_id,)).fetchone()
         if not user: return jsonify({"error": "Пользователь не найден"}), 404
