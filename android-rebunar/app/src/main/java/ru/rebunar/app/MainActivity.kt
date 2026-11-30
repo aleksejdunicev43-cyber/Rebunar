@@ -368,6 +368,9 @@ class MainActivity : Activity() {
                 params: FileChooserParams?
             ): Boolean {
                 filePathCallback?.onReceiveValue(null)
+                pendingCaptureUri?.let { contentResolver.delete(it, null, null) }
+                pendingCaptureUri = null
+                pendingCaptureRequest = false
                 filePathCallback = callback
                 val acceptTypes = params?.acceptTypes?.filter { it.isNotBlank() }.orEmpty()
                 val wantsVideo = acceptTypes.any { it.startsWith("video/") }
