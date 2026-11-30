@@ -52,6 +52,7 @@ class MainActivity : Activity() {
         private const val APP_HOST = "rebunar.pythonanywhere.com"
         private const val FILE_PICKER_REQUEST = 4102
         private const val CONTACT_PICKER_REQUEST = 4104
+        private const val MICROPHONE_PERMISSION_REQUEST = 4105
         private const val LATEST_RELEASE_API = "https://api.github.com/repos/aleksejdunicev43-cyber/Rebunar/releases/latest"
     }
 
@@ -68,6 +69,7 @@ class MainActivity : Activity() {
     private var activeBrowserTabId = -1
     private var nextBrowserTabId = 1
     private var filePathCallback: android.webkit.ValueCallback<Array<Uri>>? = null
+    private var pendingMicrophoneRequest: android.webkit.PermissionRequest? = null
     private var hasEnteredForeground = false
     private var updateDialogVisible = false
     private var updateDownloadId = -1L
@@ -316,6 +318,35 @@ class MainActivity : Activity() {
         }
 
         webView.webChromeClient = object : WebChromeClient() {
+            override fun onPermissionRequest(request: android.webkit.PermissionRequest?) {
+                runOnUiThread {
+                    val permissionRequest = request ?: return@runOnUiThread
+                    val audioCapture = android.webkit.PermissionRequest.RESOURCE_AUDIO_CAPTURE
+                    val origin = permissionRequest.origin
+                    if (audioCapture !in permissionRequest.resources ||
+                        origin.scheme != "https" || origin.host != APP_HOST
+                    ) {
+                        permissionRequest.deny()
+                        return@runOnUiThread
+                    }
+                    if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) ==
+                        android.content.pm.PackageManager.PERMISSION_GRANTED
+                    ) {
+                        permissionRequest.grant(arrayOf(audioCapture))
+                    } else {
+                        pendingMicrophoneRequest?.deny()
+                        pendingMicrophoneRequest = permissionRequest
+                        requestPermissions(
+                            arrayOf(android.Manifest.permission.RECORD_AUDIO),
+                            MICROPHONE_PERMISSION_REQUEST
+                        )
+                    }
+                }
+            }
+
+            override fun onPermissionRequestCanceled(request: android.webkit.PermissionRequest?) {
+                if (pendingMicrophoneRequest === request) pendingMicrophoneRequest = null
+            }
             override fun onConsoleMessage(message: android.webkit.ConsoleMessage?): Boolean {
                 Log.e("RebunarWebConsole", message?.message() + " -- " + message?.sourceId() + ":" + message?.lineNumber())
                 return true
@@ -446,6 +477,20 @@ class MainActivity : Activity() {
         grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == MICROPHONE_PERMISSION_REQUEST) {
+            val request = pendingMicrophoneRequest
+            pendingMicrophoneRequest = null
+            if (request != null) {
+                if (grantResults.isNotEmpty() &&
+                    grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED
+                ) {
+                    request.grant(arrayOf(android.webkit.PermissionRequest.RESOURCE_AUDIO_CAPTURE))
+                } else {
+                    request.deny()
+                }
+            }
+            return
+        }
         if (requestCode == 4103) {
             if (hasGalleryPermission()) {
                 Thread { publishRecentPhotos() }.start()
