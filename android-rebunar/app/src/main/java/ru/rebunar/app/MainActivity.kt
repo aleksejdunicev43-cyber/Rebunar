@@ -326,24 +326,26 @@ class MainActivity : Activity() {
                 runOnUiThread {
                     val permissionRequest = request ?: return@runOnUiThread
                     val audioCapture = android.webkit.PermissionRequest.RESOURCE_AUDIO_CAPTURE
+                    val videoCapture = android.webkit.PermissionRequest.RESOURCE_VIDEO_CAPTURE
+                    val requested = permissionRequest.resources.filter { it == audioCapture || it == videoCapture }
                     val origin = permissionRequest.origin
-                    if (audioCapture !in permissionRequest.resources ||
-                        origin.scheme != "https" || origin.host != APP_HOST
-                    ) {
+                    if (requested.isEmpty() || origin.scheme != "https" || origin.host != APP_HOST) {
                         permissionRequest.deny()
                         return@runOnUiThread
                     }
-                    if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) ==
-                        android.content.pm.PackageManager.PERMISSION_GRANTED
-                    ) {
-                        permissionRequest.grant(arrayOf(audioCapture))
+                    val runtimePermissions = mutableListOf<String>()
+                    if (videoCapture in requested && checkSelfPermission(android.Manifest.permission.CAMERA) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                        runtimePermissions.add(android.Manifest.permission.CAMERA)
+                    }
+                    if (audioCapture in requested && checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                        runtimePermissions.add(android.Manifest.permission.RECORD_AUDIO)
+                    }
+                    if (runtimePermissions.isEmpty()) {
+                        permissionRequest.grant(requested.toTypedArray())
                     } else {
                         pendingMicrophoneRequest?.deny()
                         pendingMicrophoneRequest = permissionRequest
-                        requestPermissions(
-                            arrayOf(android.Manifest.permission.RECORD_AUDIO),
-                            MICROPHONE_PERMISSION_REQUEST
-                        )
+                        requestPermissions(runtimePermissions.toTypedArray(), MICROPHONE_PERMISSION_REQUEST)
                     }
                 }
             }
@@ -517,13 +519,15 @@ class MainActivity : Activity() {
             val request = pendingMicrophoneRequest
             pendingMicrophoneRequest = null
             if (request != null) {
-                if (grantResults.isNotEmpty() &&
-                    grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED
-                ) {
-                    request.grant(arrayOf(android.webkit.PermissionRequest.RESOURCE_AUDIO_CAPTURE))
-                } else {
-                    request.deny()
+                val granted = mutableListOf<String>()
+                if (checkSelfPermission(android.Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                    granted.add(android.webkit.PermissionRequest.RESOURCE_VIDEO_CAPTURE)
                 }
+                if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                    granted.add(android.webkit.PermissionRequest.RESOURCE_AUDIO_CAPTURE)
+                }
+                val requested = request.resources.filter { it in granted }
+                if (requested.isNotEmpty()) request.grant(requested.toTypedArray()) else request.deny()
             }
             return
         }
