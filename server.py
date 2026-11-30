@@ -1933,8 +1933,8 @@ def message_history():
                 )
             ORDER BY m.id ASC
         """, (
-            me, chat_with_id,
-            chat_with_id, me, me, me
+            me, me, chat_with_id,
+            chat_with_id, me, me
         )).fetchall()
         polls_by_message = {
             row[0]: serialize_message_poll(con, row[10], me)
