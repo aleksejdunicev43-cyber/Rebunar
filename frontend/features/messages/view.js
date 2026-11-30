@@ -1217,7 +1217,13 @@ export function renderMessagesScreen(outlet, params = {}) {
       return;
     }
     if (messageSelectionActive && selectedRowTap && !event.target.closest('a,button,audio,input,textarea')) {
+      // Reactions are only available while exactly one message is selected.
+      closeReactionPicker();
       toggleMessageSelection(selectedRowTap);
+      const selectedRows = selectedMessageRows();
+      if (selectedRows.length === 1 && activeChat?.kind !== 'favorite') {
+        openReactionPicker(selectedRows[0]);
+      }
       return;
     }
     const selectionCopy = event.target.closest('[data-selection-copy]');
