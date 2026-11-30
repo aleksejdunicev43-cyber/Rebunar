@@ -16,16 +16,18 @@ export function getChatPresence(userId) {
   return api.get(`/users/${encodeURIComponent(userId)}/profile`);
 }
 
-export function sendMessage(receiverId, message) {
+export function sendMessage(receiverId, message, replyToId = null) {
   return api.post('/messages/send', {
     receiver_id: Number(receiverId),
-    text: message
+    text: message,
+    reply_to_id: replyToId ? Number(replyToId) : null
   });
 }
 
-export function uploadMessageImage(receiverId, file) {
+export function uploadMessageImage(receiverId, file, replyToId = null) {
   const form = new FormData();
   form.append('receiver_id', String(Number(receiverId)));
+  if (replyToId) form.append('reply_to_id', String(Number(replyToId)));
   form.append('image', file);
   return api.upload('/messages/image', form);
 }

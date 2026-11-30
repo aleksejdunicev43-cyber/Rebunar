@@ -66,6 +66,8 @@ let outletRef = null;
 let activeChat = null;
 let chats = [];
 let notes = [];
+let currentMessagesById = new Map();
+let replyTarget = null;
 let searchTimer = null;
 let refreshTimer = null;
 let screenToken = 0;
@@ -508,7 +510,7 @@ function updateMessageSelectionToolbar() {
   top.querySelector('[data-selection-copy]').disabled = !count;
   top.querySelector('[data-selection-delete]').disabled = !count;
   const reply = bottom.querySelector('[data-selection-reply]');
-  if (reply) reply.disabled = !count;
+  if (reply) reply.disabled = count !== 1 || activeChat?.kind === 'favorite';
 }
 function exitMessageSelection() {
   messageSelectionActive = false;
@@ -544,10 +546,60 @@ function toggleMessageSelection(row) {
   if (!selectedMessageRows().length) { exitMessageSelection(); return; }
   updateMessageSelectionToolbar();
 }
+function renderReplyQuote(reply) {
+  if (!reply?.id) return '';
+  const preview = reply.image_url
+    ? '<span class="message-reply-quote-media"><img src="' + escapeHTML(reply.image_url) + '" alt=""></span>'
+    : '<span class="message-reply-quote-text">' + escapeHTML(reply.text || 'Сообщение') + '</span>';
+  return '<button type="button" class="message-reply-quote" data-reply-jump="' + Number(reply.id) + '">' +
+    '<span class="message-reply-quote-line"></span><span class="message-reply-quote-content">' +
+    '<strong>' + escapeHTML(reply.display_name || 'Пользователь') + '</strong>' + preview +
+    '</span></button>';
+}
+
+function renderComposerReplyPreview() {
+  const form = outletRef?.querySelector('[data-send-form]');
+  if (!form) return;
+  form.querySelector('[data-compose-reply]')?.remove();
+  if (!replyTarget) return;
+  const preview = document.createElement('div');
+  preview.className = 'messages-compose-reply';
+  preview.dataset.composeReply = '1';
+  const content = replyTarget.image_url
+    ? '<span class="messages-compose-reply-media"><img src="' + escapeHTML(replyTarget.image_url) + '" alt=""><span>Фотография</span></span>'
+    : '<span class="messages-compose-reply-text">' + escapeHTML(replyTarget.text || 'Сообщение').slice(0, 180) + '</span>';
+  preview.innerHTML = '<span class="messages-compose-reply-line"></span><span class="messages-compose-reply-content"><strong>' +
+    escapeHTML(replyTarget.display_name || 'Пользователь') + '</strong>' + content +
+    '</span><button type="button" data-cancel-reply aria-label="Отменить ответ">×</button>';
+  form.insertBefore(preview, form.querySelector('.messages-compose-field'));
+}
+
+function setReplyTarget(message) {
+  if (!message?.id) return;
+  replyTarget = { id: Number(message.id), text: message.text || '', image_url: message.image_url || null, display_name: message.display_name || message.username || 'Пользователь' };
+  renderComposerReplyPreview();
+  outletRef?.querySelector('[data-send-form] textarea[name="text"]')?.focus();
+}
+
+function clearReplyTarget() {
+  replyTarget = null;
+  outletRef?.querySelector('[data-compose-reply]')?.remove();
+}
+
+function jumpToMessage(messageId) {
+  const row = outletRef?.querySelector('.message-row[data-message-id="' + Number(messageId) + '"]');
+  if (!row) { showStatus(outletRef?.querySelector('[data-message-list]'), 'Исходное сообщение больше не отображается.'); return; }
+  row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  row.classList.remove('is-reply-highlight');
+  requestAnimationFrame(() => row.classList.add('is-reply-highlight'));
+  setTimeout(() => row.classList.remove('is-reply-highlight'), 1800);
+}
+
 function renderMessages(messages, { preserveScroll = false, preservePosition = false } = {}) {
   const list = outletRef?.querySelector('[data-message-list]');
   if (!list) return;
 
+  currentMessagesById = new Map((messages || []).map(message => [Number(message.id), message]));
   const previousScrollTop = list.scrollTop;
   const wasNearBottom = list.scrollHeight - list.clientHeight - list.scrollTop < 100;
   const myId = Number(getUser()?.id);
@@ -565,6 +617,7 @@ function renderMessages(messages, { preserveScroll = false, preservePosition = f
         ${avatar}
         <div class="message-content">
           <div class="messages-bubble">
+            ${renderReplyQuote(message.reply_to)}
             ${message.image_url ? `<a class="message-image-link" href="${escapeHTML(message.image_url)}" target="_blank" rel="noopener"><img class="message-image" src="${escapeHTML(message.image_url)}" alt="Фотография" loading="lazy"></a>` : ''}
             ${message.audio_url ? `<audio class="message-audio" controls preload="metadata" src="${escapeHTML(message.audio_url)}"></audio>` : ''}
             ${message.poll ? pollMarkup(message.poll) : ''}
@@ -644,6 +697,8 @@ async function refreshChatPresence(userId) {
 async function openChat(user) {
   const viewToken = ++conversationToken;
   const targetUserId = Number(user.user_id);
+  clearReplyTarget();
+  currentMessagesById = new Map();
   exitMessageSelection();
   stopVoiceInput();
   stopVoiceRecording(false);
@@ -702,6 +757,8 @@ async function openChat(user) {
 
 async function openFavorite() {
   const viewToken = ++conversationToken;
+  clearReplyTarget();
+  currentMessagesById = new Map();
   exitMessageSelection();
   stopVoiceInput();
   stopVoiceRecording(false);
@@ -968,6 +1025,9 @@ export function renderMessagesScreen(outlet, params = {}) {
 
   outlet.addEventListener('click', async event => {
     if (event.target.closest('[data-selection-close]')) { exitMessageSelection(); return; }
+    if (event.target.closest('[data-cancel-reply]')) { clearReplyTarget(); return; }
+    const replyJump = event.target.closest('[data-reply-jump]');
+    if (replyJump) { event.preventDefault(); event.stopPropagation(); jumpToMessage(replyJump.dataset.replyJump); return; }
     const selectedRowTap = event.target.closest('.message-row, .messages-favorite-row');
     if (messageSelectionActive && selectedRowTap && !event.target.closest('a,button,audio,input,textarea')) {
       toggleMessageSelection(selectedRowTap);
@@ -981,9 +1041,15 @@ export function renderMessagesScreen(outlet, params = {}) {
       return;
     }
     if (event.target.closest('[data-selection-reply]')) {
-      const text = selectedMessageRows().map(row => row.querySelector('.messages-bubble, p')?.innerText?.trim() || '').filter(Boolean).join('\n');
-      const input = outlet.querySelector('[data-send-form] textarea[name="text"], [data-note-form] textarea[name="text"]');
-      if (input && text) { input.value = '«' + text.slice(0, 500) + '»\n'; input.focus(); input.dispatchEvent(new Event('input', { bubbles: true })); }
+      const selected = selectedMessageRows();
+      if (activeChat?.kind === 'favorite') {
+        showStatus(outlet.querySelector('[data-message-list]'), 'Ответы доступны в обычных переписках.');
+      } else if (selected.length !== 1) {
+        showStatus(outlet.querySelector('[data-message-list]'), 'Для ответа выбери только одно сообщение.');
+      } else {
+        const message = currentMessagesById.get(Number(selected[0].dataset.messageId));
+        if (message) setReplyTarget(message);
+      }
       exitMessageSelection();
       return;
     }
@@ -1095,6 +1161,8 @@ export function renderMessagesScreen(outlet, params = {}) {
 
     if (event.target.closest('[data-back]')) {
       conversationToken += 1;
+      clearReplyTarget();
+      currentMessagesById = new Map();
       activeChat = null;
       outlet.querySelector('.messages-layout')?.classList.remove('is-chat-open');
       renderChatList(search.value);
@@ -1208,7 +1276,8 @@ export function renderMessagesScreen(outlet, params = {}) {
           renderFavoriteNotes();
           renderChatList(search.value);
         } else {
-          await uploadMessageImage(activeChat.user_id, file);
+          await uploadMessageImage(activeChat.user_id, file, replyTarget?.id || null);
+          clearReplyTarget();
           renderMessages(await getChatHistory(activeChat.user_id));
           await loadChats();
         }
@@ -1252,8 +1321,9 @@ export function renderMessagesScreen(outlet, params = {}) {
       const button = event.target.querySelector('button[type="submit"]');
       button.disabled = true;
       try {
-        if (text) await sendMessage(activeChat.user_id, text);
+        if (text) await sendMessage(activeChat.user_id, text, replyTarget?.id || null);
         input.value = '';
+        clearReplyTarget();
         updateComposerAction(event.target);
         renderMessages(await getChatHistory(activeChat.user_id));
         await loadChats();
@@ -1354,9 +1424,10 @@ export function renderMessagesScreen(outlet, params = {}) {
       try {
         for (const file of valid) {
           if (isFavorite) await uploadSelfImage(file);
-          else await uploadMessageImage(activeChat.user_id, file);
+          else await uploadMessageImage(activeChat.user_id, file, replyTarget?.id || null);
         }
         if (valid.length) {
+          if (!isFavorite) clearReplyTarget();
           if (isFavorite) {
             notes = await getSelfNotes();
             renderFavoriteNotes();
