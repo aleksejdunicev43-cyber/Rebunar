@@ -5,12 +5,14 @@ import android.app.AlertDialog
 import android.app.DownloadManager
 import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.ContentValues
 import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.os.Build
+import android.os.Environment
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -69,6 +71,8 @@ class MainActivity : Activity() {
     private var activeBrowserTabId = -1
     private var nextBrowserTabId = 1
     private var filePathCallback: android.webkit.ValueCallback<Array<Uri>>? = null
+    private var pendingCaptureUri: Uri? = null
+    private var pendingCaptureRequest = false
     private var pendingMicrophoneRequest: android.webkit.PermissionRequest? = null
     private var hasEnteredForeground = false
     private var updateDialogVisible = false
@@ -364,15 +368,47 @@ class MainActivity : Activity() {
                 params: FileChooserParams?
             ): Boolean {
                 filePathCallback?.onReceiveValue(null)
+                pendingCaptureUri?.let { contentResolver.delete(it, null, null) }
+                pendingCaptureUri = null
+                pendingCaptureRequest = false
                 filePathCallback = callback
-                val intent = params?.createIntent() ?: Intent(Intent.ACTION_GET_CONTENT).apply {
-                    type = "image/*"
+                val acceptTypes = params?.acceptTypes?.filter { it.isNotBlank() }.orEmpty()
+                val wantsVideo = acceptTypes.any { it.startsWith("video/") }
+                val captureEnabled = params?.isCaptureEnabled == true
+                val intent = if (captureEnabled) {
+                    val values = ContentValues().apply {
+                        put(MediaStore.MediaColumns.DISPLAY_NAME, "rebunar-capture-" + System.currentTimeMillis() + if (wantsVideo) ".mp4" else ".jpg")
+                        put(MediaStore.MediaColumns.MIME_TYPE, if (wantsVideo) "video/mp4" else "image/jpeg")
+                        if (Build.VERSION.SDK_INT >= 29) put(MediaStore.MediaColumns.RELATIVE_PATH, if (wantsVideo) Environment.DIRECTORY_MOVIES + "/Rebunar" else Environment.DIRECTORY_PICTURES + "/Rebunar")
+                    }
+                    pendingCaptureUri = contentResolver.insert(
+                        if (wantsVideo) MediaStore.Video.Media.EXTERNAL_CONTENT_URI else MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                        values
+                    )
+                    pendingCaptureRequest = pendingCaptureUri != null
+                    if (pendingCaptureUri != null) {
+                        Intent(if (wantsVideo) MediaStore.ACTION_VIDEO_CAPTURE else MediaStore.ACTION_IMAGE_CAPTURE).apply {
+                            pendingCaptureUri?.let { output ->
+                                putExtra(MediaStore.EXTRA_OUTPUT, output)
+                                clipData = android.content.ClipData.newRawUri("Rebunar capture", output)
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                            }
+                        }
+                    } else params?.createIntent() ?: Intent(Intent.ACTION_GET_CONTENT).apply {
+                        type = "*/*"
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                    }
+                } else params?.createIntent() ?: Intent(Intent.ACTION_GET_CONTENT).apply {
+                    type = "*/*"
                     addCategory(Intent.CATEGORY_OPENABLE)
                 }
                 return try {
                     startActivityForResult(intent, FILE_PICKER_REQUEST)
                     true
                 } catch (_: Exception) {
+                    pendingCaptureUri?.let { contentResolver.delete(it, null, null) }
+                    pendingCaptureUri = null
+                    pendingCaptureRequest = false
                     filePathCallback?.onReceiveValue(null)
                     filePathCallback = null
                     false
@@ -935,11 +971,16 @@ class MainActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == FILE_PICKER_REQUEST) {
-            val result = if (resultCode == Activity.RESULT_OK && data?.data != null) {
-                arrayOf(data.data!!)
+            val captured = pendingCaptureUri
+            val result = if (resultCode == Activity.RESULT_OK) {
+                if (pendingCaptureRequest && captured != null) arrayOf(captured)
+                else data?.data?.let { arrayOf(it) }
             } else null
+            if (result == null && captured != null) contentResolver.delete(captured, null, null)
             filePathCallback?.onReceiveValue(result)
             filePathCallback = null
+            pendingCaptureUri = null
+            pendingCaptureRequest = false
             return
         }
         if (requestCode == CONTACT_PICKER_REQUEST) {
