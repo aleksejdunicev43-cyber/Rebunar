@@ -1339,9 +1339,9 @@ def upload_message_image():
     if not file or not file.filename:
         return jsonify({"error": "Фотография не выбрана"}), 400
 
-    data = file.read(5 * 1024 * 1024 + 1)
-    if len(data) > 5 * 1024 * 1024:
-        return jsonify({"error": "Размер фотографии не должен превышать 5 МБ"}), 413
+    data = file.read(10 * 1024 * 1024 + 1)
+    if len(data) > 10 * 1024 * 1024:
+        return jsonify({"error": "Размер фотографии не должен превышать 10 МБ"}), 413
 
     if data.startswith(b"\xff\xd8\xff"):
         ext = "jpg"
