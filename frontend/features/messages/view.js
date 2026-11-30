@@ -510,7 +510,7 @@ function updateMessageSelectionToolbar() {
   top.querySelector('[data-selection-copy]').disabled = !count;
   top.querySelector('[data-selection-delete]').disabled = !count;
   const reply = bottom.querySelector('[data-selection-reply]');
-  if (reply) reply.disabled = !count;
+  if (reply) reply.disabled = count !== 1 || activeChat?.kind === 'favorite';
 }
 function exitMessageSelection() {
   messageSelectionActive = false;
