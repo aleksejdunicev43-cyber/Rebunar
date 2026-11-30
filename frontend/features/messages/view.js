@@ -105,7 +105,7 @@ function openReactionPicker(row) {
   picker.setAttribute('role', 'group');
   picker.setAttribute('aria-label', 'Реакция на сообщение');
   picker.innerHTML = ['👍','❤️','😂','😮','😢','🔥'].map(emoji => '<button type="button" data-reaction-select="' + emoji + '" data-message-id="' + messageId + '">' + emoji + '</button>').join('') + '<button type="button" data-reaction-select-mode="' + messageId + '">Выбрать</button>';
-  document.body.append(picker);
+  outletRef?.append(picker);
   const rect = row.getBoundingClientRect();
   const width = Math.min(330, window.innerWidth - 20);
   picker.style.width = width + 'px';
