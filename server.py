@@ -227,6 +227,8 @@ def init_db():
             con.execute("ALTER TABLE messages ADD COLUMN audio_path TEXT")
         if "poll_id" not in message_columns:
             con.execute("ALTER TABLE messages ADD COLUMN poll_id INTEGER")
+        if "reply_to_id" not in message_columns:
+            con.execute("ALTER TABLE messages ADD COLUMN reply_to_id INTEGER")
 
         con.execute("""
             CREATE TABLE IF NOT EXISTS message_polls (
@@ -1249,6 +1251,11 @@ def send_message():
     data = request.get_json(silent=True) or {}
     receiver_id = data.get("receiver_id")
     text = str(data.get("text", "")).strip()
+    raw_reply_to_id = data.get("reply_to_id")
+    try:
+        reply_to_id = int(raw_reply_to_id) if raw_reply_to_id not in (None, "") else None
+    except (TypeError, ValueError):
+        return jsonify({"error": "Некорректное сообщение для ответа"}), 400
 
     if not receiver_id or not text:
         return jsonify({"error": "Нужны получатель и текст"}), 400
@@ -1268,6 +1275,16 @@ def send_message():
 
         if not user:
             return jsonify({"error": "Пользователь не найден"}), 404
+        if reply_to_id is not None:
+            replied = con.execute("""
+                SELECT id FROM messages
+                WHERE id = ? AND (
+                    (sender_id = ? AND receiver_id = ?)
+                    OR (sender_id = ? AND receiver_id = ?)
+                )
+            """, (reply_to_id, session["user_id"], receiver_id, receiver_id, session["user_id"])).fetchone()
+            if not replied:
+                return jsonify({"error": "Сообщение, на которое ты отвечаешь, не найдено"}), 404
 
         con.execute("""
             DELETE FROM hidden_chats
@@ -1276,8 +1293,8 @@ def send_message():
         """, (session["user_id"], receiver_id, receiver_id, session["user_id"]))
 
         cur = con.execute(
-            "INSERT INTO messages (sender_id, receiver_id, text) VALUES (?, ?, ?)",
-            (session["user_id"], receiver_id, text[:5000])
+            "INSERT INTO messages (sender_id, receiver_id, text, reply_to_id) VALUES (?, ?, ?, ?)",
+            (session["user_id"], receiver_id, text[:5000], reply_to_id)
         )
 
     return jsonify({"id": cur.lastrowid, "ok": True}), 201
@@ -1294,6 +1311,12 @@ def upload_message_image():
         receiver_id = int(receiver_id)
     except (TypeError, ValueError):
         return jsonify({"error": "Некорректный получатель"}), 400
+
+    raw_reply_to_id = request.form.get("reply_to_id")
+    try:
+        reply_to_id = int(raw_reply_to_id) if raw_reply_to_id not in (None, "") else None
+    except (TypeError, ValueError):
+        return jsonify({"error": "Некорректное сообщение для ответа"}), 400
 
     me = session["user_id"]
     if receiver_id == me:
@@ -1320,6 +1343,16 @@ def upload_message_image():
         user = con.execute("SELECT id FROM users WHERE id = ?", (receiver_id,)).fetchone()
         if not user:
             return jsonify({"error": "Пользователь не найден"}), 404
+        if reply_to_id is not None:
+            replied = con.execute("""
+                SELECT id FROM messages
+                WHERE id = ? AND (
+                    (sender_id = ? AND receiver_id = ?)
+                    OR (sender_id = ? AND receiver_id = ?)
+                )
+            """, (reply_to_id, me, receiver_id, receiver_id, me)).fetchone()
+            if not replied:
+                return jsonify({"error": "Сообщение, на которое ты отвечаешь, не найдено"}), 404
 
         folder = BASE / "uploads" / "messages"
         folder.mkdir(parents=True, exist_ok=True)
@@ -1333,9 +1366,9 @@ def upload_message_image():
         """, (me, receiver_id, receiver_id, me))
 
         cur = con.execute("""
-            INSERT INTO messages (sender_id, receiver_id, text, image_path)
-            VALUES (?, ?, ?, ?)
-        """, (me, receiver_id, "[Фото]", filename))
+            INSERT INTO messages (sender_id, receiver_id, text, image_path, reply_to_id)
+            VALUES (?, ?, ?, ?, ?)
+        """, (me, receiver_id, "[Фото]", filename, reply_to_id))
 
     return jsonify({"ok": True, "id": cur.lastrowid}), 201
 
@@ -1873,9 +1906,21 @@ def message_history():
                 u.avatar,
                 m.image_path,
                 m.audio_path,
-                m.poll_id
+                m.poll_id,
+                rm.id,
+                rm.text,
+                rm.image_path,
+                COALESCE(ru.display_name, ru.username),
+                ru.username
             FROM messages m
             JOIN users u ON u.id = m.sender_id
+            LEFT JOIN messages rm
+              ON rm.id = m.reply_to_id
+             AND NOT EXISTS (
+                 SELECT 1 FROM hidden_messages rhm
+                 WHERE rhm.message_id = rm.id AND rhm.user_id = ?
+             )
+            LEFT JOIN users ru ON ru.id = rm.sender_id
             WHERE
                 (
                     (m.sender_id = ? AND m.receiver_id = ?)
@@ -1889,7 +1934,7 @@ def message_history():
             ORDER BY m.id ASC
         """, (
             me, chat_with_id,
-            chat_with_id, me, me
+            chat_with_id, me, me, me
         )).fetchall()
         polls_by_message = {
             row[0]: serialize_message_poll(con, row[10], me)
@@ -1909,6 +1954,12 @@ def message_history():
             "image_url": "/api/messages/image/" + row[8] if row[8] else None,
             "audio_url": "/api/messages/audio/" + row[9] if row[9] else None,
             "poll": polls_by_message.get(row[0]),
+            "reply_to": ({
+                "id": row[11],
+                "text": row[12],
+                "image_url": "/api/messages/image/" + row[13] if row[13] else None,
+                "display_name": row[14] or row[15] or "Пользователь",
+            } if row[11] else None),
         }
         for row in rows
     ])
