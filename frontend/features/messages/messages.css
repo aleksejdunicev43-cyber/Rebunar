@@ -2077,13 +2077,21 @@
   scroll-snap-align: start;
 }
 .messages-attachment-actions {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 6px;
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 2px 2px 6px;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
 }
+.messages-attachment-actions::-webkit-scrollbar { display: none; }
 .messages-attachment-actions button {
   display: flex;
-  min-width: 0;
+  flex: 0 0 82px;
+  min-width: 82px;
   min-height: 66px !important;
   flex-direction: column;
   align-items: center;
@@ -2102,8 +2110,9 @@
   .messages-compose-signal { padding-left: 8px !important; padding-right: 8px !important; }
   .messages-compose-field { gap: 4px; padding-inline: 5px; }
   .messages-compose-field > button { width: 33px !important; min-width: 33px !important; flex-basis: 33px !important; }
-  .messages-attachment-actions { gap: 4px; }
-  .messages-attachment-actions button > small { font-size: 9px; }
+  .messages-attachment-actions { gap: 8px; }
+  .messages-attachment-actions button { flex-basis: 82px; min-width: 82px; }
+  .messages-attachment-actions button > small { font-size: 10px; }
 }
 
 
@@ -2135,7 +2144,7 @@
   display: flex !important;
 }
 .messages-compose-signal.is-attachments-open .messages-attachment-actions {
-  display: grid !important;
+  display: flex !important;
 }
 
 
@@ -3350,3 +3359,12 @@
 .message-video { display: block; width: min(100%, 340px); max-height: 360px; border-radius: 12px; background: #080d0b; object-fit: contain; }
 .messages-compose-signal .messages-attachment-actions [data-open-camera],
 .messages-compose-signal .messages-attachment-actions [data-open-video] { color: #a9e8d0 !important; }
+
+
+/* Camera mode chooser and horizontally scrollable attachment tray. */
+.messages-camera-mode-backdrop{position:fixed;inset:0;z-index:10060;display:flex;align-items:flex-end;justify-content:center;padding:16px;background:rgba(0,0,0,.58)}
+.messages-camera-mode-sheet{display:flex;flex-direction:column;gap:9px;width:min(100%,420px);padding:18px;border:1px solid rgba(95,220,174,.2);border-radius:22px;background:#17231f;box-shadow:0 16px 48px rgba(0,0,0,.45)}
+.messages-camera-mode-sheet strong{padding:2px 4px 8px;color:#e8f4ee;font-size:17px}
+.messages-camera-mode-sheet button{display:flex;align-items:center;gap:12px;min-height:52px;padding:0 14px;border:0;border-radius:13px;background:#263b33;color:#e8f4ee;font-size:15px;text-align:left}
+.messages-camera-mode-sheet button span{width:26px;color:#64d9ae;font-size:21px;text-align:center}
+.messages-camera-mode-sheet button[data-camera-mode-cancel]{justify-content:center;background:transparent;color:#a8b8b0}
