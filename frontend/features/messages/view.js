@@ -44,6 +44,8 @@ import {
   uploadSelfImage,
   uploadMessageImage,
   uploadMessageAudio,
+  uploadMessageVideo,
+  toggleMessageReaction,
   createMessagePoll,
   voteMessagePoll
 } from './api.js';
@@ -86,6 +88,53 @@ const MAX_VOICE_RECORDING_SECONDS = 10 * 60;
 
 
 let activeImageViewer = null;
+let activeReactionPicker = null;
+
+function closeReactionPicker() {
+  activeReactionPicker?.remove();
+  activeReactionPicker = null;
+}
+
+function openReactionPicker(row) {
+  if (!row || activeChat?.kind === 'favorite') return;
+  closeReactionPicker();
+  const messageId = Number(row.dataset.messageId);
+  if (!messageId) return;
+  const picker = document.createElement('div');
+  picker.className = 'messages-reaction-picker';
+  picker.setAttribute('role', 'group');
+  picker.setAttribute('aria-label', 'Реакция на сообщение');
+  picker.innerHTML = ['👍','❤️','😂','😮','😢','🔥'].map(emoji => '<button type="button" data-reaction-select="' + emoji + '" data-message-id="' + messageId + '">' + emoji + '</button>').join('') + '<button type="button" data-reaction-select-mode="' + messageId + '">Выбрать</button>';
+  document.body.append(picker);
+  const rect = row.getBoundingClientRect();
+  const width = Math.min(330, window.innerWidth - 20);
+  picker.style.width = width + 'px';
+  picker.style.left = Math.max(10, Math.min(window.innerWidth - width - 10, rect.left + rect.width / 2 - width / 2)) + 'px';
+  picker.style.top = Math.max(10, Math.min(window.innerHeight - 64, rect.top - 58)) + 'px';
+  activeReactionPicker = picker;
+}
+
+function renderReactionChips(message) {
+  const groups = Array.isArray(message.reactions) ? message.reactions : [];
+  if (!groups.length) return '';
+  return '<div class="messages-reaction-list">' + groups.map(group => {
+    const names = (group.users || []).join(', ');
+    return '<button type="button" class="messages-reaction-chip' + (group.reacted_by_me ? ' is-mine' : '') + '" data-message-reaction="' + escapeHTML(group.emoji) + '" data-message-id="' + Number(message.id) + '" title="' + escapeHTML(names) + '">' + escapeHTML(group.emoji) + ' <small>' + Number(group.count) + '</small></button>';
+  }).join('') + '</div>';
+}
+
+async function toggleReaction(messageId, emoji, button) {
+  if (!activeChat?.user_id || activeChat.kind === 'favorite') return;
+  if (button) button.disabled = true;
+  try {
+    await toggleMessageReaction(messageId, emoji);
+    closeReactionPicker();
+    renderMessages(await getChatHistory(activeChat.user_id), { preserveScroll: true });
+  } catch (error) {
+    showStatus(outletRef?.querySelector('[data-message-list]'), error.message || 'Не удалось поставить реакцию.');
+    if (button) button.disabled = false;
+  }
+}
 
 function closeImageViewer(fromHistory = false) {
   if (!activeImageViewer) return;
@@ -758,9 +807,11 @@ function renderMessages(messages, { preserveScroll = false, preservePosition = f
             ${renderReplyQuote(message.reply_to)}
             ${message.image_url ? `<a class="message-image-link" href="${escapeHTML(message.image_url)}" target="_blank" rel="noopener"><img class="message-image" src="${escapeHTML(message.image_url)}" alt="Фотография" loading="lazy"></a>` : ''}
             ${message.audio_url ? `<audio class="message-audio" controls preload="metadata" src="${escapeHTML(message.audio_url)}"></audio>` : ''}
+            \${message.video_url ? `<video class="message-video" controls playsinline preload="metadata" src="${escapeHTML(message.video_url)}"></video>` : ''}
             ${message.poll ? pollMarkup(message.poll) : ''}
             ${message.text && message.text !== '[Фото]' ? `<div class="message-text">${renderTextWithLinks(message.text)}</div>` : ''}
           </div>
+          \${renderReactionChips(message)}
           <time class="message-time">${escapeHTML(message.created_at || '')}</time>
         </div>
       </div>
@@ -859,18 +910,21 @@ async function openChat(user) {
     <form class="messages-compose messages-compose-signal" data-send-form>
       <input type="file" accept="image/jpeg,image/png,image/webp" data-message-image multiple hidden>
       <input type="file" accept="image/*" capture="environment" data-camera-image hidden>
+      <input type="file" accept="video/*" capture="environment" data-camera-video hidden>
       <input type="file" data-message-file hidden>
       <div class="messages-compose-field">
         <span class="messages-recording-label" data-recording-label hidden>Идёт запись…</span>
         <button type="button" class="messages-compose-toggle" data-compose-toggle aria-label="Вложения" title="Вложения">＋</button>
         <textarea name="text" maxlength="5000" rows="1" placeholder="Сообщение..." autocomplete="off" enterkeyhint="enter" aria-label="Текст сообщения"></textarea>
-        <button type="button" class="messages-camera-button" data-open-camera aria-label="Камера" title="Камера">▣</button>
         <button type="button" class="messages-mic-button" data-voice-input aria-label="Записать голосовое сообщение" title="Записать голосовое сообщение">🎙</button>
         <button type="submit" aria-label="Отправить сообщение" title="Отправить сообщение" hidden>➤</button>
       </div>
       <div class="messages-voice-preview" data-voice-preview hidden></div>
       <div class="messages-gallery-strip" data-compose-gallery aria-label="Последние фотографии"></div>
       <nav class="messages-attachment-actions" data-attachment-actions aria-label="Вложения">
+        <button type="button" data-open-camera><span>▣</span><small>Камера</small></button>
+        <button type="button" data-open-video><span>▶</span><small>Видео</small></button>
+        <button type="button" data-open-camera><span>▣</span><small>Камера</small></button>
         <button type="button" data-attach-message-image><span>▧</span><small>Галерея</small></button>
         <button type="button" data-open-file><span>▤</span><small>Файл</small></button>
         <button type="button" data-attachment-coming="Опрос"><span>☷</span><small>Опрос</small></button>
@@ -927,7 +981,6 @@ async function openFavorite() {
         <span class="messages-recording-label" data-recording-label hidden>Идёт запись…</span>
         <button type="button" class="messages-compose-toggle" data-compose-toggle aria-label="Вложения" title="Вложения">＋</button>
         <textarea name="text" maxlength="5000" rows="1" placeholder="Записать заметку..." autocomplete="off" enterkeyhint="enter" aria-label="Текст заметки"></textarea>
-        <button type="button" class="messages-camera-button" data-open-camera aria-label="Камера" title="Камера">▣</button>
         <button type="button" class="messages-mic-button" data-voice-input aria-label="Голосовой ввод" title="Голосовой ввод">🎙</button>
         <button type="submit" aria-label="Сохранить заметку" title="Сохранить заметку" hidden>➤</button>
       </div>
@@ -1096,8 +1149,8 @@ export function renderMessagesScreen(outlet, params = {}) {
     messageHoldTimer = setTimeout(() => {
       if (messageHoldState !== state || !row.isConnected) return;
       state.opened = true;
-      enterMessageSelection(row);
-    }, 150);
+      openReactionPicker(row);
+    }, 520);
   }, listenerOptions);
   outlet.addEventListener('pointermove', event => {
     const state = messageHoldState;
@@ -1111,6 +1164,21 @@ export function renderMessagesScreen(outlet, params = {}) {
     event.preventDefault();
   }, listenerOptions);
   outlet.addEventListener('click', async event => {
+    const reactionButton = event.target.closest('[data-reaction-select], [data-message-reaction]');
+    if (reactionButton) {
+      event.preventDefault();
+      event.stopPropagation();
+      await toggleReaction(Number(reactionButton.dataset.messageId), reactionButton.dataset.reactionSelect || reactionButton.dataset.messageReaction, reactionButton);
+      return;
+    }
+    const selectMode = event.target.closest('[data-reaction-select-mode]');
+    if (selectMode) {
+      const row = outlet.querySelector('.message-row[data-message-id="' + Number(selectMode.dataset.reactionSelectMode) + '"]');
+      closeReactionPicker();
+      if (row) enterMessageSelection(row);
+      return;
+    }
+    if (activeReactionPicker && !event.target.closest('.messages-reaction-picker') && !event.target.closest('[data-message-pressable]')) closeReactionPicker();
     const voiceMic = event.target.closest('[data-voice-input]');
     if (voiceMic && activeChat && activeChat.kind !== 'favorite') {
       if (mediaRecorder?.state === 'recording') await finishVoiceRecording();
@@ -1288,6 +1356,12 @@ export function renderMessagesScreen(outlet, params = {}) {
     }
     if (event.target.closest('[data-open-camera]')) {
       outlet.querySelector('[data-camera-image]')?.click();
+      return;
+    }
+    if (event.target.closest('[data-open-video]')) {
+      const picker = outlet.querySelector('[data-camera-video]');
+      if (picker) picker.click();
+      else showStatus(outlet.querySelector('[data-message-list]'), 'Запись видео доступна в обычных переписках.');
       return;
     }
     if (event.target.closest('[data-open-file]')) {
@@ -1500,6 +1574,29 @@ export function renderMessagesScreen(outlet, params = {}) {
       } catch (error) {
         showStatus(outlet.querySelector('[data-message-list]'), error.message);
         renderMessages(await getChatHistory(activeChat.user_id), { preservePosition: true });
+      }
+      return;
+    }
+    if (event.target.matches('[data-camera-video]')) {
+      const file = event.target.files?.[0];
+      if (!file || !activeChat?.user_id || activeChat.kind === 'favorite') { event.target.value = ''; return; }
+      if (!file.type.startsWith('video/') || file.size > 50 * 1024 * 1024) {
+        showStatus(outlet.querySelector('[data-message-list]'), 'Выбери видео поддерживаемого формата размером до 50 МБ.');
+        event.target.value = '';
+        return;
+      }
+      const sendForm = outlet.querySelector('[data-send-form]');
+      sendForm?.querySelectorAll('button').forEach(button => button.disabled = true);
+      try {
+        await uploadMessageVideo(activeChat.user_id, file, replyTarget?.id || null);
+        clearReplyTarget();
+        renderMessages(await getChatHistory(activeChat.user_id));
+        await loadChats();
+      } catch (error) {
+        showStatus(outlet.querySelector('[data-message-list]'), error.message || 'Не удалось отправить видео.');
+      } finally {
+        sendForm?.querySelectorAll('button').forEach(button => button.disabled = false);
+        event.target.value = '';
       }
       return;
     }
