@@ -13,7 +13,7 @@ import warnings
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 app = Flask(__name__)
-app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024
+app.config["MAX_CONTENT_LENGTH"] = 64 * 1024 * 1024
 KEY_FILE = Path(__file__).resolve().parent / ".secret_key"
 if not KEY_FILE.exists():
     import secrets
@@ -225,6 +225,8 @@ def init_db():
             con.execute("ALTER TABLE messages ADD COLUMN image_path TEXT")
         if "audio_path" not in message_columns:
             con.execute("ALTER TABLE messages ADD COLUMN audio_path TEXT")
+        if "video_path" not in message_columns:
+            con.execute("ALTER TABLE messages ADD COLUMN video_path TEXT")
         if "poll_id" not in message_columns:
             con.execute("ALTER TABLE messages ADD COLUMN poll_id INTEGER")
         if "reply_to_id" not in message_columns:
@@ -267,6 +269,17 @@ def init_db():
             )
         """)
         con.execute("CREATE INDEX IF NOT EXISTS idx_hidden_messages_message ON hidden_messages(message_id)")
+        con.execute("""
+            CREATE TABLE IF NOT EXISTS message_reactions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                message_id INTEGER NOT NULL,
+                user_id INTEGER NOT NULL,
+                emoji TEXT NOT NULL,
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE(message_id, user_id)
+            )
+        """)
+        con.execute("CREATE INDEX IF NOT EXISTS idx_message_reactions_message ON message_reactions(message_id)")
 
         post_columns = [row[1] for row in con.execute("PRAGMA table_info(posts)")]
         if "community_id" not in post_columns:
@@ -1413,6 +1426,103 @@ def get_message_audio(filename):
     if not row: return jsonify({"error": "Запись не найдена"}), 404
     return send_from_directory(BASE / "uploads" / "messages", filename, conditional=True)
 
+
+@app.post("/api/messages/video")
+def upload_message_video():
+    if "user_id" not in session:
+        return jsonify({"error": "Необходимо войти в аккаунт"}), 401
+    try:
+        receiver_id = int(request.form.get("receiver_id", ""))
+    except (TypeError, ValueError):
+        return jsonify({"error": "Некорректный получатель"}), 400
+    me = session["user_id"]
+    if receiver_id == me:
+        return jsonify({"error": "Нельзя отправить видео самому себе"}), 400
+    file = request.files.get("video")
+    if not file or not file.filename:
+        return jsonify({"error": "Видеозапись не найдена"}), 400
+    mime = (file.mimetype or "").lower().split(";")[0]
+    formats = {"video/mp4": "mp4", "video/webm": "webm", "video/quicktime": "mov"}
+    ext = formats.get(mime)
+    if not ext:
+        return jsonify({"error": "Поддерживаются MP4, WebM и MOV"}), 400
+    data = file.read(50 * 1024 * 1024 + 1)
+    if not data or len(data) > 50 * 1024 * 1024:
+        return jsonify({"error": "Видео должно быть не больше 50 МБ"}), 413
+    valid_signature = (
+        (ext in ("mp4", "mov") and len(data) > 12 and data[4:8] == b"ftyp")
+        or (ext == "webm" and data.startswith(bytes.fromhex("1A45DFA3")))
+    )
+    if not valid_signature:
+        return jsonify({"error": "Файл не похож на поддерживаемое видео"}), 400
+    with connect() as con:
+        if not con.execute("SELECT id FROM users WHERE id = ?", (receiver_id,)).fetchone():
+            return jsonify({"error": "Пользователь не найден"}), 404
+        folder = BASE / "uploads" / "messages"
+        folder.mkdir(parents=True, exist_ok=True)
+        filename = uuid.uuid4().hex + "." + ext
+        (folder / filename).write_bytes(data)
+        con.execute("""DELETE FROM hidden_chats WHERE (user_id = ? AND other_user_id = ?) OR (user_id = ? AND other_user_id = ?)""", (me, receiver_id, receiver_id, me))
+        cur = con.execute(
+            "INSERT INTO messages (sender_id, receiver_id, text, video_path) VALUES (?, ?, ?, ?)",
+            (me, receiver_id, "[Видео]", filename)
+        )
+    return jsonify({"ok": True, "id": cur.lastrowid}), 201
+
+
+@app.get("/api/messages/video/<filename>")
+def get_message_video(filename):
+    if "user_id" not in session:
+        return jsonify({"error": "Необходимо войти в аккаунт"}), 401
+    if Path(filename).name != filename:
+        return jsonify({"error": "Видео не найдено"}), 404
+    me = session["user_id"]
+    with connect() as con:
+        row = con.execute("""
+            SELECT id FROM messages
+            WHERE video_path = ? AND (sender_id = ? OR receiver_id = ?)
+              AND NOT EXISTS (
+                  SELECT 1 FROM hidden_messages hm
+                  WHERE hm.message_id = messages.id AND hm.user_id = ?
+              )
+        """, (filename, me, me, me)).fetchone()
+    if not row:
+        return jsonify({"error": "Видео не найдено"}), 404
+    return send_from_directory(BASE / "uploads" / "messages", filename, conditional=True)
+
+
+@app.post("/api/messages/<int:message_id>/reactions")
+def toggle_message_reaction(message_id):
+    if "user_id" not in session:
+        return jsonify({"error": "Войди в аккаунт"}), 401
+    data = request.get_json(silent=True) or {}
+    emoji = str(data.get("emoji", ""))
+    allowed = {"👍", "❤️", "😂", "😮", "😢", "🔥"}
+    if emoji not in allowed:
+        return jsonify({"error": "Эта реакция не поддерживается"}), 400
+    me = session["user_id"]
+    with connect() as con:
+        message = con.execute("SELECT sender_id, receiver_id FROM messages WHERE id = ?", (message_id,)).fetchone()
+        if not message or me not in (message[0], message[1]) or message[0] == message[1]:
+            return jsonify({"error": "Сообщение не найдено"}), 404
+        current = con.execute(
+            "SELECT emoji FROM message_reactions WHERE message_id = ? AND user_id = ?",
+            (message_id, me)
+        ).fetchone()
+        if current and current[0] == emoji:
+            con.execute("DELETE FROM message_reactions WHERE message_id = ? AND user_id = ?", (message_id, me))
+            active = False
+        else:
+            con.execute("""
+                INSERT INTO message_reactions (message_id, user_id, emoji)
+                VALUES (?, ?, ?)
+                ON CONFLICT(message_id, user_id)
+                DO UPDATE SET emoji = excluded.emoji, created_at = CURRENT_TIMESTAMP
+            """, (message_id, me, emoji))
+            active = True
+    return jsonify({"ok": True, "active": active, "emoji": emoji}), 200
+
+
 @app.get("/api/messages/image/<filename>")
 def get_message_image(filename):
     if "user_id" not in session:
@@ -1689,7 +1799,7 @@ def delete_selected_messages():
             return jsonify({"error": "Собеседник не найден"}), 404
         for message_id in message_ids:
             row = con.execute("""
-                SELECT sender_id, image_path, audio_path, poll_id
+                SELECT sender_id, image_path, audio_path, poll_id, video_path
                 FROM messages
                 WHERE id = ? AND ((sender_id = ? AND receiver_id = ?)
                                   OR (sender_id = ? AND receiver_id = ?))
@@ -1704,6 +1814,7 @@ def delete_selected_messages():
             if row[0] != me:
                 skipped += 1
                 continue
+            con.execute("DELETE FROM message_reactions WHERE message_id = ?", (message_id,))
             con.execute("DELETE FROM messages WHERE id = ?", (message_id,))
             if row[3]:
                 con.execute("DELETE FROM message_poll_votes WHERE poll_id = ?", (row[3],))
@@ -1711,6 +1822,7 @@ def delete_selected_messages():
                 con.execute("DELETE FROM message_polls WHERE id = ?", (row[3],))
             if row[1]: media_to_check.append(("image_path", row[1]))
             if row[2]: media_to_check.append(("audio_path", row[2]))
+            if row[4]: media_to_check.append(("video_path", row[4]))
             con.execute("DELETE FROM hidden_messages WHERE message_id = ?", (message_id,))
             removed += 1
 
@@ -1912,7 +2024,8 @@ def message_history():
                 rm.text,
                 rm.image_path,
                 COALESCE(ru.display_name, ru.username),
-                ru.username
+                ru.username,
+                m.video_path
             FROM messages m
             JOIN users u ON u.id = m.sender_id
             LEFT JOIN messages rm
@@ -1941,6 +2054,24 @@ def message_history():
             row[0]: serialize_message_poll(con, row[10], me)
             for row in rows if row[10]
         }
+        reactions_by_message = {}
+        message_ids = [row[0] for row in rows]
+        if message_ids:
+            placeholders = ",".join("?" for _ in message_ids)
+            reaction_rows = con.execute(f"""
+                SELECT r.message_id, r.emoji, r.user_id,
+                       COALESCE(u.display_name, u.username) AS display_name
+                FROM message_reactions r
+                JOIN users u ON u.id = r.user_id
+                WHERE r.message_id IN ({placeholders})
+                ORDER BY r.created_at, r.id
+            """, message_ids).fetchall()
+            for message_id, emoji, user_id, display_name in reaction_rows:
+                group = reactions_by_message.setdefault(message_id, {})
+                item = group.setdefault(emoji, {"emoji": emoji, "count": 0, "reacted_by_me": False, "users": []})
+                item["count"] += 1
+                item["reacted_by_me"] = item["reacted_by_me"] or user_id == me
+                item["users"].append(display_name or "Пользователь")
 
     return jsonify([
         {
@@ -1955,6 +2086,8 @@ def message_history():
             "image_url": "/api/messages/image/" + row[8] if row[8] else None,
             "audio_url": "/api/messages/audio/" + row[9] if row[9] else None,
             "poll": polls_by_message.get(row[0]),
+            "video_url": "/api/messages/video/" + row[16] if row[16] else None,
+            "reactions": list(reactions_by_message.get(row[0], {}).values()),
             "reply_to": ({
                 "id": row[11],
                 "text": row[12],
