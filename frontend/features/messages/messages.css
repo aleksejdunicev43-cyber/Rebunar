@@ -3368,3 +3368,19 @@
 .messages-camera-mode-sheet button{display:flex;align-items:center;gap:12px;min-height:52px;padding:0 14px;border:0;border-radius:13px;background:#263b33;color:#e8f4ee;font-size:15px;text-align:left}
 .messages-camera-mode-sheet button span{width:26px;color:#64d9ae;font-size:21px;text-align:center}
 .messages-camera-mode-sheet button[data-camera-mode-cancel]{justify-content:center;background:transparent;color:#a8b8b0}
+
+
+/* Full-screen in-app camera */
+.messages-camera-screen{position:fixed;inset:0;z-index:11000;background:#050807;color:#f2f8f4;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;padding:env(safe-area-inset-top) 18px env(safe-area-inset-bottom);box-sizing:border-box}
+.messages-camera-preview{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#050807}
+.messages-camera-top,.messages-camera-bottom{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between}
+.messages-camera-top{padding-top:12px}
+.messages-camera-top button{width:44px;height:44px;border:0;border-radius:50%;background:rgba(0,0,0,.48);color:#fff;font-size:30px}
+.messages-camera-top span{font-size:11px;letter-spacing:2px;font-weight:800;text-shadow:0 1px 5px #000}
+.messages-camera-bottom{flex-wrap:wrap;justify-content:center;gap:14px;padding:18px 0 24px;background:linear-gradient(transparent,rgba(0,0,0,.62))}
+.messages-camera-bottom>button:not([data-camera-shutter]){border:0;border-radius:18px;padding:9px 18px;background:rgba(0,0,0,.48);color:#fff;font-weight:700}
+.messages-camera-bottom>button.is-active{background:#28bd91;color:#06251c}
+.messages-camera-bottom [data-camera-shutter]{width:76px;height:76px;border:4px solid #fff;border-radius:50%;background:rgba(0,0,0,.2);display:grid;place-items:center}
+.messages-camera-bottom [data-camera-shutter] span{width:54px;height:54px;border-radius:50%;background:#fff;transition:all .15s}
+.messages-camera-bottom [data-camera-shutter].is-recording span{width:28px;height:28px;border-radius:7px;background:#ef5964}
+.messages-camera-bottom small{flex-basis:100%;text-align:center;color:#fff;text-shadow:0 1px 4px #000;font-size:12px}
