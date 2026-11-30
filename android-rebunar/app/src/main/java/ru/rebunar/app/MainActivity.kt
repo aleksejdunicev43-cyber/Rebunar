@@ -383,11 +383,17 @@ class MainActivity : Activity() {
                         values
                     )
                     pendingCaptureRequest = pendingCaptureUri != null
-                    Intent(if (wantsVideo) MediaStore.ACTION_VIDEO_CAPTURE else MediaStore.ACTION_IMAGE_CAPTURE).apply {
-                        pendingCaptureUri?.let { output ->
-                            putExtra(MediaStore.EXTRA_OUTPUT, output)
-                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                    if (pendingCaptureUri != null) {
+                        Intent(if (wantsVideo) MediaStore.ACTION_VIDEO_CAPTURE else MediaStore.ACTION_IMAGE_CAPTURE).apply {
+                            pendingCaptureUri?.let { output ->
+                                putExtra(MediaStore.EXTRA_OUTPUT, output)
+                                clipData = android.content.ClipData.newRawUri("Rebunar capture", output)
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                            }
                         }
+                    } else params?.createIntent() ?: Intent(Intent.ACTION_GET_CONTENT).apply {
+                        type = "*/*"
+                        addCategory(Intent.CATEGORY_OPENABLE)
                     }
                 } else params?.createIntent() ?: Intent(Intent.ACTION_GET_CONTENT).apply {
                     type = "*/*"
@@ -397,6 +403,9 @@ class MainActivity : Activity() {
                     startActivityForResult(intent, FILE_PICKER_REQUEST)
                     true
                 } catch (_: Exception) {
+                    pendingCaptureUri?.let { contentResolver.delete(it, null, null) }
+                    pendingCaptureUri = null
+                    pendingCaptureRequest = false
                     filePathCallback?.onReceiveValue(null)
                     filePathCallback = null
                     false
