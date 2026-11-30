@@ -3045,3 +3045,92 @@
 }
 
 
+
+
+/* Clean selection mode: select by tapping the message, without checkbox rails. */
+.message-selection-check {
+  display: none !important;
+}
+
+.is-message-selection-mode .messages-message-list {
+  gap: 8px !important;
+  padding: 70px 12px 76px !important;
+}
+
+.is-message-selection-mode .message-row {
+  gap: 7px !important;
+  padding: 3px 0 !important;
+}
+
+.is-message-selection-mode .message-row.is-message-selected {
+  border-radius: 14px !important;
+  background: rgba(36, 153, 119, .12) !important;
+}
+
+.is-message-selection-mode .message-row.is-message-selected .message-content {
+  padding: 0 !important;
+  border-radius: 14px;
+  background: transparent !important;
+}
+
+.is-message-selection-mode .message-row.is-message-selected .messages-bubble {
+  outline: 1px solid rgba(66, 190, 151, .62) !important;
+  outline-offset: 1px !important;
+}
+
+.messages-favorite-row {
+  gap: 0 !important;
+}
+
+.is-message-selection-mode .messages-favorite-row.is-message-selected .messages-favorite-note {
+  border-radius: 14px;
+  background: rgba(36, 153, 119, .12);
+  outline: 1px solid rgba(66, 190, 151, .62);
+  outline-offset: 1px;
+}
+
+
+/* Cohesive Rebunar finish for chat navigation and selection actions. */
+.messages-room-item.is-active,
+.messages-room-item:hover {
+  background: rgba(37, 166, 126, .11) !important;
+}
+.messages-room-item.is-active {
+  box-shadow: inset 3px 0 #2ab78d !important;
+}
+.messages-chat-header {
+  background: #192820 !important;
+  border-bottom-color: rgba(77, 157, 125, .16) !important;
+}
+.messages-conversation {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(35, 115, 86, .10), transparent 48%),
+    #121a16 !important;
+}
+.messages-compose {
+  background: #18251e !important;
+  border-top-color: rgba(77, 157, 125, .16) !important;
+}
+.messages-compose textarea {
+  background: #223129 !important;
+  border-color: rgba(142, 175, 157, .14) !important;
+}
+.messages-compose textarea:focus {
+  border-color: rgba(53, 190, 145, .72) !important;
+}
+.messages-selection-topbar,
+.messages-selection-bottombar {
+  background: linear-gradient(180deg, #1a2921, #121b16) !important;
+  border-color: rgba(70, 165, 126, .18) !important;
+}
+.messages-selection-topbar .messages-selection-close,
+.messages-selection-topbar .messages-selection-icon {
+  background: rgba(255,255,255,.07) !important;
+}
+.messages-selection-topbar .messages-selection-icon.is-danger {
+  color: #ff8290 !important;
+  background: rgba(255,91,112,.10) !important;
+}
+.messages-selection-bottombar .messages-selection-action.is-forward {
+  background: linear-gradient(135deg, #287f68, #1b5e4d) !important;
+}

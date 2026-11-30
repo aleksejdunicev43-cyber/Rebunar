@@ -560,7 +560,7 @@ function renderMessages(messages, { preserveScroll = false, preservePosition = f
     const avatar = avatarMarkup(profile, { size: 'message' });
 
     return `
-      <div class="message-row ${isOwn ? 'is-own' : 'is-incoming'}" data-message-pressable data-message-id="${Number(message.id)}"><button type="button" class="message-selection-check" data-select-message aria-label="Выбрать сообщение"><span></span></button>
+      <div class="message-row ${isOwn ? 'is-own' : 'is-incoming'}" data-message-pressable data-message-id="${Number(message.id)}">
         ${avatar}
         <div class="message-content">
           <div class="messages-bubble">
@@ -594,7 +594,6 @@ function renderFavoriteNotes({ preserveScroll = false } = {}) {
 
   list.innerHTML = notes.length ? notes.map(note => `
     <div class="messages-favorite-row" data-note-pressable data-message-id="${Number(note.id)}">
-      <button type="button" class="message-selection-check" data-select-message aria-label="Выбрать заметку"><span></span></button>
       <article class="messages-favorite-note">
         ${note.image_url ? `<img class="messages-favorite-image" src="${escapeHTML(note.image_url)}" alt="Сохранённое фото" loading="lazy">` : ''}
         ${note.text && note.text !== '[Фото]' ? `<p>${renderTextWithLinks(note.text)}</p>` : ''}
@@ -878,7 +877,7 @@ export function renderMessagesScreen(outlet, params = {}) {
   };
   outlet.addEventListener('pointerdown', event => {
     const row = event.target.closest('[data-message-pressable], [data-note-pressable]');
-    if (!row || event.target.closest('a,button,audio,input') || !event.isPrimary || event.button !== 0) return;
+    if (!row || event.target.closest('button,audio,input') || !event.isPrimary || event.button !== 0) return;
     if (messageSelectionActive) return;
     cancelMessageHold();
     const state = { row, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, opened: false };
@@ -954,14 +953,9 @@ export function renderMessagesScreen(outlet, params = {}) {
 
   outlet.addEventListener('click', async event => {
     if (event.target.closest('[data-selection-close]')) { exitMessageSelection(); return; }
-    const favoriteRowTap = event.target.closest('.messages-favorite-row');
-    if (messageSelectionActive && favoriteRowTap && !event.target.closest('a,button,audio,input')) {
-      toggleMessageSelection(favoriteRowTap);
-      return;
-    }
-    const selectToggle = event.target.closest('[data-select-message]');
-    if (selectToggle && messageSelectionActive) {
-      toggleMessageSelection(selectToggle.closest('.message-row, .messages-favorite-row'));
+    const selectedRowTap = event.target.closest('.message-row, .messages-favorite-row');
+    if (messageSelectionActive && selectedRowTap && !event.target.closest('a,button,audio,input,textarea')) {
+      toggleMessageSelection(selectedRowTap);
       return;
     }
     const selectionCopy = event.target.closest('[data-selection-copy]');
