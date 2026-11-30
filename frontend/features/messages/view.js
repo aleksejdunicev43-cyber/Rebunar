@@ -822,8 +822,8 @@ function renderMessages(messages, { preserveScroll = false, preservePosition = f
             ${message.video_url ? `<video class="message-video" controls playsinline preload="metadata" src="${escapeHTML(message.video_url)}"></video>` : ''}
             ${message.poll ? pollMarkup(message.poll) : ''}
             ${message.text && message.text !== '[Фото]' && message.text !== '[Видео]' ? `<div class="message-text">${renderTextWithLinks(message.text)}</div>` : ''}
+            ${renderReactionChips(message)}
           </div>
-          ${renderReactionChips(message)}
           <time class="message-time">${escapeHTML(message.created_at || '')}</time>
         </div>
       </div>
