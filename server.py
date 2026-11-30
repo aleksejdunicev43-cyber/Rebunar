@@ -1517,7 +1517,14 @@ def toggle_message_reaction(message_id):
         return jsonify({"error": "Эта реакция не поддерживается"}), 400
     me = session["user_id"]
     with connect() as con:
-        message = con.execute("SELECT sender_id, receiver_id FROM messages WHERE id = ?", (message_id,)).fetchone()
+        message = con.execute("""
+            SELECT sender_id, receiver_id FROM messages
+            WHERE id = ?
+              AND NOT EXISTS (
+                  SELECT 1 FROM hidden_messages hm
+                  WHERE hm.message_id = messages.id AND hm.user_id = ?
+              )
+        """, (message_id, me)).fetchone()
         if not message or me not in (message[0], message[1]) or message[0] == message[1]:
             return jsonify({"error": "Сообщение не найдено"}), 404
         current = con.execute(
@@ -2071,8 +2078,9 @@ def message_history():
         }
         reactions_by_message = {}
         message_ids = [row[0] for row in rows]
-        if message_ids:
-            placeholders = ",".join("?" for _ in message_ids)
+        for offset in range(0, len(message_ids), 500):
+            message_batch = message_ids[offset:offset + 500]
+            placeholders = ",".join("?" for _ in message_batch)
             reaction_rows = con.execute(f"""
                 SELECT r.message_id, r.emoji, r.user_id,
                        COALESCE(u.display_name, u.username) AS display_name
@@ -2080,7 +2088,7 @@ def message_history():
                 JOIN users u ON u.id = r.user_id
                 WHERE r.message_id IN ({placeholders})
                 ORDER BY r.created_at, r.id
-            """, message_ids).fetchall()
+            """, message_batch).fetchall()
             for message_id, emoji, user_id, display_name in reaction_rows:
                 group = reactions_by_message.setdefault(message_id, {})
                 item = group.setdefault(emoji, {"emoji": emoji, "count": 0, "reacted_by_me": False, "users": []})
