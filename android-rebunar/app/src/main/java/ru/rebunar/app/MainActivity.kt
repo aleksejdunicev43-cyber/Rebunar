@@ -281,24 +281,22 @@ class MainActivity : Activity() {
             }
 
             override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
-                Log.i("RebunarWeb", "PAGE_STARTED url=" + url)
+                Log.i("RebunarWeb", "PAGE_STARTED")
                 errorPanel.visibility = View.GONE
                 progress.visibility = View.VISIBLE
                 progress.progress = 5
             }
 
             override fun onPageFinished(view: WebView?, url: String?) {
-                Log.i("RebunarWeb", "PAGE_FINISHED url=" + url + " title=" + view?.title)
-                view?.evaluateJavascript("JSON.stringify({ready:document.readyState,title:document.title,href:location.href,body:(document.body?.innerText||'').slice(0,1200),app:!!document.querySelector('#app')})") { result ->
-                    Log.i("RebunarWeb", "PAGE_STATE " + result)
-                }
+                // Never write page text, chat content, URLs, or titles to Android logs.
+                Log.i("RebunarWeb", "PAGE_FINISHED")
                 progress.visibility = View.GONE
                 errorPanel.visibility = View.GONE
                 CookieManager.getInstance().flush()
             }
 
             override fun onReceivedHttpError(view: WebView?, request: WebResourceRequest?, errorResponse: WebResourceResponse?) {
-                Log.e("RebunarWeb", "HTTP_ERROR url=" + request?.url + " status=" + errorResponse?.statusCode)
+                Log.e("RebunarWeb", "HTTP_ERROR status=" + errorResponse?.statusCode)
             }
 
             override fun onReceivedError(
@@ -306,7 +304,7 @@ class MainActivity : Activity() {
                 request: WebResourceRequest?,
                 error: WebResourceError?
             ) {
-                Log.e("RebunarWeb", "LOAD_ERROR url=" + request?.url + " code=" + error?.errorCode + " description=" + error?.description)
+                Log.e("RebunarWeb", "LOAD_ERROR code=" + error?.errorCode)
                 if (request?.isForMainFrame == true) showConnectionError()
             }
 
@@ -315,7 +313,7 @@ class MainActivity : Activity() {
                 handler: SslErrorHandler?,
                 error: android.net.http.SslError?
             ) {
-                Log.e("RebunarWeb", "SSL_ERROR url=" + error?.url + " primary=" + error?.primaryError)
+                Log.e("RebunarWeb", "SSL_ERROR primary=" + error?.primaryError)
                 handler?.cancel()
                 showConnectionError()
             }
@@ -354,7 +352,7 @@ class MainActivity : Activity() {
                 if (pendingMicrophoneRequest === request) pendingMicrophoneRequest = null
             }
             override fun onConsoleMessage(message: android.webkit.ConsoleMessage?): Boolean {
-                Log.e("RebunarWebConsole", message?.message() + " -- " + message?.sourceId() + ":" + message?.lineNumber())
+                // Console output may contain user-provided or private page data.
                 return true
             }
 
