@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#17232b">
+  <title>Game — Hex terrain prototype</title>
+  <link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+  <main id="app">
+    <div id="viewport" aria-label="3D карта"></div>
+    <section class="panel">
+      <div class="panel-title">ПЕРВЫЙ РЕГИОН · ПРОТОТИП</div>
+      <div class="controls">
+        <button id="overview">Обзор</button>
+        <button id="top">Сверху</button>
+        <button id="reset">Сброс камеры</button>
+      </div>
+      <div class="toggles">
+        <label><input id="hex" type="checkbox" checked> Границы гексов</label>
+        <label><input id="spawns" type="checkbox" checked> Точки появления</label>
+        <label><input id="cave" type="checkbox" checked> Пещера</label>
+        <label><input id="trees" type="checkbox" checked> Растительность</label>
+      </div>
+      <p class="hint">Проведи пальцем, чтобы вращать. Два пальца — масштаб и сдвиг.</p>
+    </section>
+    <div id="loading">Загрузка 3D-сцены…</div>
+  </main>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
