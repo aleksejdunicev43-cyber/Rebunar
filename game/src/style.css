@@ -22,3 +22,15 @@
 .rotate-icon{font-size:64px;line-height:1;transform:rotate(90deg);color:#a8d5b3}
 @media (orientation:portrait){#rotate-screen{display:flex}#app>*:not(#rotate-screen){visibility:hidden}}
 @media (orientation:landscape){#rotate-screen{display:none}}
+
+/* Map mode: a dedicated top-down view of the same live world. */
+#map-button{position:absolute;right:68px;top:14px;z-index:5;width:44px;height:44px;padding:0;border-radius:12px;background:rgba(16,28,28,.82);font-size:25px;line-height:1;display:grid;place-items:center}
+#map-mode-panel{display:none;position:absolute;left:14px;top:14px;z-index:6;max-width:min(440px,calc(100% - 110px));padding:13px 15px;border:1px solid rgba(180,210,190,.45);border-radius:14px;background:rgba(16,28,28,.93);box-shadow:0 8px 26px #0006;backdrop-filter:blur(8px)}
+#map-mode-panel.active{display:block}
+.map-mode-title{font-size:13px;font-weight:800;letter-spacing:.08em;color:#b9d8bd}
+#map-mode-panel p{margin:5px 0 10px;color:#c0cec3;font-size:12px}
+.map-mode-actions{display:flex;flex-wrap:wrap;gap:7px}
+.map-mode-actions button{font-size:12px;padding:8px 10px}
+.map-mode-actions button.selected{background:#527b59;border-color:#b8d7a8}
+#app.map-mode .panel,#app.map-mode #touch-controls{visibility:hidden}
+@media(max-width:520px){#map-mode-panel{left:10px;top:10px;padding:10px;max-width:calc(100% - 76px)}.map-mode-actions button{padding:7px 8px;font-size:11px}}
