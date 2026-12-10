@@ -1,16 +1,19 @@
 *{box-sizing:border-box}html,body,#app{width:100%;height:100%;margin:0;overflow:hidden;background:#17232b;color:#edf2ed;font-family:system-ui,-apple-system,Segoe UI,sans-serif}#viewport{position:absolute;inset:0}canvas{display:block;width:100%;height:100%;touch-action:none}.panel{position:absolute;left:12px;right:12px;bottom:12px;padding:12px 14px;background:rgba(16,28,28,.91);border:1px solid rgba(180,210,190,.35);border-radius:16px;backdrop-filter:blur(8px);box-shadow:0 8px 28px #0005}.panel-title{font-size:12px;letter-spacing:.08em;color:#a8c8b0;margin-bottom:10px;font-weight:700}.controls,.toggles{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.controls{margin-bottom:10px}button{border:1px solid #799985;background:#263a32;color:#f0f5ef;border-radius:10px;padding:9px 13px;font-size:14px}button:active{background:#405b49}.toggles{gap:8px 16px;font-size:13px}.toggles label{display:flex;align-items:center;gap:6px;white-space:nowrap}input{accent-color:#a6d4ae;width:17px;height:17px}.hint{margin:9px 0 0;color:#aebbb2;font-size:11px}#loading{position:absolute;top:14px;left:50%;transform:translateX(-50%);padding:8px 12px;border-radius:10px;background:#10201dcc;font-size:12px;color:#dce9df}#loading.hidden{display:none}@media(min-width:700px){.panel{left:20px;right:auto;bottom:20px;width:min(560px,calc(100% - 40px));padding:16px}.panel-title{font-size:13px}.hint{font-size:12px}}
 #touch-controls{display:none;position:absolute;inset:0;pointer-events:none}
 #touch-controls.active{display:block}
-.move-pad{position:absolute;left:16px;bottom:24px;display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:auto}
-.move-pad>div{display:flex;gap:5px}
-.move-pad button{width:48px;height:48px;padding:0;border-radius:13px;background:rgba(22,43,36,.78);font-size:20px;touch-action:none;user-select:none}
-.look-hint{position:absolute;right:14px;bottom:28px;max-width:145px;padding:8px 10px;border-radius:10px;background:rgba(16,28,28,.72);font-size:11px;color:#d4e0d5;text-align:center}
+#joystick-base{position:absolute;left:clamp(18px,4vw,48px);bottom:clamp(20px,5vh,48px);width:clamp(112px,20vh,158px);height:clamp(112px,20vh,158px);border-radius:50%;background:rgba(18,34,32,.68);border:3px solid rgba(205,229,210,.48);box-shadow:0 5px 20px #0005;pointer-events:auto;touch-action:none}
+#joystick-knob{position:absolute;left:50%;top:50%;width:43%;height:43%;border-radius:50%;background:#91c69a;border:2px solid rgba(235,255,235,.65);box-shadow:0 3px 12px #0006;transform:translate(-50%,-50%);pointer-events:none}
+#jump-button{position:absolute;right:clamp(22px,5vw,58px);bottom:clamp(28px,6vh,56px);width:clamp(78px,14vh,112px);height:clamp(78px,14vh,112px);border-radius:50%;background:rgba(22,43,36,.84);border:2px solid rgba(205,229,210,.58);font-size:clamp(14px,2.4vh,19px);font-weight:600;pointer-events:auto;touch-action:none;user-select:none}
+#jump-button:active{background:#527b59}
+.look-hint{position:absolute;right:50%;bottom:12px;transform:translateX(50%);padding:6px 10px;border-radius:9px;background:rgba(16,28,28,.62);font-size:11px;color:#d4e0d5;text-align:center;white-space:nowrap;pointer-events:none}
 .panel.first-person .panel-title,.panel.first-person .toggles,.panel.first-person .hint{display:none}
 .panel.first-person .controls button:not(#mode-toggle){display:none}
-.panel.first-person{padding:8px 10px}
+.panel.first-person{left:12px;right:auto;top:12px;bottom:auto;width:auto;padding:7px 9px}
 .panel.first-person .controls{margin:0}
+.panel.first-person #mode-toggle{font-size:12px;padding:7px 10px}
 #mode-toggle{border-color:#b8d7a8;background:#38563e}
-@media(min-width:700px){.move-pad{left:28px;bottom:30px}.look-hint{right:28px;bottom:36px}}
+#fullscreen-button{position:absolute;right:14px;top:14px;z-index:5;width:44px;height:44px;padding:0;border-radius:12px;background:rgba(16,28,28,.82);font-size:27px;line-height:1;display:grid;place-items:center}
+@media(min-width:700px){#joystick-base{left:30px;bottom:28px}#jump-button{right:34px;bottom:34px}.look-hint{bottom:12px}}
 
 /* Portrait mode is intentionally blocked: the game is designed for landscape. */
 #rotate-screen{display:none;position:fixed;inset:0;z-index:1000;background:#101b20;color:#edf2ed;align-items:center;justify-content:center;flex-direction:column;gap:14px;text-align:center;padding:28px}
