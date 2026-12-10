@@ -71,12 +71,18 @@ function terrainHeight(x,z) {
   const southernRidge = 13*gauss(x,z,65,205,170,75);
   const valley = 13.5*Math.exp(-(riverDistance(x,z)**2)/(2*43*43));
   const tributaryCut = 5.5*Math.exp(-((x+115)**2+(z+105)**2)/(2*24*24));
+  const cascadeBasin = 8.5*gauss(x,z,-112,-78,18,22);
   const rolling = 2.1*Math.sin(x*.021)*Math.cos(z*.018)+1.15*Math.sin((x+z)*.034)+.7*Math.cos((x-2*z)*.027);
   // Three naturally broad, gently rolling clearings are intentionally left buildable.
   const clearingBlend = Math.max(gauss(x,z,-40,115,78,58),gauss(x,z,150,15,68,58),gauss(x,z,-190,-10,48,55));
   const softened = rolling*(1-.72*clearingBlend);
-  return Math.max(1.2,12+broadHill+easternRise+northShoulder+southernRidge-valley-tributaryCut+softened);
+  return Math.max(1.2,12+broadHill+easternRise+northShoulder+southernRidge-valley-tributaryCut-cascadeBasin+softened);
 }
+// Set the river surface to the actual valley floor, with a gentle downstream fall.
+riverCurve.points.forEach((p,i)=>{
+  p.y=terrainHeight(p.x,p.z)+.72-(i/(riverCurve.points.length-1))*.85;
+});
+
 // Continuous terrain mesh sampled in concentric hexagonal rings.
 const rings = 34, segments = 34;
 const positions = [], colors = [], indices = [];
@@ -151,8 +157,8 @@ const river=makeWaterRibbon(riverCurve,8.5,220,waterMat);
 scene.add(river);
 
 // A narrow tributary descends from the northern hillside and joins the river in a small cascade.
-const fallTop=new THREE.Vector3(-145,terrainHeight(-145,-116)+1,-116);
-const fallBottom=new THREE.Vector3(-112,terrainHeight(-112,-78)+.8,-78);
+const fallTop=new THREE.Vector3(-145,terrainHeight(-145,-116)+.9,-116);
+const fallBottom=new THREE.Vector3(-112,terrainHeight(-112,-78)+.65,-78);
 const fallCurve=new THREE.CatmullRomCurve3([
   new THREE.Vector3(-170,fallTop.y+5,-142),fallTop,
   new THREE.Vector3(-136,fallTop.y-1,-101),fallBottom
