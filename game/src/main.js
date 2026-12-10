@@ -102,19 +102,21 @@ for (let ring=1; ring<=rings; ring++) {
   }
 }
 const perRing = 6*segments;
-for(let j=0;j<perRing;j++) indices.push(0,1+j,1+(j+1)%perRing);
+// Reverse winding so every terrain triangle faces upward (the previous order
+// produced downward-facing normals, making the ground look see-through from below).
+for(let j=0;j<perRing;j++) indices.push(0,1+(j+1)%perRing,1+j);
 for(let ring=1;ring<rings;ring++){
   const inner=1+(ring-1)*perRing, outer=1+ring*perRing;
   for(let j=0;j<perRing;j++){
     const a=inner+j,b=inner+(j+1)%perRing,c=outer+j,d=outer+(j+1)%perRing;
-    indices.push(a,c,b,b,c,d);
+    indices.push(a,b,c,b,d,c);
   }
 }
 const terrainGeo = new THREE.BufferGeometry();
 terrainGeo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
 terrainGeo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
 terrainGeo.setIndex(indices); terrainGeo.computeVertexNormals();
-const terrain = new THREE.Mesh(terrainGeo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}));
+const terrain = new THREE.Mesh(terrainGeo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,side:THREE.DoubleSide}));
 terrain.receiveShadow=true; terrain.castShadow=true; scene.add(terrain);
 
 // Thin hex outline: a logical boundary only, not a wall.
@@ -203,6 +205,46 @@ mouth.position.set(caveX,caveY+1,caveZ); mouth.rotation.x=-Math.PI/2; caveGroup.
 const rim=new THREE.Mesh(new THREE.TorusGeometry(10,1.8,8,28),new THREE.MeshStandardMaterial({color:0x696b5b,roughness:1}));
 rim.position.set(caveX,caveY+1,caveZ); rim.rotation.x=-Math.PI/2; caveGroup.add(rim);
 scene.add(caveGroup);
+
+// Low grass tufts add a readable ground surface without hiding the terrain.
+const grassGeo=new THREE.BufferGeometry();
+const grassVerts=[],grassFaces=[];
+for(let blade=0;blade<3;blade++){
+  const a=blade*Math.PI/3;
+  const dx=Math.cos(a),dz=Math.sin(a),px=-dz,pz=dx;
+  const base=grassVerts.length/3;
+  const h=.42+(blade%2)*.08,w=.075;
+  grassVerts.push(-px*w,0,-pz*w, px*w,0,pz*w, dx*.12,h,dz*.12);
+  grassFaces.push(base,base+1,base+2,base+2,base+1,base);
+}
+grassGeo.setAttribute('position',new THREE.Float32BufferAttribute(grassVerts,3));
+grassGeo.setIndex(grassFaces);grassGeo.computeVertexNormals();
+const grassMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,side:THREE.DoubleSide});
+const grass=new THREE.InstancedMesh(grassGeo,grassMat,1250);
+grass.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+const grassDummy=new THREE.Object3D();
+let grassCount=0;
+let seed=731;
+function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;}
+while(grassCount<1250){
+  const x=(rand()*2-1)*R*.91,z=(rand()*2-1)*R*.91;
+  if(Math.hypot(x,z)>R*.91 || riverDistance(x,z)<13)continue;
+  if(Math.hypot(x+40,z-115)<78 || Math.hypot(x-150,z-15)<68 || Math.hypot(x+190,z+10)<52)continue;
+  const y=terrainHeight(x,z);
+  grassDummy.position.set(x,y+.025,z);
+  grassDummy.rotation.set(0,rand()*Math.PI*2,0);
+  const scale=.65+rand()*.65;
+  grassDummy.scale.set(scale,scale,scale);
+  grassDummy.updateMatrix();
+  grass.setMatrixAt(grassCount,grassDummy.matrix);
+  const shade=.78+rand()*.38;
+  grass.setColorAt(grassCount,new THREE.Color().setRGB(.43*shade,.68*shade,.31*shade));
+  grassCount++;
+}
+grass.count=grassCount;
+grass.instanceMatrix.needsUpdate=true;
+if(grass.instanceColor)grass.instanceColor.needsUpdate=true;
+grass.castShadow=false;grass.receiveShadow=true;scene.add(grass);
 
 // Varied forest edges leave the broad valley floor open for future construction.
 const treeGroup = new THREE.Group();
