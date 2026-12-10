@@ -17,6 +17,7 @@
         <button id="overview">Обзор</button>
         <button id="top">Сверху</button>
         <button id="reset">Сброс камеры</button>
+        <button id="mode-toggle">От первого лица</button>
       </div>
       <div class="toggles">
         <label><input id="hex" type="checkbox" checked> Границы гексов</label>
@@ -26,6 +27,13 @@
       </div>
       <p class="hint">Проведи пальцем, чтобы вращать. Два пальца — масштаб и сдвиг.</p>
     </section>
+    <div id="touch-controls" aria-label="Управление персонажем">
+      <div class="move-pad">
+        <button data-move="forward">▲</button>
+        <div><button data-move="left">◀</button><button data-move="back">▼</button><button data-move="right">▶</button></div>
+      </div>
+      <div class="look-hint">Проводи пальцем по экрану, чтобы осматриваться</div>
+    </div>
     <div id="loading">Загрузка 3D-сцены…</div>
   </main>
   <script type="module" src="./src/main.js"></script>
