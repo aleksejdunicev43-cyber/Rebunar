@@ -206,39 +206,42 @@ const rim=new THREE.Mesh(new THREE.TorusGeometry(10,1.8,8,28),new THREE.MeshStan
 rim.position.set(caveX,caveY+1,caveZ); rim.rotation.x=-Math.PI/2; caveGroup.add(rim);
 scene.add(caveGroup);
 
-// Low grass tufts add a readable ground surface without hiding the terrain.
+// Dense low-poly grass: enough individual clumps to read clearly from player height.
 const grassGeo=new THREE.BufferGeometry();
 const grassVerts=[],grassFaces=[];
-for(let blade=0;blade<3;blade++){
-  const a=blade*Math.PI/3;
+for(let blade=0;blade<4;blade++){
+  const a=blade*Math.PI/4 + (blade%2)*.18;
   const dx=Math.cos(a),dz=Math.sin(a),px=-dz,pz=dx;
   const base=grassVerts.length/3;
-  const h=.42+(blade%2)*.08,w=.075;
-  grassVerts.push(-px*w,0,-pz*w, px*w,0,pz*w, dx*.12,h,dz*.12);
+  const h=.72+(blade%3)*.13,w=.105;
+  // A tapered blade with a slight lean, rooted just above the terrain.
+  grassVerts.push(-px*w,0,-pz*w, px*w,0,pz*w, dx*.19,h,dz*.19);
   grassFaces.push(base,base+1,base+2,base+2,base+1,base);
 }
 grassGeo.setAttribute('position',new THREE.Float32BufferAttribute(grassVerts,3));
 grassGeo.setIndex(grassFaces);grassGeo.computeVertexNormals();
 const grassMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,side:THREE.DoubleSide});
-const grass=new THREE.InstancedMesh(grassGeo,grassMat,1250);
+const grass=new THREE.InstancedMesh(grassGeo,grassMat,16000);
 grass.instanceMatrix.setUsage(THREE.StaticDrawUsage);
 const grassDummy=new THREE.Object3D();
 let grassCount=0;
 let seed=731;
 function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;}
-while(grassCount<1250){
+while(grassCount<16000){
   const x=(rand()*2-1)*R*.91,z=(rand()*2-1)*R*.91;
-  if(Math.hypot(x,z)>R*.91 || riverDistance(x,z)<13)continue;
-  if(Math.hypot(x+40,z-115)<78 || Math.hypot(x-150,z-15)<68 || Math.hypot(x+190,z+10)<52)continue;
+  if(Math.hypot(x,z)>R*.91 || riverDistance(x,z)<14)continue;
+  // Keep the main building clearings open, but leave natural grass around their edges.
+  if(Math.hypot(x+40,z-115)<70 || Math.hypot(x-150,z-15)<60 || Math.hypot(x+190,z+10)<46)continue;
   const y=terrainHeight(x,z);
-  grassDummy.position.set(x,y+.025,z);
+  grassDummy.position.set(x,y+.035,z);
   grassDummy.rotation.set(0,rand()*Math.PI*2,0);
-  const scale=.65+rand()*.65;
+  const scale=.8+rand()*.75;
   grassDummy.scale.set(scale,scale,scale);
   grassDummy.updateMatrix();
   grass.setMatrixAt(grassCount,grassDummy.matrix);
-  const shade=.78+rand()*.38;
-  grass.setColorAt(grassCount,new THREE.Color().setRGB(.43*shade,.68*shade,.31*shade));
+  // Several natural green tones prevent a repeated carpet pattern.
+  const shade=.78+rand()*.42;
+  grass.setColorAt(grassCount,new THREE.Color().setRGB(.34*shade,.59*shade,.24*shade));
   grassCount++;
 }
 grass.count=grassCount;
