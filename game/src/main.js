@@ -43,31 +43,40 @@ function hexPoint(ring, side, t, segments) {
   return edge.multiplyScalar(ring / segments);
 }
 
-// River centreline: crosses the region diagonally through a shallow valley.
+// Natural river corridor: a broad meander follows the lowest part of the valley.
 const riverCurve = new THREE.CatmullRomCurve3([
-  new THREE.Vector3(-330,0,-175),
-  new THREE.Vector3(-220,0,-135),
-  new THREE.Vector3(-100,0,-75),
-  new THREE.Vector3(10,0,-12),
-  new THREE.Vector3(125,0,55),
-  new THREE.Vector3(235,0,125),
-  new THREE.Vector3(330,0,165)
-]);
-
+  new THREE.Vector3(-330,8.2,-205),
+  new THREE.Vector3(-255,7.4,-165),
+  new THREE.Vector3(-205,6.8,-92),
+  new THREE.Vector3(-125,6.1,-58),
+  new THREE.Vector3(-62,5.5,-92),
+  new THREE.Vector3(8,4.9,-72),
+  new THREE.Vector3(72,4.2,-12),
+  new THREE.Vector3(135,3.7,24),
+  new THREE.Vector3(172,3.2,95),
+  new THREE.Vector3(245,2.7,142),
+  new THREE.Vector3(330,2.2,195)
+],false,'catmullrom',0.42);
+const riverSamples = riverCurve.getPoints(240);
 function riverDistance(x,z) {
-  let best = Infinity;
-  const pts = riverCurve.getPoints(180);
-  for (const p of pts) best = Math.min(best, Math.hypot(x-p.x,z-p.z));
+  let best=Infinity;
+  for(const p of riverSamples) best=Math.min(best,Math.hypot(x-p.x,z-p.z));
   return best;
 }
+function gauss(x,z,cx,cz,sx,sz){return Math.exp(-(((x-cx)**2)/(2*sx*sx)+((z-cz)**2)/(2*sz*sz)));}
 function terrainHeight(x,z) {
-  const hill = 54 * Math.exp(-(((x+65)**2)/(2*118**2) + ((z-30)**2)/(2*100**2)));
-  const shoulder = 17 * Math.exp(-(((x-115)**2)/(2*155**2) + ((z+100)**2)/(2*115**2)));
-  const valley = 23 * Math.exp(-(riverDistance(x,z)**2)/(2*24**2));
-  const rolling = 5*Math.sin(x*0.018)*Math.cos(z*0.015) + 3*Math.sin((x+z)*0.032);
-  return Math.max(1, 13 + hill + shoulder + rolling - valley);
+  const broadHill = 25*gauss(x,z,-125,5,115,105);
+  const easternRise = 19*gauss(x,z,155,-105,125,105);
+  const northShoulder = 12*gauss(x,z,5,-225,185,75);
+  const southernRidge = 13*gauss(x,z,65,205,170,75);
+  const valley = 13.5*Math.exp(-(riverDistance(x,z)**2)/(2*43*43));
+  const tributaryCut = 5.5*Math.exp(-((x+115)**2+(z+105)**2)/(2*24*24));
+  const rolling = 2.1*Math.sin(x*.021)*Math.cos(z*.018)+1.15*Math.sin((x+z)*.034)+.7*Math.cos((x-2*z)*.027);
+  // Three naturally broad, gently rolling clearings are intentionally left buildable.
+  const clearingBlend = Math.max(gauss(x,z,-40,115,78,58),gauss(x,z,150,15,68,58),gauss(x,z,-190,-10,48,55));
+  const softened = rolling*(1-.72*clearingBlend);
+  return Math.max(1.2,12+broadHill+easternRise+northShoulder+southernRidge-valley-tributaryCut+softened);
 }
-
 // Continuous terrain mesh sampled in concentric hexagonal rings.
 const rings = 34, segments = 34;
 const positions = [], colors = [], indices = [];
@@ -118,10 +127,54 @@ for(let d=0;d<6;d++){
 }
 scene.add(neighbors);
 
-// River ribbon follows the terrain valley and visibly exits both sides of the hex.
-const riverPts = riverCurve.getPoints(160).map(p=>new THREE.Vector3(p.x,terrainHeight(p.x,p.z)+1.0,p.z));
-const river = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(riverPts),180,7.5,8,false),new THREE.MeshStandardMaterial({color:0x286f91,roughness:.24,metalness:.05}));
-river.castShadow=false; scene.add(river);
+// Broad, gently winding water ribbon with a shallow transparent shoreline.
+function makeWaterRibbon(curve,width,segments,material){
+  const verts=[],uvs=[],indices=[];
+  const pts=curve.getPoints(segments);
+  for(let i=0;i<pts.length;i++){
+    const p=pts[i],before=pts[Math.max(0,i-1)],after=pts[Math.min(pts.length-1,i+1)];
+    const dx=after.x-before.x,dz=after.z-before.z,len=Math.hypot(dx,dz)||1;
+    const nx=-dz/len,nz=dx/len;
+    const bank=width*(.82+.18*Math.sin(i*.31));
+    verts.push(p.x+nx*bank,p.y,p.z+nz*bank,p.x-nx*bank,p.y,p.z-nz*bank);
+    uvs.push(0,i/segments,1,i/segments);
+    if(i<pts.length-1){const a=i*2,b=a+1,c=a+2,d=a+3;indices.push(a,b,c,b,d,c);}
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
+  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+  geo.setIndex(indices);geo.computeVertexNormals();
+  return new THREE.Mesh(geo,material);
+}
+const waterMat=new THREE.MeshStandardMaterial({color:0x398fb0,roughness:.2,metalness:.08,side:THREE.DoubleSide});
+const river=makeWaterRibbon(riverCurve,8.5,220,waterMat);
+scene.add(river);
+
+// A narrow tributary descends from the northern hillside and joins the river in a small cascade.
+const fallTop=new THREE.Vector3(-145,terrainHeight(-145,-116)+1,-116);
+const fallBottom=new THREE.Vector3(-112,terrainHeight(-112,-78)+.8,-78);
+const fallCurve=new THREE.CatmullRomCurve3([
+  new THREE.Vector3(-170,fallTop.y+5,-142),fallTop,
+  new THREE.Vector3(-136,fallTop.y-1,-101),fallBottom
+]);
+const tributary=makeWaterRibbon(fallCurve,2.6,54,new THREE.MeshStandardMaterial({color:0x4ba5c1,roughness:.18,metalness:.05,side:THREE.DoubleSide}));
+scene.add(tributary);
+// Vertical sheet at the lip: a real drop rather than a blue tube.
+const fallDir=new THREE.Vector3(fallBottom.x-fallTop.x,0,fallBottom.z-fallTop.z).normalize();
+const fallSide=new THREE.Vector3(-fallDir.z,0,fallDir.x);
+const fallGeo=new THREE.BufferGeometry();
+const fallW=5.2, fallH=7.5;
+fallGeo.setAttribute('position',new THREE.Float32BufferAttribute([
+  fallTop.x-fallSide.x*fallW/2,fallTop.y,fallTop.z-fallSide.z*fallW/2,
+  fallTop.x+fallSide.x*fallW/2,fallTop.y,fallTop.z+fallSide.z*fallW/2,
+  fallBottom.x+fallSide.x*fallW/2,fallBottom.y,fallBottom.z+fallSide.z*fallW/2,
+  fallBottom.x-fallSide.x*fallW/2,fallBottom.y,fallBottom.z-fallSide.z*fallW/2
+],3));
+fallGeo.setIndex([0,1,2,0,2,3]);fallGeo.computeVertexNormals();
+const waterfall=new THREE.Mesh(fallGeo,new THREE.MeshStandardMaterial({color:0x75c9dc,transparent:true,opacity:.82,roughness:.16,side:THREE.DoubleSide}));
+scene.add(waterfall);
+const plungePool=new THREE.Mesh(new THREE.CircleGeometry(7.5,32),new THREE.MeshStandardMaterial({color:0x347f9b,roughness:.22,transparent:true,opacity:.9,side:THREE.DoubleSide}));
+plungePool.rotation.x=-Math.PI/2;plungePool.position.set(fallBottom.x,fallBottom.y+.15,fallBottom.z);scene.add(plungePool);
 
 // Spawn area sits on the raised hill, with markers spread over a broad buildable plateau.
 const spawnCenter = new THREE.Vector3(-65,terrainHeight(-65,30)+2,30);
@@ -145,22 +198,39 @@ const rim=new THREE.Mesh(new THREE.TorusGeometry(10,1.8,8,28),new THREE.MeshStan
 rim.position.set(caveX,caveY+1,caveZ); rim.rotation.x=-Math.PI/2; caveGroup.add(rim);
 scene.add(caveGroup);
 
-// Sparse tree clusters; no buildings, roads or prebuilt village.
+// Varied forest edges leave the broad valley floor open for future construction.
 const treeGroup = new THREE.Group();
 function addTree(x,z,scale=1){
   const y=terrainHeight(x,z);
-  if(riverDistance(x,z)<22 || Math.hypot(x-spawnCenter.x,z-spawnCenter.z)<66) return;
-  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22*scale,.34*scale,2.1*scale,5),new THREE.MeshStandardMaterial({color:0x66503a}));
-  trunk.position.set(x,y+1.05*scale,z); trunk.castShadow=true; treeGroup.add(trunk);
-  const crown=new THREE.Mesh(new THREE.ConeGeometry(1.05*scale,4.4*scale,7),new THREE.MeshStandardMaterial({color:0x315b38,roughness:1}));
-  crown.position.set(x,y+3.5*scale,z); crown.castShadow=true; treeGroup.add(crown);
+  if(riverDistance(x,z)<19 || (Math.hypot(x+40,z-115)<76) || (Math.hypot(x-150,z-15)<65) || (Math.hypot(x+190,z+10)<48)) return;
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.28*scale,.42*scale,2.7*scale,6),new THREE.MeshStandardMaterial({color:0x69513a}));
+  trunk.position.set(x,y+1.35*scale,z);trunk.castShadow=true;treeGroup.add(trunk);
+  const crownMat=new THREE.MeshStandardMaterial({color:[0x315e3d,0x3c7044,0x527b48][Math.floor((x*x+z*z)%3)],roughness:1});
+  const crown=new THREE.Mesh(new THREE.ConeGeometry(1.65*scale,5.8*scale,7),crownMat);
+  crown.position.set(x,y+4.1*scale,z);crown.castShadow=true;treeGroup.add(crown);
 }
-for(let i=0;i<115;i++){
-  const a=i*2.399963, r=90+((i*37)%175);
-  const x=Math.cos(a)*r-15, z=Math.sin(a)*r+5;
-  addTree(x,z,.65+((i*13)%45)/100);
+for(let i=0;i<190;i++){
+  const a=i*2.399963,r=105+((i*47)%180);
+  const x=Math.cos(a)*r-5,z=Math.sin(a)*r+8;
+  addTree(x,z,.72+((i*17)%55)/100);
 }
 scene.add(treeGroup);
+
+// Natural boulders: irregular low-poly silhouettes, varied orientation and scale.
+const rockGroup=new THREE.Group();
+const rockMat=new THREE.MeshStandardMaterial({color:0x77796c,roughness:1,flatShading:true});
+for(let i=0;i<48;i++){
+  const a=i*2.399963,r=75+((i*29)%205);
+  const x=Math.cos(a)*r+15,z=Math.sin(a)*r-5;
+  if(riverDistance(x,z)<17 || (Math.hypot(x+40,z-115)<85) || (Math.hypot(x-150,z-15)<72))continue;
+  const y=terrainHeight(x,z);
+  const geo=new THREE.IcosahedronGeometry(2.2+((i*7)%13)*.38,0);
+  const rock=new THREE.Mesh(geo,rockMat);
+  rock.scale.set(.85+((i*3)%7)*.12,.55+((i*5)%5)*.12,.8+((i*11)%6)*.13);
+  rock.rotation.set((i%5)*.17,(i*1.7)%6.28,(i%7)*.11);
+  rock.position.set(x,y+rock.scale.y*1.8,z);rock.castShadow=true;rock.receiveShadow=true;rockGroup.add(rock);
+}
+scene.add(rockGroup);
 
 // Neutral ground outside the active tile gives the impression of a larger continuous map.
 const outer = new THREE.Mesh(new THREE.CircleGeometry(1150,96),new THREE.MeshStandardMaterial({color:0x506e43,roughness:1}));
