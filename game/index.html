@@ -38,6 +38,7 @@
     <button id="fullscreen-button" aria-label="Полный экран">⛶</button>
     <div id="loading">Загрузка 3D-сцены…</div>
   </main>
+  <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}</script>
   <script type="module" src="./src/main.js"></script>
 </body>
 </html>
