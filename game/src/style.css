@@ -11,3 +11,11 @@
 .panel.first-person .controls{margin:0}
 #mode-toggle{border-color:#b8d7a8;background:#38563e}
 @media(min-width:700px){.move-pad{left:28px;bottom:30px}.look-hint{right:28px;bottom:36px}}
+
+/* Portrait mode is intentionally blocked: the game is designed for landscape. */
+#rotate-screen{display:none;position:fixed;inset:0;z-index:1000;background:#101b20;color:#edf2ed;align-items:center;justify-content:center;flex-direction:column;gap:14px;text-align:center;padding:28px}
+#rotate-screen strong{font-size:23px;letter-spacing:.02em}
+#rotate-screen span{max-width:260px;color:#b9c9c0;font-size:14px;line-height:1.5}
+.rotate-icon{font-size:64px;line-height:1;transform:rotate(90deg);color:#a8d5b3}
+@media (orientation:portrait){#rotate-screen{display:flex}#app>*:not(#rotate-screen){visibility:hidden}}
+@media (orientation:landscape){#rotate-screen{display:none}}
