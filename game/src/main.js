@@ -266,3 +266,21 @@ let previousTime=performance.now();
 function animate(now=performance.now()){requestAnimationFrame(animate);const dt=Math.min((now-previousTime)/1000,.05);previousTime=now;if(firstPerson)updatePlayer(dt);else controls.update();renderer.render(scene,camera);}
 animate();
 document.querySelector('#loading').classList.add('hidden');
+
+
+// Best-effort native orientation lock after the first user gesture.
+let orientationLockRequested=false;
+async function requestLandscapeLock(){
+  if(orientationLockRequested)return;
+  orientationLockRequested=true;
+  try{
+    if(document.documentElement.requestFullscreen && !document.fullscreenElement){
+      await document.documentElement.requestFullscreen();
+    }
+    if(screen.orientation?.lock) await screen.orientation.lock('landscape');
+  }catch(_err){
+    // Many browsers only allow locking installed/fullscreen apps.
+    // The portrait overlay remains the reliable fallback for the website.
+  }
+}
+addEventListener('pointerdown',requestLandscapeLock,{once:true});
