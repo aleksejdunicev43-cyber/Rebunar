@@ -166,8 +166,90 @@ scene.add(treeGroup);
 const outer = new THREE.Mesh(new THREE.CircleGeometry(1150,96),new THREE.MeshStandardMaterial({color:0x506e43,roughness:1}));
 outer.rotation.x=-Math.PI/2; outer.position.y=-1; scene.add(outer);
 
-function setViewTop(){ camera.position.set(0,900,0.01); controls.target.set(0,15,0); controls.update(); }
-function setViewOverview(){ camera.position.set(560,560,700); controls.target.set(0,25,0); controls.update(); }
+
+// Simple block character. It remains visible in map modes and is hidden in first person.
+const player = new THREE.Group();
+const skinMat = new THREE.MeshStandardMaterial({color:0xd9ad83,roughness:.9});
+const shirtMat = new THREE.MeshStandardMaterial({color:0x477b9a,roughness:.95});
+const pantsMat = new THREE.MeshStandardMaterial({color:0x303d55,roughness:.95});
+const bootMat = new THREE.MeshStandardMaterial({color:0x292a28,roughness:1});
+function block(w,h,d,mat,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=true;player.add(m);return m;}
+block(9,12,5,shirtMat,0,13,0);       // torso
+block(7,7,7,skinMat,0,22.5,0);       // head
+block(3,11,4,shirtMat,-6,13,0);      // left arm
+block(3,11,4,shirtMat,6,13,0);       // right arm
+block(3.5,9,4,pantsMat,-2.2,3.5,0);  // legs
+block(3.5,9,4,pantsMat,2.2,3.5,0);
+block(3.8,2.5,5,bootMat,-2.2,0.8,-.5);
+block(3.8,2.5,5,bootMat,2.2,0.8,-.5);
+player.position.set(-65,terrainHeight(-65,30),30);
+scene.add(player);
+
+let firstPerson=false, yaw=0, pitch=-0.08;
+const keys={forward:false,back:false,left:false,right:false};
+const panel=document.querySelector('.panel');
+const touchControls=document.querySelector('#touch-controls');
+const modeButton=document.querySelector('#mode-toggle');
+function enterFirstPerson(){
+  firstPerson=true; controls.enabled=false; player.visible=false;
+  panel.classList.add('first-person'); touchControls.classList.add('active');
+  camera.fov=75; camera.updateProjectionMatrix();
+  yaw=0; pitch=-0.08;
+}
+function exitFirstPerson(){
+  firstPerson=false; controls.enabled=true; player.visible=true;
+  panel.classList.remove('first-person'); touchControls.classList.remove('active');
+  camera.fov=42; camera.updateProjectionMatrix();
+  setViewOverview();
+}
+modeButton.addEventListener('click',()=>{
+  if(firstPerson){exitFirstPerson();modeButton.textContent='От первого лица';}
+  else {enterFirstPerson();modeButton.textContent='Вернуться к обзору';}
+});
+const keyMap={KeyW:'forward',ArrowUp:'forward',KeyS:'back',ArrowDown:'back',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'};
+addEventListener('keydown',e=>{if(keyMap[e.code]&&firstPerson){keys[keyMap[e.code]]=true;e.preventDefault();}});
+addEventListener('keyup',e=>{if(keyMap[e.code])keys[keyMap[e.code]]=false;});
+document.querySelectorAll('[data-move]').forEach(btn=>{
+  const dir=btn.dataset.move;
+  const start=e=>{e.preventDefault();keys[dir]=true;btn.setPointerCapture?.(e.pointerId);};
+  const stop=e=>{e.preventDefault();keys[dir]=false;};
+  btn.addEventListener('pointerdown',start);
+  btn.addEventListener('pointerup',stop);
+  btn.addEventListener('pointercancel',stop);
+  btn.addEventListener('lostpointercapture',stop);
+});
+let lookPointer=null,lastX=0,lastY=0;
+renderer.domElement.addEventListener('pointerdown',e=>{
+  if(!firstPerson || e.clientY>innerHeight-150) return;
+  lookPointer=e.pointerId;lastX=e.clientX;lastY=e.clientY;
+  renderer.domElement.setPointerCapture(e.pointerId);
+});
+renderer.domElement.addEventListener('pointermove',e=>{
+  if(!firstPerson || lookPointer!==e.pointerId)return;
+  const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;
+  yaw-=dx*.004;pitch-=dy*.003;
+  pitch=THREE.MathUtils.clamp(pitch,-1.25,1.15);
+});
+function updatePlayer(dt){
+  if(!firstPerson)return;
+  const forward=(keys.forward?1:0)-(keys.back?1:0);
+  const strafe=(keys.right?1:0)-(keys.left?1:0);
+  const length=Math.hypot(forward,strafe)||1;
+  const speed=62;
+  const fx=-Math.sin(yaw),fz=-Math.cos(yaw);
+  const rx=Math.cos(yaw),rz=-Math.sin(yaw);
+  const nx=player.position.x+(fx*forward+rx*strafe)/length*speed*dt;
+  const nz=player.position.z+(fz*forward+rz*strafe)/length*speed*dt;
+  // Keep the first prototype inside the active hex region.
+  if(Math.hypot(nx,nz)<R-8){player.position.x=nx;player.position.z=nz;}
+  player.position.y=terrainHeight(player.position.x,player.position.z);
+  camera.position.set(player.position.x,player.position.y+19,player.position.z);
+  const lookDir=new THREE.Vector3(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
+  camera.lookAt(camera.position.clone().add(lookDir));
+}
+
+function setViewTop(){ if(firstPerson)exitFirstPerson(); camera.position.set(0,900,0.01); controls.target.set(0,15,0); controls.update(); }
+function setViewOverview(){ if(firstPerson)exitFirstPerson(); camera.position.set(560,560,700); controls.target.set(0,25,0); controls.update(); }
 document.querySelector('#overview').addEventListener('click',setViewOverview);
 document.querySelector('#top').addEventListener('click',setViewTop);
 document.querySelector('#reset').addEventListener('click',setViewOverview);
@@ -180,6 +262,7 @@ addEventListener('resize',()=>{
   camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix();
   renderer.setSize(innerWidth,innerHeight);
 });
-function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);}
+let previousTime=performance.now();
+function animate(now=performance.now()){requestAnimationFrame(animate);const dt=Math.min((now-previousTime)/1000,.05);previousTime=now;if(firstPerson)updatePlayer(dt);else controls.update();renderer.render(scene,camera);}
 animate();
 document.querySelector('#loading').classList.add('hidden');
