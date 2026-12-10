@@ -1,0 +1,9 @@
+{
+  "name": "Game prototype",
+  "short_name": "Game",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#17232b",
+  "theme_color": "#17232b"
+}
