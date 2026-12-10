@@ -150,10 +150,10 @@ const treeGroup = new THREE.Group();
 function addTree(x,z,scale=1){
   const y=terrainHeight(x,z);
   if(riverDistance(x,z)<22 || Math.hypot(x-spawnCenter.x,z-spawnCenter.z)<66) return;
-  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.8*scale,1.2*scale,7*scale,5),new THREE.MeshStandardMaterial({color:0x66503a}));
-  trunk.position.set(x,y+3.5*scale,z); trunk.castShadow=true; treeGroup.add(trunk);
-  const crown=new THREE.Mesh(new THREE.ConeGeometry(5.5*scale,15*scale,7),new THREE.MeshStandardMaterial({color:0x315b38,roughness:1}));
-  crown.position.set(x,y+12*scale,z); crown.castShadow=true; treeGroup.add(crown);
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22*scale,.34*scale,2.1*scale,5),new THREE.MeshStandardMaterial({color:0x66503a}));
+  trunk.position.set(x,y+1.05*scale,z); trunk.castShadow=true; treeGroup.add(trunk);
+  const crown=new THREE.Mesh(new THREE.ConeGeometry(1.05*scale,4.4*scale,7),new THREE.MeshStandardMaterial({color:0x315b38,roughness:1}));
+  crown.position.set(x,y+3.5*scale,z); crown.castShadow=true; treeGroup.add(crown);
 }
 for(let i=0;i<115;i++){
   const a=i*2.399963, r=90+((i*37)%175);
@@ -188,6 +188,8 @@ scene.add(player);
 
 let firstPerson=false, yaw=0, pitch=-0.08;
 const keys={forward:false,back:false,left:false,right:false};
+const joystick={x:0,y:0,pointerId:null};
+let jumpVelocity=0,jumpHeight=0;
 const panel=document.querySelector('.panel');
 const touchControls=document.querySelector('#touch-controls');
 const modeButton=document.querySelector('#mode-toggle');
@@ -210,14 +212,41 @@ modeButton.addEventListener('click',()=>{
 const keyMap={KeyW:'forward',ArrowUp:'forward',KeyS:'back',ArrowDown:'back',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'};
 addEventListener('keydown',e=>{if(keyMap[e.code]&&firstPerson){keys[keyMap[e.code]]=true;e.preventDefault();}});
 addEventListener('keyup',e=>{if(keyMap[e.code])keys[keyMap[e.code]]=false;});
-document.querySelectorAll('[data-move]').forEach(btn=>{
-  const dir=btn.dataset.move;
-  const start=e=>{e.preventDefault();keys[dir]=true;btn.setPointerCapture?.(e.pointerId);};
-  const stop=e=>{e.preventDefault();keys[dir]=false;};
-  btn.addEventListener('pointerdown',start);
-  btn.addEventListener('pointerup',stop);
-  btn.addEventListener('pointercancel',stop);
-  btn.addEventListener('lostpointercapture',stop);
+// Analogue on-screen joystick: any direction, with a circular dead zone.
+const stickBase=document.querySelector('#joystick-base');
+const stickKnob=document.querySelector('#joystick-knob');
+function updateJoystick(e){
+  const rect=stickBase.getBoundingClientRect();
+  const dx=e.clientX-(rect.left+rect.width/2);
+  const dy=e.clientY-(rect.top+rect.height/2);
+  const radius=rect.width*.34;
+  const distance=Math.hypot(dx,dy)||1;
+  const scale=Math.min(1,radius/distance);
+  joystick.x=THREE.MathUtils.clamp(dx/radius,-1,1);
+  joystick.y=THREE.MathUtils.clamp(dy/radius,-1,1);
+  const kx=dx*scale,ky=dy*scale;
+  stickKnob.style.transform=`translate(calc(-50% + ${kx}px),calc(-50% + ${ky}px))`;
+}
+stickBase.addEventListener('pointerdown',e=>{
+  if(!firstPerson)return;
+  e.preventDefault();joystick.pointerId=e.pointerId;
+  stickBase.setPointerCapture(e.pointerId);updateJoystick(e);
+});
+stickBase.addEventListener('pointermove',e=>{
+  if(joystick.pointerId===e.pointerId){e.preventDefault();updateJoystick(e);}
+});
+function releaseJoystick(e){
+  if(joystick.pointerId!==e.pointerId)return;
+  joystick.pointerId=null;joystick.x=0;joystick.y=0;
+  stickKnob.style.transform='translate(-50%,-50%)';
+}
+stickBase.addEventListener('pointerup',releaseJoystick);
+stickBase.addEventListener('pointercancel',releaseJoystick);
+stickBase.addEventListener('lostpointercapture',releaseJoystick);
+document.querySelector('#jump-button').addEventListener('pointerdown',e=>{
+  if(!firstPerson)return;
+  e.preventDefault();
+  if(jumpHeight<=0.01)jumpVelocity=6.2;
 });
 let lookPointer=null,lastX=0,lastY=0;
 renderer.domElement.addEventListener('pointerdown',e=>{
@@ -233,18 +262,22 @@ renderer.domElement.addEventListener('pointermove',e=>{
 });
 function updatePlayer(dt){
   if(!firstPerson)return;
-  const forward=(keys.forward?1:0)-(keys.back?1:0);
-  const strafe=(keys.right?1:0)-(keys.left?1:0);
+  const forward=-joystick.y;
+  const strafe=joystick.x;
   const length=Math.hypot(forward,strafe)||1;
-  const speed=5.0;
+  const speed=7.5;
   const fx=-Math.sin(yaw),fz=-Math.cos(yaw);
   const rx=Math.cos(yaw),rz=-Math.sin(yaw);
-  const nx=player.position.x+(fx*forward+rx*strafe)/length*speed*dt;
-  const nz=player.position.z+(fz*forward+rz*strafe)/length*speed*dt;
+  const nx=player.position.x+(fx*forward+rx*strafe)/Math.max(1,length)*speed*dt;
+  const nz=player.position.z+(fz*forward+rz*strafe)/Math.max(1,length)*speed*dt;
   // Keep the first prototype inside the active hex region.
   if(Math.hypot(nx,nz)<R-8){player.position.x=nx;player.position.z=nz;}
   player.position.y=terrainHeight(player.position.x,player.position.z);
-  camera.position.set(player.position.x,player.position.y+1.62,player.position.z);
+  if(jumpHeight>0 || jumpVelocity>0){
+    jumpVelocity-=15*dt;jumpHeight=Math.max(0,jumpHeight+jumpVelocity*dt);
+    if(jumpHeight===0)jumpVelocity=0;
+  }
+  camera.position.set(player.position.x,player.position.y+1.62+jumpHeight,player.position.z);
   const lookDir=new THREE.Vector3(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
   camera.lookAt(camera.position.clone().add(lookDir));
 }
@@ -285,3 +318,9 @@ async function requestLandscapeLock(){
   }
 }
 addEventListener('pointerdown',requestLandscapeLock,{once:true});
+document.querySelector('#fullscreen-button').addEventListener('click',async()=>{
+  try{
+    if(!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
+    if(screen.orientation?.lock) await screen.orientation.lock('landscape');
+  }catch(_err){ /* Standalone display mode hides browser chrome when supported. */ }
+});
