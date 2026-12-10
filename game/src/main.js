@@ -200,7 +200,7 @@ function exitFirstPerson(){
   firstPerson=false; controls.enabled=true; player.visible=true;
   panel.classList.remove('first-person'); touchControls.classList.remove('active');
   camera.fov=42; camera.updateProjectionMatrix();
-  setViewOverview();
+  camera.position.set(560,560,700); controls.target.set(0,25,0); controls.update();
 }
 modeButton.addEventListener('click',()=>{
   if(firstPerson){exitFirstPerson();modeButton.textContent='От первого лица';}
