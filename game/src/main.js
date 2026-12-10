@@ -403,6 +403,79 @@ function updatePlayer(dt){
   camera.lookAt(camera.position.clone().add(lookDir));
 }
 
+
+let mapMode=false;
+let savedMapView=null;
+const mapPanel=document.querySelector('#map-mode-panel');
+const app=document.querySelector('#app');
+function openMapMode(){
+  if(mapMode)return;
+  savedMapView={
+    firstPerson,
+    position:camera.position.clone(),
+    quaternion:camera.quaternion.clone(),
+    up:camera.up.clone(),
+    fov:camera.fov,
+    target:controls.target.clone(),
+    controlsEnabled:controls.enabled
+  };
+  mapMode=true;
+  firstPerson=false;
+  player.visible=true;
+  controls.enabled=false;
+  touchControls.classList.remove('active');
+  panel.classList.remove('first-person');
+  camera.fov=42;
+  camera.up.set(0,0,-1);
+  camera.position.set(0,1050,0.01);
+  camera.lookAt(0,0,0);
+  camera.updateProjectionMatrix();
+  mapPanel.classList.add('active');
+  app.classList.add('map-mode');
+  document.querySelector('#map-button').classList.add('selected');
+}
+function closeMapMode(chooseFirstPerson=false){
+  if(!mapMode)return;
+  mapMode=false;
+  mapPanel.classList.remove('active');
+  app.classList.remove('map-mode');
+  document.querySelector('#map-button').classList.remove('selected');
+  camera.up.copy(savedMapView.up);
+  camera.fov=savedMapView.fov;
+  camera.updateProjectionMatrix();
+  controls.target.copy(savedMapView.target);
+  camera.position.copy(savedMapView.position);
+  camera.quaternion.copy(savedMapView.quaternion);
+  firstPerson=false;
+  controls.enabled=true;
+  player.visible=true;
+  if(chooseFirstPerson){
+    enterFirstPerson();
+    modeButton.textContent='Вернуться к обзору';
+  }else if(savedMapView.firstPerson){
+    enterFirstPerson();
+    modeButton.textContent='Вернуться к обзору';
+  }else{
+    controls.enabled=savedMapView.controlsEnabled;
+    controls.update();
+    modeButton.textContent='От первого лица';
+  }
+  savedMapView=null;
+}
+document.querySelector('#map-button').addEventListener('click',()=>{
+  if(mapMode)closeMapMode(false);else openMapMode();
+});
+document.querySelector('#map-top-view').addEventListener('click',()=>{
+  if(!mapMode)return;
+  camera.up.set(0,0,-1);
+  camera.position.set(0,1050,0.01);
+  camera.lookAt(0,0,0);
+  camera.updateProjectionMatrix();
+  document.querySelector('#map-top-view').classList.add('selected');
+});
+document.querySelector('#map-first-person').addEventListener('click',()=>closeMapMode(true));
+document.querySelector('#map-close').addEventListener('click',()=>closeMapMode(false));
+
 function setViewTop(){ if(firstPerson)exitFirstPerson(); camera.position.set(0,900,0.01); controls.target.set(0,15,0); controls.update(); }
 function setViewOverview(){ if(firstPerson)exitFirstPerson(); camera.position.set(560,560,700); controls.target.set(0,25,0); controls.update(); }
 document.querySelector('#overview').addEventListener('click',setViewOverview);
