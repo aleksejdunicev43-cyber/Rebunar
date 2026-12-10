@@ -174,14 +174,15 @@ const shirtMat = new THREE.MeshStandardMaterial({color:0x477b9a,roughness:.95});
 const pantsMat = new THREE.MeshStandardMaterial({color:0x303d55,roughness:.95});
 const bootMat = new THREE.MeshStandardMaterial({color:0x292a28,roughness:1});
 function block(w,h,d,mat,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=true;player.add(m);return m;}
-block(9,12,5,shirtMat,0,13,0);       // torso
-block(7,7,7,skinMat,0,22.5,0);       // head
-block(3,11,4,shirtMat,-6,13,0);      // left arm
-block(3,11,4,shirtMat,6,13,0);       // right arm
-block(3.5,9,4,pantsMat,-2.2,3.5,0);  // legs
-block(3.5,9,4,pantsMat,2.2,3.5,0);
-block(3.8,2.5,5,bootMat,-2.2,0.8,-.5);
-block(3.8,2.5,5,bootMat,2.2,0.8,-.5);
+// Human-scale proportions: total height about 1.8 world units (metres).
+block(.46,.58,.27,shirtMat,0,1.12,0);       // torso
+block(.38,.40,.38,skinMat,0,1.62,0);        // head
+block(.19,.62,.22,shirtMat,-.34,1.10,0);    // left arm
+block(.19,.62,.22,shirtMat,.34,1.10,0);     // right arm
+block(.22,.66,.25,pantsMat,-.13,.43,0);     // legs
+block(.22,.66,.25,pantsMat,.13,.43,0);
+block(.24,.14,.34,bootMat,-.13,.09,-.045);
+block(.24,.14,.34,bootMat,.13,.09,-.045);
 player.position.set(-65,terrainHeight(-65,30),30);
 scene.add(player);
 
@@ -235,7 +236,7 @@ function updatePlayer(dt){
   const forward=(keys.forward?1:0)-(keys.back?1:0);
   const strafe=(keys.right?1:0)-(keys.left?1:0);
   const length=Math.hypot(forward,strafe)||1;
-  const speed=62;
+  const speed=5.0;
   const fx=-Math.sin(yaw),fz=-Math.cos(yaw);
   const rx=Math.cos(yaw),rz=-Math.sin(yaw);
   const nx=player.position.x+(fx*forward+rx*strafe)/length*speed*dt;
@@ -243,7 +244,7 @@ function updatePlayer(dt){
   // Keep the first prototype inside the active hex region.
   if(Math.hypot(nx,nz)<R-8){player.position.x=nx;player.position.z=nz;}
   player.position.y=terrainHeight(player.position.x,player.position.z);
-  camera.position.set(player.position.x,player.position.y+19,player.position.z);
+  camera.position.set(player.position.x,player.position.y+1.62,player.position.z);
   const lookDir=new THREE.Vector3(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
   camera.lookAt(camera.position.clone().add(lookDir));
 }
