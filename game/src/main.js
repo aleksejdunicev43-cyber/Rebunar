@@ -552,6 +552,7 @@ document.querySelector('#map-button').addEventListener('click',()=>{
 // Profile and avatar preview share the existing WebGL renderer. This avoids
 // creating a second WebGL context on memory-constrained phones.
 let profileOpen=false;
+let profilePreviousControlsEnabled=true;
 const profileScreen=document.querySelector('#profile-screen');
 const profileButton=document.querySelector('#profile-button');
 const profileBack=document.querySelector('#profile-back');
@@ -707,6 +708,7 @@ function openProfile(){
   const width=Math.max(1,avatarStage.clientWidth),height=Math.max(1,avatarStage.clientHeight);
   renderer.setSize(width,height,false);
   avatarCamera.aspect=width/height;avatarCamera.updateProjectionMatrix();
+  profilePreviousControlsEnabled=controls.enabled;
   controls.enabled=false;
 }
 function closeProfile(){
@@ -718,7 +720,7 @@ function closeProfile(){
   viewport.appendChild(renderer.domElement);
   renderer.setSize(innerWidth,innerHeight);
   camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
-  controls.enabled=!firstPerson&&!mapMode;
+  controls.enabled=profilePreviousControlsEnabled;
   if(controls.enabled)controls.update();
 }
 profileButton.addEventListener('click',openProfile);
