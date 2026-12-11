@@ -216,3 +216,134 @@
 @media(max-height:520px) and (orientation:landscape){
   #fullscreen-button{right:150px!important}
 }
+
+/* Rebunar profile v1 — Viking Rise-inspired composition, built from real HTML controls. */
+#profile-screen{background:#101a25;color:#f1eee7;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+.profile-header{height:66px;display:flex;gap:12px;padding:7px 18px;background:linear-gradient(90deg,rgba(13,20,31,.97),rgba(17,29,44,.94));border-bottom:1px solid rgba(212,177,104,.28)}
+.profile-header #profile-back{flex:0 0 46px;border:0;background:transparent;color:#e8c77d;font-size:38px;line-height:1}
+.profile-heading{flex:0 0 180px}
+.profile-heading strong{font-family:Georgia,serif;font-size:23px;color:#f2dfb6}
+.profile-heading span{font-size:10px;color:#aab8c7}
+.profile-resources{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex:1;min-width:0}
+.profile-resource{display:flex;align-items:center;gap:7px;min-width:90px;padding:7px 9px;border-radius:20px;border:1px solid #536274;background:#111b2b;color:#f4efe5;font-size:13px}
+.profile-resource span{color:#d9b66a;font-size:18px}.profile-resource i{font-style:normal;color:#e8d39e;font-size:20px;margin-left:auto}
+#profile-help{width:38px;height:38px;flex:0 0 38px;padding:0;border-radius:50%;border:1px solid #66758a;background:#202d40;color:#e9dfc8;font-size:19px}
+.profile-side-nav{position:absolute;left:0;top:66px;bottom:0;width:180px;padding:18px 0;background:rgba(13,22,35,.91);border-right:1px solid rgba(204,173,113,.22);z-index:4}
+.profile-tab{width:100%;height:58px;padding:0 17px;border:0;border-bottom:1px solid rgba(180,195,211,.08);border-radius:0;background:transparent;color:#c1cbd8;text-align:left;display:flex;align-items:center;gap:14px;font-size:14px}
+.profile-tab span{width:28px;text-align:center;font-size:22px;color:#9daaba}
+.profile-tab.active{background:linear-gradient(90deg,#8c6b31,#594522);color:#fff3d4;border-right:3px solid #f0cd76}
+.profile-tab.active span{color:#ffe2a0}
+#avatar-stage{left:180px;top:66px;bottom:0;width:36%;z-index:1;background-color:#1b2a3b;background-image:linear-gradient(0deg,rgba(10,18,28,.32),rgba(10,18,28,.08)),url('./assets/profile/profile-background.jpg');background-size:cover;background-position:center}
+#avatar-stage canvas{background:transparent!important}
+.avatar-stage-caption{top:18px;left:18px;color:#f0d99d;text-shadow:0 2px 6px #000;font-size:11px}
+.avatar-stage-hint{bottom:62px;background:rgba(11,19,30,.76);border:1px solid rgba(215,190,135,.25);color:#e8dfcb}
+#avatar-rotate-button{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:5;display:flex;gap:8px;align-items:center;padding:9px 16px;border:1px solid #8e9ba8;border-radius:24px;background:rgba(13,22,34,.86);color:#f3ead7;white-space:nowrap}
+#avatar-rotate-button span{font-size:12px}
+.profile-content{position:absolute;left:calc(180px + 36%);right:0;top:66px;bottom:0;overflow-y:auto;overscroll-behavior:contain;padding:16px 18px 18px;background:linear-gradient(135deg,rgba(16,26,41,.93),rgba(24,34,49,.9))}
+.profile-page{display:none;max-width:980px;margin:0 auto}
+.profile-page.active{display:block}
+.profile-player-card{display:flex;align-items:center;gap:14px;min-height:112px;padding:9px 12px;border:1px solid rgba(190,201,216,.2);border-radius:14px;background:linear-gradient(110deg,rgba(19,30,47,.88),rgba(31,43,59,.8));}
+.profile-avatar-frame{position:relative;flex:0 0 88px;width:88px;height:88px;padding:5px;border:2px solid #bba06a;border-radius:12px;background:linear-gradient(145deg,#33465c,#172236);color:#e9d29a;font-size:46px;overflow:hidden}
+.profile-avatar-frame img{display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.profile-avatar-frame-placeholder{position:relative;z-index:1}
+.profile-player-meta{min-width:0;flex:1}
+.profile-player-name-row{display:flex;align-items:center;gap:8px}
+.profile-player-name-row strong{font-size:20px;overflow-wrap:anywhere}
+.profile-player-name-row button,.profile-player-id-row button{padding:3px 7px;border:0;background:transparent;color:#c7d2df;font-size:17px}
+.profile-player-id-row{display:flex;align-items:center;gap:7px;color:#aeb9c7;font-size:13px;margin:3px 0 8px}
+.profile-team-card{display:flex;align-items:center;gap:9px;width:min(100%,310px);padding:6px 9px;text-align:left;background:rgba(9,17,29,.55);border:1px solid rgba(183,198,215,.12);border-radius:9px;color:#e8e5de}
+.profile-team-card .team-crest{color:#d9bd73;font-size:24px}.profile-team-card span:nth-child(2){display:flex;flex-direction:column;gap:2px}.profile-team-card small{color:#aab5c2;font-size:10px}.profile-team-card i{margin-left:auto;font-style:normal}
+.profile-emblem{position:relative;flex:0 0 70px;height:92px;border:1px solid #a68d5c;border-radius:8px;background:linear-gradient(160deg,#354a5c,#19283a);color:#e9d6a5;font-size:35px;clip-path:polygon(0 0,100% 0,100% 78%,50% 100%,0 78%)}
+.profile-emblem img{display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.profile-level-row{display:flex;justify-content:space-between;gap:10px;margin:13px 2px 7px;font-size:13px;color:#e9e4d8}
+.profile-level-row span{color:#b4bfcc}
+.profile-xp-track{height:10px;border-radius:10px;background:#0b1422;border:1px solid #35445a;overflow:hidden}
+#profile-xp-fill{display:block;width:0;height:100%;background:linear-gradient(90deg,#b98935,#f5d276)}
+.profile-stats-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:14px}
+.profile-stat-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:94px;padding:8px 4px;border:1px solid rgba(170,190,211,.2);border-radius:10px;background:rgba(18,30,47,.78);color:#dfe5ec}
+.profile-stat-card span{font-size:24px;color:#c8a55f}.profile-stat-card b{font-size:12px;font-weight:500}.profile-stat-card strong{font-size:18px;color:#fff}
+.profile-achievements-card{margin-top:13px;padding:11px 12px;border:1px solid rgba(170,190,211,.2);border-radius:11px;background:rgba(18,30,47,.78)}
+.profile-card-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.profile-card-heading b{font-size:14px}.profile-card-heading button{border:0;background:transparent;color:#8dc4f3;padding:3px}
+.profile-achievement-icons{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.profile-achievement-icons button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 2px;border:0;background:transparent;color:#d9c18c}
+.profile-achievement-icons span{display:grid;place-items:center;width:47px;height:47px;border:2px solid #9d8250;border-radius:50%;background:radial-gradient(circle,#51432b,#1a2636);font-size:23px}
+.profile-achievement-icons small{font-size:9px;color:#bac5d1;text-align:center}
+.profile-bottom-cards{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.profile-bottom-cards button{display:grid;grid-template-columns:40px 1fr 16px;grid-template-rows:auto auto;align-items:center;column-gap:8px;text-align:left;padding:9px;border:1px solid rgba(170,190,211,.17);border-radius:10px;background:rgba(18,30,47,.78);color:#e7e9ed}
+.profile-bottom-cards button>span{grid-row:1/3;color:#d4b36c;font-size:27px}.profile-bottom-cards small{color:#aab6c5;font-size:10px}.profile-bottom-cards b{font-size:12px}.profile-bottom-cards i{grid-column:3;grid-row:1/3;font-style:normal}
+.profile-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+.profile-actions button{min-width:100px;padding:9px 13px;border:1px solid #8d7449;background:linear-gradient(135deg,#66502d,#342b23);color:#f6e8c7}
+.profile-actions button span{margin-left:5px}.profile-actions #profile-share{background:linear-gradient(135deg,#344967,#243247);border-color:#637b9c}
+.profile-actions #profile-more{min-width:44px;border-radius:50%;background:#172438;border-color:#53657c}
+.profile-motto{display:flex;gap:10px;align-items:center;margin-top:9px;padding:9px 12px;border:1px solid rgba(170,190,211,.16);border-radius:9px;background:rgba(8,15,25,.55);color:#c4cfda;font-size:12px}
+.profile-motto:first-letter{color:#d8b56e}
+.profile-page-title{font-family:Georgia,serif;font-size:22px;color:#f0d9a6;margin:3px 0 5px}
+.profile-page-subtitle{margin:0 0 15px;color:#b1bfce;font-size:12px;line-height:1.5}
+.profile-editor-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.profile-field{margin:0;color:#d0d9e3}
+.profile-field input,.profile-field select{border-color:#52657d;background:#111e30;color:#f3f0e9}
+#profile-photo-button{background:#3d543f;border-color:#a1bb82;color:#f1f5e9}
+.profile-photo-preview-row{display:flex;align-items:center;gap:10px;margin:12px 0;color:#aebccc;font-size:11px}
+.profile-photo-chip{background:#26384d;border-color:#b99d65}
+#profile-remove-photo{padding:9px 12px;background:#29384b;border-color:#61738a}
+#profile-save-status{margin-top:10px;color:#a9c5ac}
+.profile-detail-list{display:grid;gap:8px}
+.profile-detail-list button{display:grid;grid-template-columns:42px 1fr auto 18px;align-items:center;gap:8px;text-align:left;padding:12px;border:1px solid rgba(170,190,211,.2);background:rgba(18,30,47,.78);color:#e9e8e2}
+.profile-detail-list button span{font-size:23px;color:#d8b66e}.profile-detail-list button small{color:#aebccc}.profile-detail-list button i{font-style:normal}
+.profile-stat-list{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.profile-stat-list div{display:flex;justify-content:space-between;gap:10px;padding:14px;border:1px solid rgba(170,190,211,.2);border-radius:9px;background:rgba(18,30,47,.78)}
+.profile-stat-list span{color:#b9c5d2;font-size:12px}.profile-stat-list b{color:#f0d59a}
+.profile-empty-state{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:38px 15px;border:1px solid rgba(170,190,211,.2);border-radius:12px;background:rgba(18,30,47,.78)}
+.profile-empty-state>span{font-size:48px;color:#d9b76d}.profile-empty-state small{max-width:320px;color:#aebccc}.profile-empty-state button{margin-top:8px}
+.profile-setting-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px;border-bottom:1px solid rgba(170,190,211,.16);color:#d5dde5;font-size:13px}
+.profile-setting-row input{width:20px;height:20px}
+.profile-modal{display:none;position:absolute;inset:0;z-index:60;align-items:center;justify-content:center;padding:18px;background:rgba(2,7,14,.72)}
+.profile-modal.open{display:flex}
+.profile-modal-card{position:relative;width:min(420px,100%);padding:22px;border:1px solid #9c8352;border-radius:15px;background:linear-gradient(145deg,#1d2b40,#111b2b);box-shadow:0 18px 60px #000a}
+.profile-modal-card h2{margin:0 28px 9px 0;color:#f0d8a4;font-family:Georgia,serif;font-size:20px}
+.profile-modal-card p{color:#c0cad5;font-size:13px;line-height:1.5}
+#profile-modal-close{position:absolute;right:10px;top:10px;width:34px;height:34px;padding:0;border:0;background:transparent;color:#d7e0e8;font-size:25px}
+#profile-modal-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+#profile-modal-actions button{padding:8px 14px;background:#3a4b60;border-color:#71839a}
+@media(max-width:760px){
+ .profile-header{height:56px;padding:5px 8px;gap:6px}
+ .profile-heading{flex-basis:112px}.profile-heading strong{font-size:17px}.profile-heading span{display:none}
+ .profile-resources{gap:4px}.profile-resource{min-width:0;padding:5px 6px;gap:4px;font-size:10px}.profile-resource span{font-size:14px}.profile-resource i{font-size:15px}
+ #profile-help{width:30px;height:30px;flex-basis:30px}
+ .profile-side-nav{top:56px;width:112px;padding:9px 0}
+ .profile-tab{height:48px;padding:0 8px;gap:7px;font-size:11px}
+ .profile-tab span{width:20px;font-size:17px}
+ #avatar-stage{left:112px;top:56px;width:32%}
+ .profile-content{left:calc(112px + 32%);top:56px;padding:9px 8px 12px}
+ .profile-player-card{min-height:76px;padding:6px;gap:7px}
+ .profile-avatar-frame{flex-basis:58px;width:58px;height:58px;font-size:32px}
+ .profile-player-name-row strong{font-size:14px}.profile-player-id-row{font-size:10px;margin:1px 0 4px}
+ .profile-team-card{padding:4px 6px;gap:5px}.profile-team-card .team-crest{font-size:17px}.profile-team-card small{font-size:8px}
+ .profile-emblem{flex-basis:42px;height:62px;font-size:24px}
+ .profile-level-row{font-size:10px;margin:8px 0 5px}.profile-xp-track{height:7px}
+ .profile-stats-grid{gap:4px;margin-top:8px}.profile-stat-card{min-height:67px;gap:2px;padding:4px 2px}
+ .profile-stat-card span{font-size:17px}.profile-stat-card b{font-size:9px}.profile-stat-card strong{font-size:14px}
+ .profile-achievements-card{margin-top:7px;padding:7px}.profile-card-heading b{font-size:11px}
+ .profile-achievement-icons span{width:32px;height:32px;font-size:16px}.profile-achievement-icons small{font-size:7px}
+ .profile-bottom-cards{gap:4px;margin-top:6px}.profile-bottom-cards button{padding:6px;grid-template-columns:24px 1fr 10px;column-gap:4px}.profile-bottom-cards button>span{font-size:18px}.profile-bottom-cards small{font-size:8px}.profile-bottom-cards b{font-size:9px}
+ .profile-actions{gap:4px;margin-top:6px}.profile-actions button{min-width:0;padding:6px 8px;font-size:10px}.profile-actions #profile-more{min-width:32px}
+ .profile-motto{margin-top:6px;padding:6px;font-size:9px}
+ .avatar-stage-caption{font-size:8px;left:8px;top:9px}
+ #avatar-rotate-button{bottom:13px;padding:6px 10px;font-size:11px}
+ .avatar-stage-hint{bottom:48px;font-size:8px;padding:4px 6px}
+ .profile-editor-grid{grid-template-columns:1fr 1fr;gap:7px}
+ .profile-field{font-size:10px}.profile-field input,.profile-field select{min-height:32px;font-size:11px;padding:5px}
+ .profile-page-title{font-size:17px}.profile-page-subtitle{font-size:10px;margin-bottom:9px}
+ .profile-stat-list{grid-template-columns:1fr;gap:5px}.profile-stat-list div{padding:9px}
+ .profile-detail-list button{grid-template-columns:25px 1fr 18px;gap:6px;padding:8px;font-size:11px}.profile-detail-list button small{grid-column:2}
+}
+@media(max-height:430px) and (orientation:landscape){
+ .profile-header{height:48px}.profile-side-nav{top:48px}
+ #avatar-stage{top:48px}.profile-content{top:48px}
+ .profile-tab{height:42px}
+ .profile-player-card{min-height:65px}.profile-avatar-frame{width:50px;height:50px;flex-basis:50px}
+ .profile-stats-grid{margin-top:5px}.profile-stat-card{min-height:55px}
+ .profile-achievement-icons span{width:27px;height:27px}
+ .profile-achievements-card{margin-top:5px;padding:5px}
+ .profile-motto{display:none}
+}
