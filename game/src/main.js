@@ -306,6 +306,12 @@ block(.24,.14,.34,bootMat,-.13,.09,-.045);
 block(.24,.14,.34,bootMat,.13,.09,-.045);
 player.position.set(-65,terrainHeight(-65,30),30);
 scene.add(player);
+const markerShape = new THREE.Shape();
+markerShape.moveTo(0, 11); markerShape.lineTo(-6, -7); markerShape.lineTo(0, -3); markerShape.lineTo(6, -7); markerShape.closePath();
+const markerGeo = new THREE.ShapeGeometry(markerShape);
+markerGeo.rotateX(-Math.PI/2);
+const mapMarker = new THREE.Mesh(markerGeo, new THREE.MeshBasicMaterial({color:0xffdf55, side:THREE.DoubleSide, depthTest:false}));
+mapMarker.renderOrder=20; mapMarker.visible=false; scene.add(mapMarker);
 
 let firstPerson=false, yaw=0, pitch=-0.08;
 const keys={forward:false,back:false,left:false,right:false};
@@ -313,12 +319,11 @@ const joystick={x:0,y:0,pointerId:null};
 let jumpVelocity=0,jumpHeight=0;
 const panel=document.querySelector('.panel');
 const touchControls=document.querySelector('#touch-controls');
-const modeButton=document.querySelector('#mode-toggle');
+
 function enterFirstPerson(){
   firstPerson=true; controls.enabled=false; player.visible=false;
   panel.classList.add('first-person'); touchControls.classList.add('active');
   camera.fov=75; camera.updateProjectionMatrix();
-  yaw=0; pitch=-0.08;
 }
 function exitFirstPerson(){
   firstPerson=false; controls.enabled=true; player.visible=true;
@@ -326,10 +331,6 @@ function exitFirstPerson(){
   camera.fov=42; camera.updateProjectionMatrix();
   camera.position.set(560,560,700); controls.target.set(0,25,0); controls.update();
 }
-modeButton.addEventListener('click',()=>{
-  if(firstPerson){exitFirstPerson();modeButton.textContent='От первого лица';}
-  else {enterFirstPerson();modeButton.textContent='Вернуться к обзору';}
-});
 const keyMap={KeyW:'forward',ArrowUp:'forward',KeyS:'back',ArrowDown:'back',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'};
 addEventListener('keydown',e=>{if(keyMap[e.code]&&firstPerson){keys[keyMap[e.code]]=true;e.preventDefault();}});
 addEventListener('keyup',e=>{if(keyMap[e.code])keys[keyMap[e.code]]=false;});
@@ -399,6 +400,8 @@ function updatePlayer(dt){
     if(jumpHeight===0)jumpVelocity=0;
   }
   camera.position.set(player.position.x,player.position.y+1.62+jumpHeight,player.position.z);
+  mapMarker.position.set(player.position.x,player.position.y+2.2,player.position.z);
+  mapMarker.rotation.y=yaw;
   const lookDir=new THREE.Vector3(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
   camera.lookAt(camera.position.clone().add(lookDir));
 }
@@ -421,7 +424,9 @@ function openMapMode(){
   };
   mapMode=true;
   firstPerson=false;
+  mapMarker.visible=true;
   player.visible=true;
+  mapMarker.visible=true;
   controls.enabled=false;
   touchControls.classList.remove('active');
   panel.classList.remove('first-person');
@@ -437,6 +442,7 @@ function openMapMode(){
 function closeMapMode(chooseFirstPerson=false){
   if(!mapMode)return;
   mapMode=false;
+  mapMarker.visible=false;
   mapPanel.classList.remove('active');
   app.classList.remove('map-mode');
   document.querySelector('#map-button').classList.remove('selected');
@@ -451,14 +457,14 @@ function closeMapMode(chooseFirstPerson=false){
   player.visible=true;
   if(chooseFirstPerson){
     enterFirstPerson();
-    modeButton.textContent='Вернуться к обзору';
+    
   }else if(savedMapView.firstPerson){
     enterFirstPerson();
-    modeButton.textContent='Вернуться к обзору';
+    
   }else{
     controls.enabled=savedMapView.controlsEnabled;
     controls.update();
-    modeButton.textContent='От первого лица';
+    
   }
   savedMapView=null;
 }
@@ -471,16 +477,20 @@ document.querySelector('#map-top-view').addEventListener('click',()=>{
   camera.position.set(0,1050,0.01);
   camera.lookAt(0,0,0);
   camera.updateProjectionMatrix();
+  document.querySelectorAll('.map-mode-actions button').forEach(b=>b.classList.remove('selected'));
   document.querySelector('#map-top-view').classList.add('selected');
+});
+document.querySelector('#map-overview').addEventListener('click',()=>{
+  if(!mapMode)return;
+  camera.up.set(0,1,0);
+  camera.position.set(560,560,700);
+  camera.lookAt(0,25,0);
+  camera.updateProjectionMatrix();
+  document.querySelectorAll('.map-mode-actions button').forEach(b=>b.classList.remove('selected'));
+  document.querySelector('#map-overview').classList.add('selected');
 });
 document.querySelector('#map-first-person').addEventListener('click',()=>closeMapMode(true));
 document.querySelector('#map-close').addEventListener('click',()=>closeMapMode(false));
-
-function setViewTop(){ if(firstPerson)exitFirstPerson(); camera.position.set(0,900,0.01); controls.target.set(0,15,0); controls.update(); }
-function setViewOverview(){ if(firstPerson)exitFirstPerson(); camera.position.set(560,560,700); controls.target.set(0,25,0); controls.update(); }
-document.querySelector('#overview').addEventListener('click',setViewOverview);
-document.querySelector('#top').addEventListener('click',setViewTop);
-document.querySelector('#reset').addEventListener('click',setViewOverview);
 document.querySelector('#hex').addEventListener('change',e=>{boundary.visible=e.target.checked;neighbors.visible=e.target.checked;});
 document.querySelector('#spawns').addEventListener('change',e=>{spawnGroup.visible=e.target.checked;spawnRing.visible=e.target.checked;});
 document.querySelector('#cave').addEventListener('change',e=>caveGroup.visible=e.target.checked);
@@ -490,6 +500,7 @@ addEventListener('resize',()=>{
   camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix();
   renderer.setSize(innerWidth,innerHeight);
 });
+enterFirstPerson();
 let previousTime=performance.now();
 function animate(now=performance.now()){requestAnimationFrame(animate);const dt=Math.min((now-previousTime)/1000,.05);previousTime=now;if(firstPerson)updatePlayer(dt);else controls.update();renderer.render(scene,camera);}
 animate();
