@@ -35,6 +35,7 @@
     <section id="profile-screen" aria-hidden="true">
       <header class="profile-header">
         <button id="profile-back" type="button" aria-label="Назад">←</button>
+        <div class="profile-photo-chip"><img id="profile-photo-preview" alt=""><span id="profile-photo-preview-placeholder">♙</span></div>
         <div class="profile-heading"><strong>Профиль</strong><span>Твой персонаж и внешность</span></div>
         <button id="profile-photo-button" type="button">＋ Фото</button>
         <input id="profile-photo-input" type="file" accept="image/*" hidden>
@@ -48,6 +49,7 @@
         <label class="profile-field">Имя персонажа<input id="profile-name" type="text" maxlength="24" autocomplete="off" placeholder="Игрок"></label>
         <label class="profile-field">Причёска<select id="avatar-hair-style"><option value="short">Короткая</option><option value="medium">Средняя</option><option value="long">Длинная</option><option value="buzz">Очень короткая</option></select></label>
         <label class="profile-field">Цвет волос<select id="avatar-hair-color"><option value="black">Чёрный</option><option value="brown">Тёмно-коричневый</option><option value="blond">Светлый</option><option value="red">Рыжий</option><option value="silver">Серебристый</option></select></label>
+        <label class="profile-field">Цвет глаз<select id="avatar-eye-color"><option value="dark">Тёмный</option><option value="brown">Карий</option><option value="blue">Голубой</option><option value="green">Зелёный</option></select></label>
         <label class="profile-field">Тон кожи<select id="avatar-skin"><option value="light">Светлый</option><option value="medium">Средний</option><option value="tan">Смуглый</option><option value="deep">Тёмный</option></select></label>
         <label class="profile-field">Одежда<select id="avatar-outfit"><option value="blue">Сине-серая</option><option value="green">Зелёная</option><option value="black">Тёмная</option><option value="red">Бордовая</option></select></label>
         <div class="profile-photo-actions"><button id="profile-remove-photo" type="button">Удалить фото</button><span id="profile-save-status" role="status">Изменения сохраняются на устройстве</span></div>

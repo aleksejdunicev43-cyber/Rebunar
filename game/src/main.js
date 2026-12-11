@@ -560,6 +560,8 @@ const profilePhotoButton=document.querySelector('#profile-photo-button');
 const profilePhotoInput=document.querySelector('#profile-photo-input');
 const profilePhotoImage=document.querySelector('#profile-avatar-image');
 const profilePhotoPlaceholder=document.querySelector('#profile-avatar-placeholder');
+const profilePhotoPreview=document.querySelector('#profile-photo-preview');
+const profilePhotoPreviewPlaceholder=document.querySelector('#profile-photo-preview-placeholder');
 const profileRemovePhoto=document.querySelector('#profile-remove-photo');
 const profileNameInput=document.querySelector('#profile-name');
 const profileSaveStatus=document.querySelector('#profile-save-status');
@@ -567,11 +569,12 @@ const avatarStage=document.querySelector('#avatar-stage');
 const avatarConfig={
   hairStyle:document.querySelector('#avatar-hair-style'),
   hairColor:document.querySelector('#avatar-hair-color'),
+  eyeColor:document.querySelector('#avatar-eye-color'),
   skin:document.querySelector('#avatar-skin'),
   outfit:document.querySelector('#avatar-outfit')
 };
 const PROFILE_KEY='hex-game-profile-v1';
-const profileDefaults={name:'Игрок',photo:'',hairStyle:'short',hairColor:'black',skin:'light',outfit:'blue'};
+const profileDefaults={name:'Игрок',photo:'',hairStyle:'short',hairColor:'black',eyeColor:'dark',skin:'light',outfit:'blue'};
 let profileData={...profileDefaults};
 try{
   const saved=JSON.parse(localStorage.getItem(PROFILE_KEY)||'null');
@@ -594,10 +597,16 @@ function applyProfileUI(){
     profilePhotoImage.src=profileData.photo;
     profilePhotoImage.style.display='block';
     profilePhotoPlaceholder.style.display='none';
+    profilePhotoPreview.src=profileData.photo;
+    profilePhotoPreview.style.display='block';
+    profilePhotoPreviewPlaceholder.style.display='none';
   }else{
     profilePhotoImage.removeAttribute('src');
     profilePhotoImage.style.display='none';
     profilePhotoPlaceholder.style.display='block';
+    profilePhotoPreview.removeAttribute('src');
+    profilePhotoPreview.style.display='none';
+    profilePhotoPreviewPlaceholder.style.display='block';
   }
   profileRemovePhoto.disabled=!profileData.photo;
   profileRemovePhoto.style.opacity=profileData.photo?'1':'.45';
@@ -642,7 +651,8 @@ function buildAvatar(){
   const shirt=makeAvatarMaterial(outfitColors[profileData.outfit]||outfitColors.blue);
   const pants=makeAvatarMaterial(0x303b43);
   const shoes=makeAvatarMaterial(0x242a29);
-  const eyes=makeAvatarMaterial(0x25221f,.48);
+  const eyeColors={dark:0x25221f,brown:0x65402b,blue:0x4c86a8,green:0x527b54};
+  const eyes=makeAvatarMaterial(eyeColors[profileData.eyeColor]||eyeColors.dark,.48);
   const white=makeAvatarMaterial(0xf0e9dc,.55);
   const neck=avatarMesh(new THREE.CylinderGeometry(.105,.12,.19,12),skin,0,1.37,0);
   avatarMesh(new THREE.CapsuleGeometry(.245,.43,5,12),shirt,0,1.02,0);

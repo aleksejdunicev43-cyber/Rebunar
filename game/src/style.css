@@ -156,3 +156,8 @@
  .avatar-stage-caption{left:10px;top:10px;font-size:9px}
  .avatar-stage-hint{font-size:9px;bottom:8px;padding:6px 8px}
 }
+
+.profile-photo-chip{position:relative;flex:0 0 38px;width:38px;height:38px;border:1px solid #718c78;border-radius:50%;overflow:hidden;background:#2c4035;display:grid;place-items:center;color:#dcebdd;font-size:23px}
+#profile-photo-preview{display:none;width:100%;height:100%;object-fit:cover}
+#profile-photo-preview-placeholder{line-height:1}
+@media(max-width:600px){.profile-photo-chip{flex-basis:34px;width:34px;height:34px}}
