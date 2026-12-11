@@ -317,71 +317,81 @@ let firstPerson=false, yaw=0, pitch=-0.08;
 const keys={forward:false,back:false,left:false,right:false};
 const joystick={x:0,y:0,pointerId:null};
 let jumpVelocity=0,jumpHeight=0;
+let lookPointer=null,lastX=0,lastY=0;
+let lastTapTime=0,lastTapX=0,lastTapY=0;
 const panel=document.querySelector('.panel');
 const touchControls=document.querySelector('#touch-controls');
 
 function enterFirstPerson(){
   firstPerson=true; controls.enabled=false; player.visible=false;
-  panel.classList.add('first-person'); touchControls.classList.add('active');
+  panel.classList.add('first-person'); touchControls.classList.add('active'); hideFloatingJoystick();
   camera.fov=75; camera.updateProjectionMatrix();
 }
 function exitFirstPerson(){
   firstPerson=false; controls.enabled=true; player.visible=true;
-  panel.classList.remove('first-person'); touchControls.classList.remove('active');
+  panel.classList.remove('first-person'); touchControls.classList.remove('active'); hideFloatingJoystick(); touchPointers.clear();
   camera.fov=42; camera.updateProjectionMatrix();
   camera.position.set(560,560,700); controls.target.set(0,25,0); controls.update();
 }
 const keyMap={KeyW:'forward',ArrowUp:'forward',KeyS:'back',ArrowDown:'back',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'};
 addEventListener('keydown',e=>{if(keyMap[e.code]&&firstPerson){keys[keyMap[e.code]]=true;e.preventDefault();}});
 addEventListener('keyup',e=>{if(keyMap[e.code])keys[keyMap[e.code]]=false;});
-// Analogue on-screen joystick: any direction, with a circular dead zone.
+// Floating touch controls: left side moves, right side looks; double tap right to jump.
 const stickBase=document.querySelector('#joystick-base');
 const stickKnob=document.querySelector('#joystick-knob');
+const touchPointers=new Map();
+function showFloatingJoystick(x,y){
+  stickBase.classList.add('visible');
+  stickBase.style.left=`${x}px`; stickBase.style.top=`${y}px`;
+}
+function hideFloatingJoystick(){
+  stickBase.classList.remove('visible'); joystick.pointerId=null;
+  joystick.x=0; joystick.y=0; stickKnob.style.transform='translate(-50%,-50%)';
+}
 function updateJoystick(e){
   const rect=stickBase.getBoundingClientRect();
-  const dx=e.clientX-(rect.left+rect.width/2);
-  const dy=e.clientY-(rect.top+rect.height/2);
-  const radius=rect.width*.34;
-  const distance=Math.hypot(dx,dy)||1;
-  const scale=Math.min(1,radius/distance);
+  const dx=e.clientX-(rect.left+rect.width/2),dy=e.clientY-(rect.top+rect.height/2);
+  const radius=rect.width*.34,distance=Math.hypot(dx,dy)||1,scale=Math.min(1,radius/distance);
   joystick.x=THREE.MathUtils.clamp(dx/radius,-1,1);
   joystick.y=THREE.MathUtils.clamp(dy/radius,-1,1);
-  const kx=dx*scale,ky=dy*scale;
-  stickKnob.style.transform=`translate(calc(-50% + ${kx}px),calc(-50% + ${ky}px))`;
+  stickKnob.style.transform=`translate(calc(-50% + ${dx*scale}px),calc(-50% + ${dy*scale}px))`;
 }
-stickBase.addEventListener('pointerdown',e=>{
-  if(!firstPerson)return;
-  e.preventDefault();joystick.pointerId=e.pointerId;
-  stickBase.setPointerCapture(e.pointerId);updateJoystick(e);
-});
-stickBase.addEventListener('pointermove',e=>{
-  if(joystick.pointerId===e.pointerId){e.preventDefault();updateJoystick(e);}
-});
-function releaseJoystick(e){
-  if(joystick.pointerId!==e.pointerId)return;
-  joystick.pointerId=null;joystick.x=0;joystick.y=0;
-  stickKnob.style.transform='translate(-50%,-50%)';
-}
-stickBase.addEventListener('pointerup',releaseJoystick);
-stickBase.addEventListener('pointercancel',releaseJoystick);
-stickBase.addEventListener('lostpointercapture',releaseJoystick);
-document.querySelector('#jump-button').addEventListener('pointerdown',e=>{
-  if(!firstPerson)return;
-  e.preventDefault();
-  if(jumpHeight<=0.01)jumpVelocity=6.2;
-});
-let lookPointer=null,lastX=0,lastY=0;
+function startJump(){if(jumpHeight<=0.01)jumpVelocity=6.2;}
 renderer.domElement.addEventListener('pointerdown',e=>{
-  if(!firstPerson || e.clientY>innerHeight-150) return;
-  lookPointer=e.pointerId;lastX=e.clientX;lastY=e.clientY;
-  renderer.domElement.setPointerCapture(e.pointerId);
+  if(!firstPerson||mapMode)return;
+  e.preventDefault(); renderer.domElement.setPointerCapture(e.pointerId);
+  if(e.clientX<innerWidth*.5 && joystick.pointerId===null){
+    joystick.pointerId=e.pointerId; showFloatingJoystick(e.clientX,e.clientY);
+    touchPointers.set(e.pointerId,{kind:'move',startX:e.clientX,startY:e.clientY,lastX:e.clientX,lastY:e.clientY,moved:false,startTime:performance.now()});
+    updateJoystick(e);
+  }else if(e.clientX>=innerWidth*.5){
+    lookPointer=e.pointerId;lastX=e.clientX;lastY=e.clientY;
+    touchPointers.set(e.pointerId,{kind:'look',startX:e.clientX,startY:e.clientY,lastX:e.clientX,lastY:e.clientY,moved:false,startTime:performance.now()});
+  }
 });
 renderer.domElement.addEventListener('pointermove',e=>{
-  if(!firstPerson || lookPointer!==e.pointerId)return;
-  const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;
-  yaw-=dx*.004;pitch-=dy*.003;
-  pitch=THREE.MathUtils.clamp(pitch,-1.25,1.15);
+  const p=touchPointers.get(e.pointerId); if(!firstPerson||!p)return;
+  e.preventDefault();
+  const dx=e.clientX-p.lastX,dy=e.clientY-p.lastY;
+  if(Math.hypot(e.clientX-p.startX,e.clientY-p.startY)>10)p.moved=true;
+  p.lastX=e.clientX;p.lastY=e.clientY;
+  if(p.kind==='move')updateJoystick(e);
+  else{yaw-=dx*.004;pitch-=dy*.003;pitch=THREE.MathUtils.clamp(pitch,-1.25,1.15);}
 });
+function endTouchPointer(e){
+  const p=touchPointers.get(e.pointerId);if(!p)return;touchPointers.delete(e.pointerId);
+  if(p.kind==='move'&&joystick.pointerId===e.pointerId)hideFloatingJoystick();
+  if(p.kind==='look'){
+    lookPointer=null;const duration=performance.now()-p.startTime;
+    if(!p.moved&&duration<240){
+      const now=performance.now();
+      if(now-lastTapTime<330&&Math.hypot(e.clientX-lastTapX,e.clientY-lastTapY)<72){startJump();lastTapTime=0;}
+      else{lastTapTime=now;lastTapX=e.clientX;lastTapY=e.clientY;}
+    }
+  }
+}
+renderer.domElement.addEventListener('pointerup',endTouchPointer);
+renderer.domElement.addEventListener('pointercancel',endTouchPointer);
 function updatePlayer(dt){
   if(!firstPerson)return;
   const forward=-joystick.y;
@@ -432,6 +442,7 @@ function openMapMode(){
   player.visible=true;
   mapMarker.visible=true;
   touchControls.classList.remove('active');
+  hideFloatingJoystick(); touchPointers.clear();
   panel.classList.remove('first-person');
   camera.fov=42;
   camera.up.set(0,0,-1);
