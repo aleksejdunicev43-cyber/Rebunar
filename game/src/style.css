@@ -99,3 +99,20 @@
 #joystick-base.visible{display:block!important}
 #joystick-knob{pointer-events:none!important}
 #jump-button,.look-hint{display:none!important}
+
+
+/* MMORPG-style live minimap in the top-right corner. */
+#minimap-button{
+  display:none;position:absolute;right:12px;top:78px;z-index:7;
+  width:146px;height:146px;padding:0;border:2px solid rgba(218,235,216,.9);
+  border-radius:50%;overflow:hidden;background:rgba(15,28,25,.92);
+  box-shadow:0 4px 18px #0009;touch-action:manipulation;
+}
+#app.first-person #minimap-button{display:block}
+#minimap-canvas{display:block;width:100%;height:100%;border-radius:50%}
+.minimap-label{position:absolute;top:4px;left:50%;transform:translateX(-50%);font-size:10px;font-weight:800;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none}
+#app.map-mode #minimap-button{display:none!important}
+#jump-button{display:none!important}
+@media(max-width:600px){
+  #minimap-button{width:128px;height:128px;right:10px;top:72px}
+}
