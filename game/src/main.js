@@ -517,14 +517,14 @@ function openMapMode(){
   controls.touches.TWO=THREE.TOUCH.DOLLY_PAN;
   controls.update();
   app.classList.add('map-mode');
-  document.querySelector('#map-button').classList.add('selected');
+  document.querySelector('#minimap-button').classList.add('selected');
 }
 function closeMapMode(){
   if(!mapMode)return;
   mapMode=false;
   mapMarker.visible=false;
   app.classList.remove('map-mode');
-  document.querySelector('#map-button').classList.remove('selected');
+  document.querySelector('#minimap-button').classList.remove('selected');
   camera.up.copy(savedMapView.up);
   camera.fov=savedMapView.fov;
   camera.updateProjectionMatrix();
