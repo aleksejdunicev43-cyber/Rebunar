@@ -54,3 +54,40 @@
 #app.map-mode .panel,#app.map-mode #touch-controls,#app.map-mode #map-mode-panel{display:none!important}
 #map-mode-panel{display:none!important}
 #map-button{touch-action:manipulation}
+
+
+/* Mobile first-person controls: force the touch UI above the scene. */
+#touch-controls.active{
+  display:block!important;
+  visibility:visible!important;
+  opacity:1!important;
+  z-index:20!important;
+  pointer-events:none!important;
+}
+#touch-controls.active #joystick-base,
+#touch-controls.active #jump-button{
+  display:block!important;
+  visibility:visible!important;
+  opacity:1!important;
+  z-index:21!important;
+}
+#touch-controls.active .look-hint{
+  display:block!important;
+  visibility:visible!important;
+  opacity:1!important;
+  z-index:21!important;
+}
+#joystick-base{
+  background:rgba(18,34,32,.88)!important;
+  border:3px solid rgba(225,245,230,.9)!important;
+  box-shadow:0 5px 24px #000b!important;
+}
+#joystick-knob{
+  background:#91c69a!important;
+  border:3px solid #f0fff0!important;
+}
+#jump-button{
+  background:rgba(22,43,36,.94)!important;
+  border:2px solid rgba(225,245,230,.9)!important;
+  box-shadow:0 5px 24px #000b!important;
+}
