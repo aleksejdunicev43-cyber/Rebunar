@@ -204,3 +204,15 @@
 /* The minimap is the only map entry point; no legacy top-down toggle remains. */
 #map-button,#mode-toggle{display:none!important}
 #app.first-person #minimap-button{display:block!important;pointer-events:auto!important;z-index:35!important}
+
+
+/* Move the circular minimap into the upper-right corner and make room for fullscreen. */
+#minimap-button{top:10px!important;right:10px!important}
+#fullscreen-button{top:14px!important;right:150px!important}
+@media(min-width:601px){
+  #minimap-button{top:12px!important;right:12px!important;width:146px;height:146px}
+  #fullscreen-button{top:14px!important;right:170px!important}
+}
+@media(max-height:520px) and (orientation:landscape){
+  #fullscreen-button{right:150px!important}
+}
