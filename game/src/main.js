@@ -312,6 +312,63 @@ const markerGeo = new THREE.ShapeGeometry(markerShape);
 markerGeo.rotateX(-Math.PI/2);
 const mapMarker = new THREE.Mesh(markerGeo, new THREE.MeshBasicMaterial({color:0xffdf55, side:THREE.DoubleSide, depthTest:false}));
 mapMarker.renderOrder=20; mapMarker.visible=false; scene.add(mapMarker);
+ 
+// Lightweight 2D minimap: no second WebGL renderer, so it stays inexpensive on phones.
+const minimapCanvas=document.querySelector('#minimap-canvas');
+const minimapCtx=minimapCanvas.getContext('2d');
+let minimapLastDraw=0;
+function drawMinimap(now){
+  if(!minimapCtx || !firstPerson || mapMode)return;
+  if(now-minimapLastDraw<90)return;
+  minimapLastDraw=now;
+  const ctx=minimapCtx, size=minimapCanvas.width, center=size/2, radius=size*.46;
+  const range=155, scale=radius/range;
+  ctx.clearRect(0,0,size,size);
+  ctx.save();
+  ctx.beginPath();ctx.arc(center,center,radius,0,Math.PI*2);ctx.clip();
+  ctx.fillStyle='#243a32';ctx.fillRect(0,0,size,size);
+  // Height-colored terrain cells around the player.
+  const cell=10;
+  for(let px=0;px<size;px+=cell){
+    for(let py=0;py<size;py+=cell){
+      const wx=player.position.x+(px+cell/2-center)/scale;
+      const wz=player.position.z+(py+cell/2-center)/scale;
+      const h=terrainHeight(wx,wz);
+      const t=THREE.MathUtils.clamp((h-5)/65,0,1);
+      const g=Math.round(72+t*48);
+      ctx.fillStyle=`rgb(${Math.round(42+t*22)},${g},${Math.round(38+t*8)})`;
+      ctx.fillRect(px,py,cell+1,cell+1);
+    }
+  }
+  // River line in the same local coordinate system.
+  ctx.beginPath();
+  riverSamples.forEach((p,i)=>{
+    const x=center+(p.x-player.position.x)*scale;
+    const y=center+(p.z-player.position.z)*scale;
+    if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+  });
+  ctx.strokeStyle='#4aa5c5';ctx.lineWidth=7;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke();
+  ctx.strokeStyle='rgba(180,230,245,.5)';ctx.lineWidth=1.5;ctx.stroke();
+  // Nearby trees, sampled from the existing tree geometry.
+  ctx.fillStyle='#173e2b';
+  for(let i=0;i<treeGroup.children.length;i+=2){
+    const t=treeGroup.children[i];
+    const x=center+(t.position.x-player.position.x)*scale;
+    const y=center+(t.position.z-player.position.z)*scale;
+    if(Math.hypot(x-center,y-center)<radius-3){
+      ctx.beginPath();ctx.arc(x,y,2.1,0,Math.PI*2);ctx.fill();
+    }
+  }
+  // Player arrow always stays in the center and points in the direction of travel/view.
+  ctx.save();ctx.translate(center,center);ctx.rotate(-yaw);
+  ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(-6,7);ctx.lineTo(0,4);ctx.lineTo(6,7);ctx.closePath();
+  ctx.fillStyle='#ffe36a';ctx.strokeStyle='#18221d';ctx.lineWidth=2;ctx.fill();ctx.stroke();ctx.restore();
+  // Compass marks.
+  ctx.fillStyle='rgba(255,255,255,.82)';ctx.font='bold 10px system-ui';ctx.textAlign='center';
+  ctx.fillText('N',center,13);
+  ctx.restore();
+}
+
 
 let firstPerson=false, yaw=0, pitch=-0.08;
 const keys={forward:false,back:false,left:false,right:false};
@@ -323,12 +380,12 @@ const panel=document.querySelector('.panel');
 const touchControls=document.querySelector('#touch-controls');
 
 function enterFirstPerson(){
-  firstPerson=true; controls.enabled=false; player.visible=false;
+  firstPerson=true; app.classList.add('first-person'); controls.enabled=false; player.visible=false;
   panel.classList.add('first-person'); touchControls.classList.add('active'); hideFloatingJoystick();
   camera.fov=75; camera.updateProjectionMatrix();
 }
 function exitFirstPerson(){
-  firstPerson=false; controls.enabled=true; player.visible=true;
+  firstPerson=false; app.classList.remove('first-person'); controls.enabled=true; player.visible=true;
   panel.classList.remove('first-person'); touchControls.classList.remove('active'); hideFloatingJoystick(); touchPointers.clear();
   camera.fov=42; camera.updateProjectionMatrix();
   camera.position.set(560,560,700); controls.target.set(0,25,0); controls.update();
@@ -502,7 +559,7 @@ addEventListener('resize',()=>{
 });
 enterFirstPerson();
 let previousTime=performance.now();
-function animate(now=performance.now()){requestAnimationFrame(animate);const dt=Math.min((now-previousTime)/1000,.05);previousTime=now;if(firstPerson)updatePlayer(dt);else controls.update();renderer.render(scene,camera);}
+function animate(now=performance.now()){requestAnimationFrame(animate);const dt=Math.min((now-previousTime)/1000,.05);previousTime=now;if(firstPerson)updatePlayer(dt);else controls.update();drawMinimap(now);renderer.render(scene,camera);}
 animate();
 document.querySelector('#loading').classList.add('hidden');
 
