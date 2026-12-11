@@ -630,7 +630,7 @@ const avatarPlatformRing=new THREE.Mesh(new THREE.TorusGeometry(1.07,.018,8,64),
 avatarPlatformRing.rotation.x=Math.PI/2;avatarPlatformRing.position.y=.012;avatarScene.add(avatarPlatformRing);
 function updateAvatarCamera(){
   const targetY=1.02;
-  avatarCamera.position.set(0,targetY+Math.sin(avatarPitch)*avatarDistance,Math.cos(avatarPitch)*avatarDistance);
+  avatarCamera.position.set(0,targetY+Math.sin(avatarPitch)*avatarDistance,-Math.cos(avatarPitch)*avatarDistance);
   avatarCamera.lookAt(0,targetY,0);
 }
 function makeAvatarMaterial(color,roughness=.88){return new THREE.MeshStandardMaterial({color,roughness});}
@@ -716,7 +716,9 @@ function openProfile(){
   buildAvatar();
   avatarStage.appendChild(renderer.domElement);
   const width=Math.max(1,avatarStage.clientWidth),height=Math.max(1,avatarStage.clientHeight);
-  renderer.setSize(width,height,false);
+  // setSize(..., true) updates both the drawing buffer and the canvas CSS size;
+  // otherwise the old full-screen inline dimensions spill over the editor panel.
+  renderer.setSize(width,height,true);
   avatarCamera.aspect=width/height;avatarCamera.updateProjectionMatrix();
   profilePreviousControlsEnabled=controls.enabled;
   controls.enabled=false;
@@ -728,7 +730,7 @@ function closeProfile(){
   profileScreen.setAttribute('aria-hidden','true');
   app.classList.remove('profile-open');
   viewport.appendChild(renderer.domElement);
-  renderer.setSize(innerWidth,innerHeight);
+  renderer.setSize(innerWidth,innerHeight,true);
   camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
   controls.enabled=profilePreviousControlsEnabled;
   if(controls.enabled)controls.update();
@@ -806,7 +808,7 @@ document.querySelector('#trees').addEventListener('change',e=>treeGroup.visible=
 
 addEventListener('resize',()=>{
   camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix();
-  if(profileOpen){const width=Math.max(1,avatarStage.clientWidth),height=Math.max(1,avatarStage.clientHeight);renderer.setSize(width,height,false);avatarCamera.aspect=width/height;avatarCamera.updateProjectionMatrix();}
+  if(profileOpen){const width=Math.max(1,avatarStage.clientWidth),height=Math.max(1,avatarStage.clientHeight);renderer.setSize(width,height,true);avatarCamera.aspect=width/height;avatarCamera.updateProjectionMatrix();}
   else renderer.setSize(innerWidth,innerHeight);
 });
 enterFirstPerson();
