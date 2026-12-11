@@ -47,3 +47,5 @@
  #map-mode-panel{max-width:calc(100% - 86px)}
  .map-mode-actions button{font-size:13px;padding:10px 12px}
 }
+
+.panel.first-person{display:none}
