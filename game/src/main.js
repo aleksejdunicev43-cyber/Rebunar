@@ -415,7 +415,7 @@ function updateJoystick(e){
 }
 function startJump(){if(jumpHeight<=0.01)jumpVelocity=6.2;}
 renderer.domElement.addEventListener('pointerdown',e=>{
-  if(!firstPerson||mapMode)return;
+  if(!firstPerson||mapMode||profileOpen)return;
   e.preventDefault(); renderer.domElement.setPointerCapture(e.pointerId);
   if(e.clientX<innerWidth*.5 && joystick.pointerId===null){
     joystick.pointerId=e.pointerId; showFloatingJoystick(e.clientX,e.clientY);
@@ -551,6 +551,7 @@ document.querySelector('#map-button').addEventListener('click',()=>{
 
 // Profile and avatar preview share the existing WebGL renderer. This avoids
 // creating a second WebGL context on memory-constrained phones.
+let profileOpen=false;
 const profileScreen=document.querySelector('#profile-screen');
 const profileButton=document.querySelector('#profile-button');
 const profileBack=document.querySelector('#profile-back');
@@ -629,7 +630,7 @@ function avatarMesh(geometry,material,x,y,z,parent=avatarRoot){
 }
 function buildAvatar(){
   while(avatarRoot.children.length){
-    const old=avatarRoot.children.pop();
+    const old=avatarRoot.children[avatarRoot.children.length-1];avatarRoot.remove(old);
     old.traverse(obj=>{if(obj.geometry)obj.geometry.dispose();if(obj.material){for(const m of (Array.isArray(obj.material)?obj.material:[obj.material]))m.dispose();}});
   }
   const skinColors={light:0xe2b995,medium:0xc9926e,tan:0x986548,deep:0x603e30};
@@ -696,6 +697,7 @@ function buildAvatar(){
 function openProfile(){
   if(profileOpen)return;
   profileOpen=true;
+  hideFloatingJoystick();touchPointers.clear();
   app.classList.add('profile-open');
   profileScreen.classList.add('open');
   profileScreen.setAttribute('aria-hidden','false');
@@ -717,7 +719,7 @@ function closeProfile(){
   renderer.setSize(innerWidth,innerHeight);
   camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
   controls.enabled=!firstPerson&&!mapMode;
-  controls.update();
+  if(controls.enabled)controls.update();
 }
 profileButton.addEventListener('click',openProfile);
 profileBack.addEventListener('click',closeProfile);
