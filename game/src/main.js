@@ -545,9 +545,8 @@ function closeMapMode(){
   }
   savedMapView=null;
 }
-document.querySelector('#map-button').addEventListener('click',()=>{
-  if(mapMode)closeMapMode();else openMapMode();
-});
+document.querySelector('#minimap-button').addEventListener('click',()=>{if(!mapMode)openMapMode();});
+document.querySelector('#map-back-button').addEventListener('click',()=>{if(mapMode)closeMapMode();});
 
 // Profile and avatar preview share the existing WebGL renderer. This avoids
 // creating a second WebGL context on memory-constrained phones.
