@@ -7,7 +7,7 @@
   <meta name="screen-orientation" content="landscape">
   <link rel="manifest" href="./manifest.webmanifest">
   <title>Game — Hex terrain prototype</title>
-  <link rel="stylesheet" href="./src/style.css?v=profile-v1">
+  <link rel="stylesheet" href="./src/style.css?v=profile-v2">
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js"}}</script>
 </head>
 <body>
@@ -65,7 +65,7 @@
         <section class="profile-page active" data-profile-page="overview">
           <div class="profile-player-card">
             <button id="profile-avatar-frame" class="profile-avatar-frame" type="button" aria-label="Изменить рамку аватара">
-              <img id="profile-avatar-frame-image" alt="">
+              <img id="profile-avatar-frame-image" src="./assets/profile/avatar-frame.png" alt="" onload="this.style.display='block';document.querySelector('#profile-avatar-frame-placeholder').style.display='none'" onerror="this.style.display='none'">
               <span id="profile-avatar-frame-placeholder">♙</span>
             </button>
             <div class="profile-player-meta">
@@ -73,7 +73,7 @@
               <div class="profile-player-id-row">ID: <span id="profile-player-id">RBNR-LOCAL</span><button id="profile-copy-id" type="button" aria-label="Скопировать ID">▢</button></div>
               <button id="profile-team-card" class="profile-team-card" type="button"><span class="team-crest">♧</span><span><b>Без альянса</b><small>Нажми, чтобы узнать об альянсах</small></span><i>›</i></button>
             </div>
-            <button id="profile-emblem" class="profile-emblem" type="button" aria-label="Изменить герб"><img id="profile-emblem-image" alt=""><span>♧</span></button>
+            <button id="profile-emblem" class="profile-emblem" type="button" aria-label="Изменить герб"><img id="profile-emblem-image" src="./assets/profile/emblem.png" alt="" onload="this.style.display='block'" onerror="this.style.display='none'"><span>♧</span></button>
           </div>
     
           <div class="profile-level-row"><b>Уровень игрока: <span id="profile-level">1</span></b><span id="profile-xp-label">0 / 100</span></div>
@@ -179,6 +179,6 @@
   </script>
   </main>
   <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}</script>
-  <script type="module" src="./src/main.js?v=profile-v1"></script>
+  <script type="module" src="./src/main.js?v=profile-v2"></script>
 </body>
 </html>
