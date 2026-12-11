@@ -7,7 +7,7 @@
   <meta name="screen-orientation" content="landscape">
   <link rel="manifest" href="./manifest.webmanifest">
   <title>Game — Hex terrain prototype</title>
-  <link rel="stylesheet" href="./src/style.css?v=controls2">
+  <link rel="stylesheet" href="./src/style.css?v=minimap1">
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js"}}</script>
 </head>
 <body>
@@ -26,11 +26,11 @@
     </section>
     <div id="touch-controls" aria-label="Управление персонажем">
       <div id="joystick-base" aria-label="Джойстик движения"><div id="joystick-knob"></div></div>
-      <button id="jump-button" aria-label="Прыжок">Прыжок</button>
       <div class="look-hint">Веди пальцем по правой части экрана, чтобы осматриваться</div>
     </div>
     <button id="fullscreen-button" aria-label="Полный экран" title="Полный экран">⛶</button>
     <button id="map-button" aria-label="Открыть карту" title="Карта">⌖</button>
+    <button id="minimap-button" aria-label="Развернуть мини-карту" title="Развернуть карту"><canvas id="minimap-canvas" width="180" height="180"></canvas><span class="minimap-label">N</span></button>
     <div id="loading">Загрузка 3D-сцены…</div>
   <script>
     function showGameError(message){
@@ -43,6 +43,6 @@
   </script>
   </main>
   <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}</script>
-  <script type="module" src="./src/main.js?v=controls2"></script>
+  <script type="module" src="./src/main.js?v=minimap1"></script>
 </body>
 </html>
