@@ -197,3 +197,13 @@
  #fullscreen-button{right:66px!important}
  #map-button{right:10px!important}
 }
+
+/* Unified map navigation */
+#map-button{display:none!important}
+#map-back-button{display:none;position:absolute;left:14px;top:14px;z-index:36;width:52px;height:52px;padding:0;border-radius:14px;place-items:center;background:rgba(16,28,28,.94);border:2px solid rgba(205,229,210,.88);color:#f0f5ef;font-size:29px;line-height:1;box-shadow:0 4px 18px #0009;touch-action:manipulation;pointer-events:auto}
+#app.map-mode #map-back-button{display:grid!important}
+#app.map-mode #profile-button{display:none!important}
+#app.map-mode #minimap-button{display:none!important}
+#app.map-mode #fullscreen-button{display:grid!important}
+#minimap-button{cursor:pointer;touch-action:manipulation}
+@media(max-height:520px) and (orientation:landscape){#map-back-button{top:10px;width:46px;height:46px;left:10px}}
