@@ -49,3 +49,8 @@
 }
 
 .panel.first-person{display:none}
+
+/* Clean map screen: only the two persistent top-right controls remain. */
+#app.map-mode .panel,#app.map-mode #touch-controls,#app.map-mode #map-mode-panel{display:none!important}
+#map-mode-panel{display:none!important}
+#map-button{touch-action:manipulation}
