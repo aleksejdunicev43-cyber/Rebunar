@@ -7,7 +7,7 @@
   <meta name="screen-orientation" content="landscape">
   <link rel="manifest" href="./manifest.webmanifest">
   <title>Game — Hex terrain prototype</title>
-  <link rel="stylesheet" href="./src/style.css?v=minimap1">
+  <link rel="stylesheet" href="./src/style.css?v=profile1">
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js"}}</script>
 </head>
 <body>
@@ -28,9 +28,31 @@
       <div id="joystick-base" aria-label="Джойстик движения"><div id="joystick-knob"></div></div>
       <div class="look-hint">Веди пальцем по правой части экрана, чтобы осматриваться</div>
     </div>
+    <button id="profile-button" aria-label="Открыть профиль" title="Профиль"><img id="profile-avatar-image" alt=""><span id="profile-avatar-placeholder">♙</span></button>
     <button id="fullscreen-button" aria-label="Полный экран" title="Полный экран">⛶</button>
     <button id="map-button" aria-label="Открыть карту" title="Карта">⌖</button>
     <button id="minimap-button" aria-label="Развернуть мини-карту" title="Развернуть карту"><canvas id="minimap-canvas" width="180" height="180"></canvas><span class="minimap-label">N</span></button>
+    <section id="profile-screen" aria-hidden="true">
+      <header class="profile-header">
+        <button id="profile-back" type="button" aria-label="Назад">←</button>
+        <div class="profile-heading"><strong>Профиль</strong><span>Твой персонаж и внешность</span></div>
+        <button id="profile-photo-button" type="button">＋ Фото</button>
+        <input id="profile-photo-input" type="file" accept="image/*" hidden>
+      </header>
+      <div id="avatar-stage" aria-label="3D-персонаж. Проведи пальцем, чтобы вращать.">
+        <div class="avatar-stage-caption">ПРОСМОТР ПЕРСОНАЖА</div>
+        <div class="avatar-stage-hint">Проведи пальцем — вращение · прокрути — масштаб</div>
+      </div>
+      <aside class="profile-editor">
+        <div class="profile-section-title">ПЕРСОНАЖ</div>
+        <label class="profile-field">Имя персонажа<input id="profile-name" type="text" maxlength="24" autocomplete="off" placeholder="Игрок"></label>
+        <label class="profile-field">Причёска<select id="avatar-hair-style"><option value="short">Короткая</option><option value="medium">Средняя</option><option value="long">Длинная</option><option value="buzz">Очень короткая</option></select></label>
+        <label class="profile-field">Цвет волос<select id="avatar-hair-color"><option value="black">Чёрный</option><option value="brown">Тёмно-коричневый</option><option value="blond">Светлый</option><option value="red">Рыжий</option><option value="silver">Серебристый</option></select></label>
+        <label class="profile-field">Тон кожи<select id="avatar-skin"><option value="light">Светлый</option><option value="medium">Средний</option><option value="tan">Смуглый</option><option value="deep">Тёмный</option></select></label>
+        <label class="profile-field">Одежда<select id="avatar-outfit"><option value="blue">Сине-серая</option><option value="green">Зелёная</option><option value="black">Тёмная</option><option value="red">Бордовая</option></select></label>
+        <div class="profile-photo-actions"><button id="profile-remove-photo" type="button">Удалить фото</button><span id="profile-save-status" role="status">Изменения сохраняются на устройстве</span></div>
+      </aside>
+    </section>
     <div id="loading">Загрузка 3D-сцены…</div>
   <script>
     function showGameError(message){
@@ -43,6 +65,6 @@
   </script>
   </main>
   <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}</script>
-  <script type="module" src="./src/main.js?v=minimap1"></script>
+  <script type="module" src="./src/main.js?v=profile1"></script>
 </body>
 </html>

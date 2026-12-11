@@ -548,6 +548,243 @@ function closeMapMode(){
 document.querySelector('#map-button').addEventListener('click',()=>{
   if(mapMode)closeMapMode();else openMapMode();
 });
+
+// Profile and avatar preview share the existing WebGL renderer. This avoids
+// creating a second WebGL context on memory-constrained phones.
+const profileScreen=document.querySelector('#profile-screen');
+const profileButton=document.querySelector('#profile-button');
+const profileBack=document.querySelector('#profile-back');
+const profilePhotoButton=document.querySelector('#profile-photo-button');
+const profilePhotoInput=document.querySelector('#profile-photo-input');
+const profilePhotoImage=document.querySelector('#profile-avatar-image');
+const profilePhotoPlaceholder=document.querySelector('#profile-avatar-placeholder');
+const profileRemovePhoto=document.querySelector('#profile-remove-photo');
+const profileNameInput=document.querySelector('#profile-name');
+const profileSaveStatus=document.querySelector('#profile-save-status');
+const avatarStage=document.querySelector('#avatar-stage');
+const avatarConfig={
+  hairStyle:document.querySelector('#avatar-hair-style'),
+  hairColor:document.querySelector('#avatar-hair-color'),
+  skin:document.querySelector('#avatar-skin'),
+  outfit:document.querySelector('#avatar-outfit')
+};
+const PROFILE_KEY='hex-game-profile-v1';
+const profileDefaults={name:'Игрок',photo:'',hairStyle:'short',hairColor:'black',skin:'light',outfit:'blue'};
+let profileData={...profileDefaults};
+try{
+  const saved=JSON.parse(localStorage.getItem(PROFILE_KEY)||'null');
+  if(saved&&typeof saved==='object')profileData={...profileDefaults,...saved};
+}catch(_err){}
+function saveProfile(){
+  try{
+    localStorage.setItem(PROFILE_KEY,JSON.stringify(profileData));
+    profileSaveStatus.textContent='Сохранено на этом устройстве';
+    return true;
+  }catch(_err){
+    profileSaveStatus.textContent='Не удалось сохранить: возможно, не хватает места';
+    return false;
+  }
+}
+function applyProfileUI(){
+  profileNameInput.value=profileData.name||'';
+  for(const [key,control] of Object.entries(avatarConfig))control.value=profileData[key]||profileDefaults[key];
+  if(profileData.photo){
+    profilePhotoImage.src=profileData.photo;
+    profilePhotoImage.style.display='block';
+    profilePhotoPlaceholder.style.display='none';
+  }else{
+    profilePhotoImage.removeAttribute('src');
+    profilePhotoImage.style.display='none';
+    profilePhotoPlaceholder.style.display='block';
+  }
+  profileRemovePhoto.disabled=!profileData.photo;
+  profileRemovePhoto.style.opacity=profileData.photo?'1':'.45';
+}
+const avatarScene=new THREE.Scene();
+avatarScene.background=new THREE.Color(0x1b2b27);
+avatarScene.add(new THREE.HemisphereLight(0xe4f0e6,0x596354,2.1));
+const avatarKey=new THREE.DirectionalLight(0xffe6c8,2.5);
+avatarKey.position.set(-3,6,5);avatarKey.castShadow=true;avatarScene.add(avatarKey);
+const avatarFill=new THREE.DirectionalLight(0xb4d9ed,1.05);
+avatarFill.position.set(4,2,-4);avatarScene.add(avatarFill);
+const avatarCamera=new THREE.PerspectiveCamera(34,1,.1,50);
+let avatarDistance=4.2,avatarPitch=-.035,avatarDragging=null;
+const avatarRoot=new THREE.Group();
+avatarScene.add(avatarRoot);
+const avatarFloor=new THREE.Mesh(new THREE.CircleGeometry(5,64),new THREE.MeshStandardMaterial({color:0x263a32,roughness:1}));
+avatarFloor.rotation.x=-Math.PI/2;avatarFloor.position.y=-.12;avatarFloor.receiveShadow=true;avatarScene.add(avatarFloor);
+const avatarPlatform=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.12,.12,48),new THREE.MeshStandardMaterial({color:0x526b58,roughness:.72,metalness:.08}));
+avatarPlatform.position.y=-.055;avatarPlatform.receiveShadow=true;avatarPlatform.castShadow=true;avatarScene.add(avatarPlatform);
+const avatarPlatformRing=new THREE.Mesh(new THREE.TorusGeometry(1.07,.018,8,64),new THREE.MeshStandardMaterial({color:0xb5c98d,metalness:.2,roughness:.45}));
+avatarPlatformRing.rotation.x=Math.PI/2;avatarPlatformRing.position.y=.012;avatarScene.add(avatarPlatformRing);
+function updateAvatarCamera(){
+  const targetY=1.02;
+  avatarCamera.position.set(0,targetY+Math.sin(avatarPitch)*avatarDistance,Math.cos(avatarPitch)*avatarDistance);
+  avatarCamera.lookAt(0,targetY,0);
+}
+function makeAvatarMaterial(color,roughness=.88){return new THREE.MeshStandardMaterial({color,roughness});}
+function avatarMesh(geometry,material,x,y,z,parent=avatarRoot){
+  const mesh=new THREE.Mesh(geometry,material);
+  mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
+}
+function buildAvatar(){
+  while(avatarRoot.children.length){
+    const old=avatarRoot.children.pop();
+    old.traverse(obj=>{if(obj.geometry)obj.geometry.dispose();if(obj.material){for(const m of (Array.isArray(obj.material)?obj.material:[obj.material]))m.dispose();}});
+  }
+  const skinColors={light:0xe2b995,medium:0xc9926e,tan:0x986548,deep:0x603e30};
+  const hairColors={black:0x171a1b,brown:0x493024,blond:0xc6a15c,red:0x91452e,silver:0x9a9fa1};
+  const outfitColors={blue:0x496b7d,green:0x456b4c,black:0x343b3c,red:0x713e43};
+  const skin=makeAvatarMaterial(skinColors[profileData.skin]||skinColors.light);
+  const hair=makeAvatarMaterial(hairColors[profileData.hairColor]||hairColors.black);
+  const shirt=makeAvatarMaterial(outfitColors[profileData.outfit]||outfitColors.blue);
+  const pants=makeAvatarMaterial(0x303b43);
+  const shoes=makeAvatarMaterial(0x242a29);
+  const eyes=makeAvatarMaterial(0x25221f,.48);
+  const white=makeAvatarMaterial(0xf0e9dc,.55);
+  const neck=avatarMesh(new THREE.CylinderGeometry(.105,.12,.19,12),skin,0,1.37,0);
+  avatarMesh(new THREE.CapsuleGeometry(.245,.43,5,12),shirt,0,1.02,0);
+  avatarMesh(new THREE.SphereGeometry(.245,16,12),shirt,0,.79,0);
+  // Arms rest naturally at the sides instead of sticking straight out.
+  for(const side of [-1,1]){
+    const arm=avatarMesh(new THREE.CapsuleGeometry(.085,.48,4,10),shirt,side*.305,1.02,0);
+    arm.rotation.z=-side*.08;
+    const hand=avatarMesh(new THREE.SphereGeometry(.09,12,10),skin,side*.32,.70,-.005);
+    const leg=avatarMesh(new THREE.CapsuleGeometry(.105,.48,4,10),pants,side*.125,.39,0);
+    leg.rotation.z=side*.015;
+    avatarMesh(new THREE.SphereGeometry(.125,12,10),shoes,side*.125,.105,-.055);
+    avatarMesh(new THREE.SphereGeometry(.105,12,10),skin,side*.255,1.55,0);
+  }
+  const head=avatarMesh(new THREE.SphereGeometry(1,24,18),skin,0,1.62,0);
+  head.scale.set(.255,.31,.235);
+  // Hair cap and side locks are separate so the hairstyle can be changed.
+  const cap=avatarMesh(new THREE.SphereGeometry(1,20,14),hair,0,1.82,.012);
+  cap.scale.set(.263,.16,.246);
+  const style=profileData.hairStyle||'short';
+  if(style!=='buzz'){
+    const fringe=avatarMesh(new THREE.SphereGeometry(1,14,10),hair,0,1.76,-.19);
+    fringe.scale.set(.17,.085,.075);
+    if(style==='medium'||style==='long'){
+      for(const side of [-1,1]){
+        const lock=avatarMesh(new THREE.CapsuleGeometry(.055,style==='long'?.39:.18,4,8),hair,side*.225,style==='long'?1.49:1.61,.015);
+        lock.rotation.z=side*.06;
+      }
+    }
+    if(style==='long'){
+      const back=avatarMesh(new THREE.SphereGeometry(1,16,12),hair,0,1.49,.12);
+      back.scale.set(.22,.31,.13);
+    }
+  }
+  // Face details point toward the front (-Z).
+  for(const side of [-1,1]){
+    const eyeWhite=avatarMesh(new THREE.SphereGeometry(.044,12,10),white,side*.092,1.65,-.207);
+    eyeWhite.scale.set(1,.82,.48);
+    const pupil=avatarMesh(new THREE.SphereGeometry(.022,10,8),eyes,side*.092,1.65,-.228);
+    pupil.scale.set(1,.9,.55);
+    const brow=avatarMesh(new THREE.CapsuleGeometry(.018,.075,3,6),hair,side*.09,1.715,-.207);
+    brow.rotation.z=side*.08;
+  }
+  const nose=avatarMesh(new THREE.SphereGeometry(.035,10,8),skin,0,1.565,-.239);
+  nose.scale.set(.8,1,.75);
+  const mouthCurve=new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-.052,1.505,-.221),new THREE.Vector3(0,1.495,-.236),new THREE.Vector3(.052,1.505,-.221)
+  ]);
+  avatarMesh(new THREE.TubeGeometry(mouthCurve,8,.008,5,false),makeAvatarMaterial(0x70483c),0,0,0);
+  avatarRoot.position.y=0;
+  updateAvatarCamera();
+}
+function openProfile(){
+  if(profileOpen)return;
+  profileOpen=true;
+  app.classList.add('profile-open');
+  profileScreen.classList.add('open');
+  profileScreen.setAttribute('aria-hidden','false');
+  applyProfileUI();
+  buildAvatar();
+  avatarStage.appendChild(renderer.domElement);
+  const width=Math.max(1,avatarStage.clientWidth),height=Math.max(1,avatarStage.clientHeight);
+  renderer.setSize(width,height,false);
+  avatarCamera.aspect=width/height;avatarCamera.updateProjectionMatrix();
+  controls.enabled=false;
+}
+function closeProfile(){
+  if(!profileOpen)return;
+  profileOpen=false;
+  profileScreen.classList.remove('open');
+  profileScreen.setAttribute('aria-hidden','true');
+  app.classList.remove('profile-open');
+  viewport.appendChild(renderer.domElement);
+  renderer.setSize(innerWidth,innerHeight);
+  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+  controls.enabled=!firstPerson&&!mapMode;
+  controls.update();
+}
+profileButton.addEventListener('click',openProfile);
+profileBack.addEventListener('click',closeProfile);
+profilePhotoButton.addEventListener('click',()=>profilePhotoInput.click());
+profilePhotoInput.addEventListener('change',()=>{
+  const file=profilePhotoInput.files?.[0];
+  if(!file)return;
+  if(!file.type.startsWith('image/')){profileSaveStatus.textContent='Выбери файл изображения.';return;}
+  if(file.size>12*1024*1024){profileSaveStatus.textContent='Файл слишком большой. Максимум 12 МБ.';return;}
+  const reader=new FileReader();
+  reader.onload=()=>{
+    const image=new Image();
+    image.onload=()=>{
+      const scale=Math.min(1,512/Math.max(image.width,image.height));
+      const canvas=document.createElement('canvas');
+      canvas.width=Math.max(1,Math.round(image.width*scale));
+      canvas.height=Math.max(1,Math.round(image.height*scale));
+      const ctx=canvas.getContext('2d');
+      ctx.drawImage(image,0,0,canvas.width,canvas.height);
+      profileData.photo=canvas.toDataURL('image/jpeg',.82);
+      applyProfileUI();saveProfile();
+    };
+    image.onerror=()=>{profileSaveStatus.textContent='Не удалось прочитать это изображение.';};
+    image.src=reader.result;
+  };
+  reader.onerror=()=>{profileSaveStatus.textContent='Не удалось открыть файл.';};
+  reader.readAsDataURL(file);
+  profilePhotoInput.value='';
+});
+profileRemovePhoto.addEventListener('click',()=>{
+  profileData.photo='';applyProfileUI();saveProfile();
+});
+profileNameInput.addEventListener('change',()=>{
+  profileData.name=profileNameInput.value.trim().slice(0,24)||'Игрок';
+  profileNameInput.value=profileData.name;saveProfile();
+});
+for(const [key,control] of Object.entries(avatarConfig)){
+  control.addEventListener('change',()=>{
+    profileData[key]=control.value;buildAvatar();saveProfile();
+  });
+}
+renderer.domElement.addEventListener('pointerdown',e=>{
+  if(!profileOpen)return;
+  avatarDragging={id:e.pointerId,x:e.clientX,y:e.clientY};
+  renderer.domElement.setPointerCapture(e.pointerId);
+  e.preventDefault();
+});
+renderer.domElement.addEventListener('pointermove',e=>{
+  if(!profileOpen||!avatarDragging||avatarDragging.id!==e.pointerId)return;
+  const dx=e.clientX-avatarDragging.x,dy=e.clientY-avatarDragging.y;
+  avatarDragging.x=e.clientX;avatarDragging.y=e.clientY;
+  avatarRoot.rotation.y+=dx*.012;
+  avatarPitch=THREE.MathUtils.clamp(avatarPitch+dy*.004,-.38,.38);
+  updateAvatarCamera();
+});
+function endAvatarDrag(e){if(avatarDragging&&avatarDragging.id===e.pointerId)avatarDragging=null;}
+renderer.domElement.addEventListener('pointerup',endAvatarDrag);
+renderer.domElement.addEventListener('pointercancel',endAvatarDrag);
+renderer.domElement.addEventListener('wheel',e=>{
+  if(!profileOpen)return;
+  e.preventDefault();
+  avatarDistance=THREE.MathUtils.clamp(avatarDistance+Math.sign(e.deltaY)*.22,2.8,6.2);
+  updateAvatarCamera();
+},{passive:false});
+addEventListener('keydown',e=>{if(profileOpen&&e.key==='Escape')closeProfile();});
+applyProfileUI();
+
 document.querySelector('#hex').addEventListener('change',e=>{boundary.visible=e.target.checked;neighbors.visible=e.target.checked;});
 document.querySelector('#spawns').addEventListener('change',e=>{spawnGroup.visible=e.target.checked;spawnRing.visible=e.target.checked;});
 document.querySelector('#cave').addEventListener('change',e=>caveGroup.visible=e.target.checked);
@@ -555,11 +792,12 @@ document.querySelector('#trees').addEventListener('change',e=>treeGroup.visible=
 
 addEventListener('resize',()=>{
   camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth,innerHeight);
+  if(profileOpen){const width=Math.max(1,avatarStage.clientWidth),height=Math.max(1,avatarStage.clientHeight);renderer.setSize(width,height,false);avatarCamera.aspect=width/height;avatarCamera.updateProjectionMatrix();}
+  else renderer.setSize(innerWidth,innerHeight);
 });
 enterFirstPerson();
 let previousTime=performance.now();
-function animate(now=performance.now()){requestAnimationFrame(animate);const dt=Math.min((now-previousTime)/1000,.05);previousTime=now;if(firstPerson)updatePlayer(dt);else controls.update();drawMinimap(now);renderer.render(scene,camera);}
+function animate(now=performance.now()){requestAnimationFrame(animate);const dt=Math.min((now-previousTime)/1000,.05);previousTime=now;if(profileOpen){renderer.render(avatarScene,avatarCamera);}else{if(firstPerson)updatePlayer(dt);else controls.update();drawMinimap(now);renderer.render(scene,camera);}}
 animate();
 document.querySelector('#loading').classList.add('hidden');
 
