@@ -34,3 +34,16 @@
 .map-mode-actions button.selected{background:#527b59;border-color:#b8d7a8}
 #app.map-mode .panel,#app.map-mode #touch-controls{visibility:hidden}
 @media(max-width:520px){#map-mode-panel{left:10px;top:10px;padding:10px;max-width:calc(100% - 76px)}.map-mode-actions button{padding:7px 8px;font-size:11px}}
+
+/* Top-right controls: fullscreen first, map at the far right. */
+#fullscreen-button{right:76px;top:14px;width:54px;height:54px;border-radius:14px;font-size:31px}
+#map-button{right:14px;top:14px;width:54px;height:54px;border-radius:50%;font-size:30px}
+#map-mode-panel{max-width:min(560px,calc(100% - 150px))}
+.map-mode-actions button{font-size:14px;padding:11px 14px}
+.panel .controls{display:none}
+@media(max-width:520px){
+ #fullscreen-button{right:78px;width:52px;height:52px}
+ #map-button{right:12px;width:52px;height:52px}
+ #map-mode-panel{max-width:calc(100% - 86px)}
+ .map-mode-actions button{font-size:13px;padding:10px 12px}
+}
