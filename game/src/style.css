@@ -177,3 +177,23 @@
  .profile-field input,.profile-field select{min-height:32px}
  .avatar-stage-hint{bottom:7px}
 }
+
+
+/* Keep essential game actions above the renderer and touch overlay. */
+#fullscreen-button,#map-button{
+  position:absolute!important;top:14px!important;z-index:35!important;
+  display:grid!important;visibility:visible!important;opacity:1!important;
+  place-items:center!important;pointer-events:auto!important;
+  color:#f0f5ef!important;background:rgba(16,28,28,.94)!important;
+  border:2px solid rgba(205,229,210,.88)!important;
+  box-shadow:0 4px 18px #0009!important;
+}
+#fullscreen-button{right:78px!important;width:52px!important;height:52px!important;font-size:30px!important}
+#map-button{right:12px!important;width:52px!important;height:52px!important;font-size:29px!important;border-radius:50%!important}
+#app.profile-open #fullscreen-button,#app.profile-open #map-button{display:none!important}
+#app.map-mode #fullscreen-button{display:grid!important}
+@media(max-height:520px) and (orientation:landscape){
+ #fullscreen-button,#map-button{top:10px!important;width:46px!important;height:46px!important}
+ #fullscreen-button{right:66px!important}
+ #map-button{right:10px!important}
+}
