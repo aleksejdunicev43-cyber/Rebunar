@@ -7,7 +7,7 @@
   <meta name="screen-orientation" content="landscape">
   <link rel="manifest" href="./manifest.webmanifest">
   <title>Game — Hex terrain prototype</title>
-  <link rel="stylesheet" href="./src/style.css?v=map-4">
+  <link rel="stylesheet" href="./src/style.css?v=map-5">
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js"}}</script>
 </head>
 <body>
@@ -42,8 +42,17 @@
     <button id="fullscreen-button" aria-label="Полный экран" title="Полный экран">⛶</button>
     <button id="map-button" aria-label="Открыть карту" title="Карта">⌖</button>
     <div id="loading">Загрузка 3D-сцены…</div>
+  <script>
+    function showGameError(message){
+      const box=document.querySelector('#loading');
+      if(box){box.classList.remove('hidden');box.style.cssText='display:block;top:50%;left:50%;transform:translate(-50%,-50%);max-width:90vw;white-space:pre-wrap;background:#301b1b;color:#fff;padding:18px;border:1px solid #d77;border-radius:12px;z-index:2000';
+      box.textContent='Не удалось запустить 3D-сцену. Ошибка: '+message;}
+    }
+    window.addEventListener('error',e=>showGameError(e.message||'ошибка загрузки скрипта'));
+    window.addEventListener('unhandledrejection',e=>showGameError(e.reason?.message||String(e.reason||'ошибка модуля')));
+  </script>
   </main>
   <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}</script>
-  <script type="module" src="./src/main.js?v=map-4"></script>
+  <script type="module" src="./src/main.js?v=map-5"></script>
 </body>
 </html>
