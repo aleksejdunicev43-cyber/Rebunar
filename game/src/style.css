@@ -91,3 +91,11 @@
   border:2px solid rgba(225,245,230,.9)!important;
   box-shadow:0 5px 24px #000b!important;
 }
+
+
+/* Floating first-person joystick: appears under the left-side touch point. */
+#touch-controls.active{display:block!important;pointer-events:none!important;z-index:20!important}
+#joystick-base{display:none;position:fixed;left:0;top:0;bottom:auto;width:clamp(112px,20vh,158px);height:clamp(112px,20vh,158px);transform:translate(-50%,-50%);pointer-events:none!important;touch-action:none}
+#joystick-base.visible{display:block!important}
+#joystick-knob{pointer-events:none!important}
+#jump-button,.look-hint{display:none!important}
