@@ -7,7 +7,7 @@
   <meta name="screen-orientation" content="landscape">
   <link rel="manifest" href="./manifest.webmanifest">
   <title>Game — Hex terrain prototype</title>
-  <link rel="stylesheet" href="./src/style.css?v=map-5">
+  <link rel="stylesheet" href="./src/style.css?v=map-6">
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js"}}</script>
 </head>
 <body>
@@ -29,16 +29,6 @@
       <button id="jump-button" aria-label="Прыжок">Прыжок</button>
       <div class="look-hint">Веди пальцем по правой части экрана, чтобы осматриваться</div>
     </div>
-    <div id="map-mode-panel" aria-label="Режим карты">
-      <div class="map-mode-title">КАРТА РЕГИОНА</div>
-      <p>Выбери, как осматривать местность</p>
-      <div class="map-mode-actions">
-        <button id="map-top-view" class="selected">Сверху</button>
-        <button id="map-overview">Обзор</button>
-        <button id="map-first-person">В игру · 1-е лицо</button>
-        <button id="map-close">Закрыть карту</button>
-      </div>
-    </div>
     <button id="fullscreen-button" aria-label="Полный экран" title="Полный экран">⛶</button>
     <button id="map-button" aria-label="Открыть карту" title="Карта">⌖</button>
     <div id="loading">Загрузка 3D-сцены…</div>
@@ -53,6 +43,6 @@
   </script>
   </main>
   <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}</script>
-  <script type="module" src="./src/main.js?v=map-5"></script>
+  <script type="module" src="./src/main.js?v=map-6"></script>
 </body>
 </html>
