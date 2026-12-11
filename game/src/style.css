@@ -24,7 +24,7 @@
 @media (orientation:landscape){#rotate-screen{display:none}}
 
 /* Map mode: a dedicated top-down view of the same live world. */
-#map-button{position:absolute;right:68px;top:14px;z-index:5;width:44px;height:44px;padding:0;border-radius:12px;background:rgba(16,28,28,.82);font-size:25px;line-height:1;display:grid;place-items:center}
+
 #map-mode-panel{display:none;position:absolute;left:14px;top:14px;z-index:6;max-width:min(440px,calc(100% - 110px));padding:13px 15px;border:1px solid rgba(180,210,190,.45);border-radius:14px;background:rgba(16,28,28,.93);box-shadow:0 8px 26px #0006;backdrop-filter:blur(8px)}
 #map-mode-panel.active{display:block}
 .map-mode-title{font-size:13px;font-weight:800;letter-spacing:.08em;color:#b9d8bd}
@@ -37,13 +37,13 @@
 
 /* Top-right controls: fullscreen first, map at the far right. */
 #fullscreen-button{right:76px;top:14px;width:54px;height:54px;border-radius:14px;font-size:31px}
-#map-button{right:14px;top:14px;width:54px;height:54px;border-radius:50%;font-size:30px}
+
 #map-mode-panel{max-width:min(560px,calc(100% - 150px))}
 .map-mode-actions button{font-size:14px;padding:11px 14px}
 .panel .controls{display:none}
 @media(max-width:520px){
  #fullscreen-button{right:78px;width:52px;height:52px}
- #map-button{right:12px;width:52px;height:52px}
+ 
  #map-mode-panel{max-width:calc(100% - 86px)}
  .map-mode-actions button{font-size:13px;padding:10px 12px}
 }
@@ -53,7 +53,7 @@
 /* Clean map screen: only the two persistent top-right controls remain. */
 #app.map-mode .panel,#app.map-mode #touch-controls,#app.map-mode #map-mode-panel{display:none!important}
 #map-mode-panel{display:none!important}
-#map-button{touch-action:manipulation}
+
 
 
 /* Mobile first-person controls: force the touch UI above the scene. */
@@ -180,26 +180,19 @@
 
 
 /* Keep essential game actions above the renderer and touch overlay. */
-#fullscreen-button,#map-button{
-  position:absolute!important;top:14px!important;z-index:35!important;
-  display:grid!important;visibility:visible!important;opacity:1!important;
-  place-items:center!important;pointer-events:auto!important;
-  color:#f0f5ef!important;background:rgba(16,28,28,.94)!important;
-  border:2px solid rgba(205,229,210,.88)!important;
-  box-shadow:0 4px 18px #0009!important;
-}
+#fullscreen-button,
 #fullscreen-button{right:78px!important;width:52px!important;height:52px!important;font-size:30px!important}
-#map-button{right:12px!important;width:52px!important;height:52px!important;font-size:29px!important;border-radius:50%!important}
-#app.profile-open #fullscreen-button,#app.profile-open #map-button{display:none!important}
+
+#app.profile-open #fullscreen-button,#app.profile-open 
 #app.map-mode #fullscreen-button{display:grid!important}
 @media(max-height:520px) and (orientation:landscape){
- #fullscreen-button,#map-button{top:10px!important;width:46px!important;height:46px!important}
+ #fullscreen-button,
  #fullscreen-button{right:66px!important}
- #map-button{right:10px!important}
+ 
 }
 
 /* Unified map navigation */
-#map-button{display:none!important}
+
 #map-back-button{display:none;position:absolute;left:14px;top:14px;z-index:36;width:52px;height:52px;padding:0;border-radius:14px;place-items:center;background:rgba(16,28,28,.94);border:2px solid rgba(205,229,210,.88);color:#f0f5ef;font-size:29px;line-height:1;box-shadow:0 4px 18px #0009;touch-action:manipulation;pointer-events:auto}
 #app.map-mode #map-back-button{display:grid!important}
 #app.map-mode #profile-button{display:none!important}
@@ -207,3 +200,7 @@
 #app.map-mode #fullscreen-button{display:grid!important}
 #minimap-button{cursor:pointer;touch-action:manipulation}
 @media(max-height:520px) and (orientation:landscape){#map-back-button{top:10px;width:46px;height:46px;left:10px}}
+
+/* The minimap is the only map entry point; no legacy top-down toggle remains. */
+#map-button,#mode-toggle{display:none!important}
+#app.first-person #minimap-button{display:block!important;pointer-events:auto!important;z-index:35!important}
