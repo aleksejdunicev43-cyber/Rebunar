@@ -8,7 +8,7 @@ scene.fog = new THREE.Fog(0x17232b, 850, 1900);
 
 const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 5000);
 camera.position.set(560, 560, 700);
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
@@ -591,6 +591,7 @@ function saveProfile(){
 }
 function applyProfileUI(){
   profileNameInput.value=profileData.name||'';
+  const shownName=document.querySelector('#profile-player-name');if(shownName)shownName.textContent=profileData.name||'Игрок';
   for(const [key,control] of Object.entries(avatarConfig))control.value=profileData[key]||profileDefaults[key];
   if(profileData.photo){
     profilePhotoImage.src=profileData.photo;
@@ -611,7 +612,7 @@ function applyProfileUI(){
   profileRemovePhoto.style.opacity=profileData.photo?'1':'.45';
 }
 const avatarScene=new THREE.Scene();
-avatarScene.background=new THREE.Color(0x1b2b27);
+avatarScene.background=null;
 avatarScene.add(new THREE.HemisphereLight(0xe4f0e6,0x596354,2.1));
 const avatarKey=new THREE.DirectionalLight(0xffe6c8,2.5);
 avatarKey.position.set(-3,6,5);avatarKey.castShadow=true;avatarScene.add(avatarKey);
@@ -798,6 +799,61 @@ renderer.domElement.addEventListener('wheel',e=>{
   updateAvatarCamera();
 },{passive:false});
 addEventListener('keydown',e=>{if(profileOpen&&e.key==='Escape')closeProfile();});
+
+// Profile navigation and all visible profile actions.
+const profileModal=document.querySelector('#profile-modal');
+const profileModalTitle=document.querySelector('#profile-modal-title');
+const profileModalText=document.querySelector('#profile-modal-text');
+const profileModalActions=document.querySelector('#profile-modal-actions');
+const profilePlayerId=document.querySelector('#profile-player-id');
+const PLAYER_ID_KEY='rebunar-local-player-id';
+let localPlayerId=localStorage.getItem(PLAYER_ID_KEY);
+if(!localPlayerId){localPlayerId='RBNR-'+Math.random().toString(36).slice(2,10).toUpperCase();try{localStorage.setItem(PLAYER_ID_KEY,localPlayerId);}catch(_err){}}
+profilePlayerId.textContent=localPlayerId;
+function showProfileModal(title,message,actions=[]){
+  profileModalTitle.textContent=title;profileModalText.textContent=message;profileModalActions.replaceChildren();
+  for(const item of actions){const b=document.createElement('button');b.type='button';b.textContent=item.label;b.addEventListener('click',()=>{item.run?.();});profileModalActions.appendChild(b);}
+  profileModal.classList.add('open');profileModal.setAttribute('aria-hidden','false');
+}
+function closeProfileModal(){profileModal.classList.remove('open');profileModal.setAttribute('aria-hidden','true');}
+document.querySelector('#profile-modal-close').addEventListener('click',closeProfileModal);
+profileModal.addEventListener('click',e=>{if(e.target===profileModal)closeProfileModal();});
+function setProfileTab(tab){
+  document.querySelectorAll('[data-profile-tab]').forEach(b=>b.classList.toggle('active',b.dataset.profileTab===tab));
+  document.querySelectorAll('[data-profile-page]').forEach(p=>p.classList.toggle('active',p.dataset.profilePage===tab));
+  avatarStage.classList.toggle('appearance-mode',tab==='appearance');
+}
+document.querySelectorAll('[data-profile-tab]').forEach(b=>b.addEventListener('click',()=>setProfileTab(b.dataset.profileTab)));
+document.querySelectorAll('[data-profile-tab-link]').forEach(b=>b.addEventListener('click',()=>setProfileTab(b.dataset.profileTabLink)));
+document.querySelector('#profile-name-edit').addEventListener('click',()=>{
+  const next=prompt('Какое имя показать в профиле?',profileData.name||'Игрок');
+  if(next===null)return;
+  profileData.name=next.trim().slice(0,24)||'Игрок';applyProfileUI();saveProfile();
+});
+document.querySelector('#profile-copy-id').addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText(localPlayerId);showProfileModal('ID скопирован','Твой локальный ID: '+localPlayerId);}
+  catch(_err){showProfileModal('Твой ID',localPlayerId);}
+});
+document.querySelectorAll('.profile-resource').forEach(b=>b.addEventListener('click',()=>showProfileModal(b.dataset.resource,'Количество ресурса пока не подключено к игровой экономике. Здесь появится баланс и история получения ресурса.')));
+document.querySelectorAll('.profile-stat-card').forEach(b=>b.addEventListener('click',()=>showProfileModal(b.dataset.profileDetail,'Подробная статистика появится здесь, когда соответствующая игровая система будет подключена.')));
+document.querySelectorAll('[data-achievement]').forEach(b=>b.addEventListener('click',()=>showProfileModal(b.dataset.achievement,'Условия и прогресс этого достижения будут рассчитываться по реальным действиям игрока в мире.')));
+document.querySelector('#profile-help').addEventListener('click',()=>showProfileModal('Профиль Rebunar','Здесь собраны твоя игровая карточка, внешний вид персонажа, достижения и показатели развития.'));
+document.querySelector('#profile-avatar-frame').addEventListener('click',()=>showProfileModal('Рамка аватара','Слот рамки подготовлен. Позже сюда подключим выбор и загрузку собственных рамок.'));
+document.querySelector('#profile-emblem').addEventListener('click',()=>showProfileModal('Герб профиля','Слот герба подготовлен. Позже здесь можно будет выбрать эмблему игрока или альянса.'));
+document.querySelector('#profile-team-card').addEventListener('click',()=>setProfileTab('alliance'));
+document.querySelector('#profile-alliance-card').addEventListener('click',()=>setProfileTab('alliance'));
+document.querySelector('#profile-server-card').addEventListener('click',()=>showProfileModal('Сервер','Сейчас игра работает как локальный прототип. Онлайн-сервер и его номер появятся после создания сетевой части.'));
+document.querySelector('#profile-rewards').addEventListener('click',()=>showProfileModal('Награды','Здесь будут отображаться награды за уровень, достижения и участие в развитии мира.'));
+document.querySelector('#profile-share').addEventListener('click',async()=>{
+  const shareText='Мой профиль в Rebunar · '+(profileData.name||'Игрок')+' · '+localPlayerId;
+  if(navigator.share){try{await navigator.share({title:'Профиль Rebunar',text:shareText});}catch(_err){}}
+  else{try{await navigator.clipboard.writeText(shareText);showProfileModal('Профиль скопирован','Текст профиля скопирован.');}catch(_err){showProfileModal('Поделиться профилем',shareText);}}
+});
+document.querySelector('#profile-more').addEventListener('click',()=>showProfileModal('Дополнительно','Дополнительные действия профиля появятся по мере разработки.',[{label:'Настройки',run:()=>{closeProfileModal();setProfileTab('settings');}},{label:'Закрыть',run:closeProfileModal}]));
+document.querySelector('#avatar-rotate-button').addEventListener('click',()=>{avatarRoot.rotation.y+=Math.PI/2;});
+document.querySelector('#profile-reset-view').addEventListener('click',()=>{setProfileTab('overview');showProfileModal('Готово','Отображение профиля возвращено к обзору.');});
+setProfileTab('overview');
+
 applyProfileUI();
 
 document.querySelector('#hex').addEventListener('change',e=>{boundary.visible=e.target.checked;neighbors.visible=e.target.checked;});
