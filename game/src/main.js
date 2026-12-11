@@ -409,8 +409,10 @@ function updatePlayer(dt){
 
 let mapMode=false;
 let savedMapView=null;
-const mapPanel=document.querySelector('#map-mode-panel');
 const app=document.querySelector('#app');
+const savedTouchOne=controls.touches.ONE;
+const savedTouchTwo=controls.touches.TWO;
+const savedRotate=controls.enableRotate;
 function openMapMode(){
   if(mapMode)return;
   savedMapView={
@@ -420,30 +422,39 @@ function openMapMode(){
     up:camera.up.clone(),
     fov:camera.fov,
     target:controls.target.clone(),
-    controlsEnabled:controls.enabled
+    controlsEnabled:controls.enabled,
+    enableRotate:controls.enableRotate,
+    touchOne:controls.touches.ONE,
+    touchTwo:controls.touches.TWO
   };
   mapMode=true;
   firstPerson=false;
-  mapMarker.visible=true;
   player.visible=true;
   mapMarker.visible=true;
-  controls.enabled=false;
   touchControls.classList.remove('active');
   panel.classList.remove('first-person');
   camera.fov=42;
   camera.up.set(0,0,-1);
-  camera.position.set(0,1050,0.01);
-  camera.lookAt(0,0,0);
+  controls.target.set(player.position.x,terrainHeight(player.position.x,player.position.z),player.position.z);
+  camera.position.set(player.position.x,1050,player.position.z+0.01);
+  camera.lookAt(controls.target);
   camera.updateProjectionMatrix();
-  mapPanel.classList.add('active');
+  // In map mode: one finger pans, two fingers pan and zoom. Rotation is disabled
+  // so the map remains north-up and easy to navigate.
+  controls.enabled=true;
+  controls.enablePan=true;
+  controls.enableZoom=true;
+  controls.enableRotate=false;
+  controls.touches.ONE=THREE.TOUCH.PAN;
+  controls.touches.TWO=THREE.TOUCH.DOLLY_PAN;
+  controls.update();
   app.classList.add('map-mode');
   document.querySelector('#map-button').classList.add('selected');
 }
-function closeMapMode(chooseFirstPerson=false){
+function closeMapMode(){
   if(!mapMode)return;
   mapMode=false;
   mapMarker.visible=false;
-  mapPanel.classList.remove('active');
   app.classList.remove('map-mode');
   document.querySelector('#map-button').classList.remove('selected');
   camera.up.copy(savedMapView.up);
@@ -452,45 +463,23 @@ function closeMapMode(chooseFirstPerson=false){
   controls.target.copy(savedMapView.target);
   camera.position.copy(savedMapView.position);
   camera.quaternion.copy(savedMapView.quaternion);
+  controls.enableRotate=savedMapView.enableRotate;
+  controls.touches.ONE=savedMapView.touchOne;
+  controls.touches.TWO=savedMapView.touchTwo;
   firstPerson=false;
   controls.enabled=true;
   player.visible=true;
-  if(chooseFirstPerson){
+  if(savedMapView.firstPerson){
     enterFirstPerson();
-    
-  }else if(savedMapView.firstPerson){
-    enterFirstPerson();
-    
   }else{
     controls.enabled=savedMapView.controlsEnabled;
     controls.update();
-    
   }
   savedMapView=null;
 }
 document.querySelector('#map-button').addEventListener('click',()=>{
-  if(mapMode)closeMapMode(false);else openMapMode();
+  if(mapMode)closeMapMode();else openMapMode();
 });
-document.querySelector('#map-top-view').addEventListener('click',()=>{
-  if(!mapMode)return;
-  camera.up.set(0,0,-1);
-  camera.position.set(0,1050,0.01);
-  camera.lookAt(0,0,0);
-  camera.updateProjectionMatrix();
-  document.querySelectorAll('.map-mode-actions button').forEach(b=>b.classList.remove('selected'));
-  document.querySelector('#map-top-view').classList.add('selected');
-});
-document.querySelector('#map-overview').addEventListener('click',()=>{
-  if(!mapMode)return;
-  camera.up.set(0,1,0);
-  camera.position.set(560,560,700);
-  camera.lookAt(0,25,0);
-  camera.updateProjectionMatrix();
-  document.querySelectorAll('.map-mode-actions button').forEach(b=>b.classList.remove('selected'));
-  document.querySelector('#map-overview').classList.add('selected');
-});
-document.querySelector('#map-first-person').addEventListener('click',()=>closeMapMode(true));
-document.querySelector('#map-close').addEventListener('click',()=>closeMapMode(false));
 document.querySelector('#hex').addEventListener('change',e=>{boundary.visible=e.target.checked;neighbors.visible=e.target.checked;});
 document.querySelector('#spawns').addEventListener('change',e=>{spawnGroup.visible=e.target.checked;spawnRing.visible=e.target.checked;});
 document.querySelector('#cave').addEventListener('change',e=>caveGroup.visible=e.target.checked);
