@@ -7,7 +7,7 @@
   <meta name="screen-orientation" content="landscape">
   <link rel="manifest" href="./manifest.webmanifest">
   <title>Game — Hex terrain prototype</title>
-  <link rel="stylesheet" href="./src/style.css?v=inventory-v1">
+  <link rel="stylesheet" href="./src/style.css?v=inventory-layout2">
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js"}}</script>
 </head>
 <body>
@@ -55,7 +55,7 @@
             </aside>
           </div>
         </div>
-        <footer class="inventory-footer"><span>Предметы сохраняются на этом устройстве.</span><button id="inventory-close-bottom" type="button">Закрыть</button></footer>
+        <footer class="inventory-footer"><span>Предметы сохраняются на этом устройстве.</span></footer>
       </div>
     </section>
     <button id="fullscreen-button" aria-label="Полный экран" title="Полный экран">⛶</button>
@@ -208,6 +208,6 @@
   </script>
   </main>
   <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}</script>
-  <script type="module" src="./src/main.js?v=inventory-v1"></script>
+  <script type="module" src="./src/main.js?v=inventory-layout2"></script>
 </body>
 </html>
