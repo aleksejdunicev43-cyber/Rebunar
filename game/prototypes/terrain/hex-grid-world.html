@@ -106,7 +106,7 @@ const label=(t,c)=>{const k=document.createElement('canvas');k.width=k.height=64
  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(k),depthTest:false}));s.scale.set(22,22,1);return s};
 
 setTimeout(()=>{
- const world=new THREE.Group();scene.add(world);let vs=1;
+ const world=new THREE.Group();scene.add(world);let vs=3;world.scale.y=vs;
  const terrain=hexMesh(0,0,N,1);world.add(terrain);
  for(let k=0;k<6;k++)world.add(hexMesh(2*A*Math.cos(k*Math.PI/3),2*A*Math.sin(k*Math.PI/3),36,.45)); // соседние гексы
  // Граница гекса
@@ -143,7 +143,7 @@ setTimeout(()=>{
  const rg=new THREE.Mesh(new THREE.RingGeometry(1.4,1.9,24).rotateX(-Math.PI/2),mk),ar=new THREE.Mesh(new THREE.ConeGeometry(.7,1.6,10).rotateX(Math.PI),mk);
  rg.position.y=.15;ar.position.y=3.6;rg.renderOrder=ar.renderOrder=5;mark.add(rg,ar);pl.add(hero,mark);scene.add(pl);
 
- const P={x:0,y:0,z:0,vy:0,h:0,g:true,ph:0};let mode='orbit',cy=0,pitch=0,el=1.05,dist=70,jx=0,jz=0,jmp=false,last=performance.now(),tw=null;const keys={};
+ const P={x:0,y:0,z:0,vy:0,h:0,g:true,ph:0};let mode='fp',cy=0,pitch=0,el=1.5,dist=400,jx=0,jz=0,jmp=false,last=performance.now(),tw=null;const keys={};
  const tp=(x,z)=>{P.x=x;P.z=z;P.y=Hf(x,z);P.vy=0};
  const toZone=i=>{const Z=zones[i%zones.length],p=Z.pts[Math.floor(Math.random()*12)];tp(p[0],p[1]);cy=0};toZone(0);
  const go=(p,t)=>{tw={t0:performance.now(),p0:cam.position.clone(),q0:ctl.target.clone(),p1:new THREE.Vector3(...p),q1:new THREE.Vector3(...t)}};
@@ -161,8 +161,8 @@ setTimeout(()=>{
  $('hu').onclick=()=>{vs=Math.min(3,vs*1.25);world.scale.y=vs};$('hd').onclick=()=>{vs=Math.max(.4,vs/1.25);world.scale.y=vs};
  document.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>toZone(+b.dataset.z));
  const mb=[...document.querySelectorAll('[data-m]')];
- function setMode(m){mode=m;ctl.enabled=m==='orbit';hero.visible=mark.visible=m!=='fp';cam.fov=m==='fp'?72:50;cam.updateProjectionMatrix();mb.forEach(b=>b.classList.toggle('on',b.dataset.m===m));if(m==='orbit')go([700,560,760],[0,40,0]);else tw=null;if(m==='fp')pitch=0}
- mb.forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+ function setMode(m){mode=m;ctl.enabled=m==='orbit';hero.visible=mark.visible=m!=='fp';cam.fov=m==='fp'?72:50;cam.updateProjectionMatrix();mb.forEach(b=>b.classList.toggle('on',b.dataset.m===m));if(m==='orbit')go([0,1600,0],[0,40,0]);else tw=null;if(m==='fp')pitch=0}
+ mb.forEach(b=>b.onclick=()=>setMode(b.dataset.m));window.rebunarSetMode=setMode;window.rebunarZoom=f=>{if(mode==='orbit'){const v=cam.position.clone().sub(ctl.target).multiplyScalar(f);cam.position.copy(ctl.target).add(v);ctl.update()}else{dist=Math.max(15,Math.min(400,dist*f))}};
  $('play').onclick=async()=>{try{await document.documentElement.requestFullscreen()}catch(e){}try{await screen.orientation.lock('landscape')}catch(e){}$('ld').remove()};
 
  function tick(now){const dt=Math.min(.05,(now-last)/1000);last=now;
@@ -180,7 +180,7 @@ setTimeout(()=>{
   const sw=moving?Math.sin(P.ph)*.7:0;legL.rotation.x=sw;legR.rotation.x=-sw;armL.rotation.x=-sw;armR.rotation.x=sw;
   if(mode==='fp'){cam.position.set(P.x,Y+1.65,P.z);cam.rotation.set(pitch,cy,0,'YXZ')}
   else if(mode==='top'){const ce=Math.cos(el);cam.position.set(P.x+Math.sin(cy)*ce*dist,Y+Math.sin(el)*dist+1,P.z+Math.cos(cy)*ce*dist);cam.position.y=Math.max(cam.position.y,Hf(cam.position.x,cam.position.z)*vs+2);cam.lookAt(P.x,Y+1,P.z)}}
- setMode('top');$('ldt').textContent='Мир готов';$('play').hidden=false;
+ setMode('fp');$('ldt').textContent='Мир готов';$('ld').remove();
  (function loop(now){requestAnimationFrame(loop);
   if(tw){const k=Math.min(1,(now-tw.t0)/900),e=k*k*(3-2*k);cam.position.lerpVectors(tw.p0,tw.p1,e);ctl.target.lerpVectors(tw.q0,tw.q1,e);if(k>=1)tw=null}
   if(mode==='orbit')ctl.update();tick(now);ren.render(scene,cam)})(performance.now());
