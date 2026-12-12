@@ -452,3 +452,25 @@
 @media(max-height:430px){
   #touch-controls.active #joystick-base{left:28px!important;bottom:24px!important;width:112px!important;height:112px!important}
 }
+
+/* Journal shortcut sits beside the inventory in the lower-right HUD. */
+#journal-button{position:absolute;right:82px;bottom:22px;left:auto;top:auto;z-index:42;width:56px;height:56px;padding:0;display:grid;place-items:center;border:1px solid rgba(151,187,203,.8);border-radius:50%;background:rgba(17,28,42,.94);color:#c6e8f2;font-size:25px;box-shadow:0 4px 16px #0008}
+#journal-button small{position:absolute;right:-5px;bottom:-3px;min-width:28px;height:18px;padding:1px 4px;border:1px solid #9db8c6;border-radius:12px;background:#243348;color:#e8f4fa;font-size:9px;line-height:14px}
+#app.profile-open #journal-button,#app.map-mode #journal-button,#app.inventory-open #journal-button,#app.journal-open #journal-button{display:none!important}
+#journal-screen{position:absolute;inset:0;z-index:72;display:none;align-items:center;justify-content:center;padding:clamp(12px,3vw,34px);background:rgba(3,8,15,.78);backdrop-filter:blur(8px)}
+#journal-screen.open{display:flex}
+.journal-window{width:min(720px,100%);max-height:min(760px,92%);display:flex;flex-direction:column;overflow:hidden;border:1px solid rgba(174,194,205,.38);border-radius:17px;background:linear-gradient(145deg,#192b40,#0e1929 72%);box-shadow:0 22px 70px #000b;color:#e7edf2}
+.journal-header{display:flex;align-items:center;gap:15px;padding:17px 19px;border-bottom:1px solid rgba(175,195,211,.17);background:linear-gradient(110deg,rgba(49,72,93,.7),rgba(17,29,44,.8))}
+.journal-header h2{margin:0;font:700 22px Georgia,serif;color:#e8d6a8}.journal-header p{margin:4px 0 0;color:#9eafbf;font-size:11px}
+.journal-progress{margin-left:auto;display:flex;flex-direction:column;align-items:center;color:#aab8c7;font-size:10px}.journal-progress b{font-size:16px;color:#e7d39b}
+.journal-header button{width:36px;height:36px;border:1px solid #617487;border-radius:9px;background:#26394d;color:#eef3f6;font-size:24px}
+.journal-list{display:grid;gap:10px;padding:16px;overflow:auto}
+.journal-entry{display:flex;align-items:flex-start;gap:13px;padding:13px;border:1px solid rgba(149,173,195,.2);border-radius:12px;background:rgba(27,43,61,.72)}
+.journal-entry-icon{display:grid;place-items:center;flex:0 0 43px;height:43px;border:1px solid #7e9cad;border-radius:10px;background:#20384d;color:#a9e5f4;font-size:24px}
+.journal-entry.found{border-color:rgba(195,168,108,.42)}
+.journal-entry.found .journal-entry-icon{border-color:#b99b62;background:#3a3428;color:#eed69a}
+.journal-entry.locked{opacity:.64}
+.journal-entry-body{min-width:0}.journal-entry-body b{display:block;color:#e5eaf0;font-size:13px}.journal-entry-body small{display:block;margin-top:3px;color:#c5ad78;font-size:10px}.journal-entry-body p{margin:7px 0 0;color:#aab8c6;font-size:11px;line-height:1.45}
+.journal-footer{padding:11px 16px;border-top:1px solid rgba(175,195,211,.16);color:#8798a9;font-size:10px}
+#app.journal-open #nearby-pickup{display:none!important}
+@media(max-width:700px){#journal-button{right:72px;bottom:16px;width:48px;height:48px;font-size:22px}.journal-header{padding:13px}.journal-header h2{font-size:19px}}

@@ -7,7 +7,7 @@
   <meta name="screen-orientation" content="landscape">
   <link rel="manifest" href="./manifest.webmanifest">
   <title>Game — Hex terrain prototype</title>
-  <link rel="stylesheet" href="./src/style.css?v=world-discoveries-joystick1">
+  <link rel="stylesheet" href="./src/style.css?v=journal-map-toggle1">
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js"}}</script>
 </head>
 <body>
@@ -30,6 +30,7 @@
     </div>
     <button id="profile-button" aria-label="Открыть профиль" title="Профиль"><img id="profile-avatar-image" alt=""><span id="profile-avatar-placeholder">♙</span></button>
     <button id="inventory-button" aria-label="Открыть инвентарь" title="Инвентарь"><span>▤</span><small>0</small></button>
+    <button id="journal-button" aria-label="Открыть журнал исследований" title="Журнал исследований"><span>✧</span><small>0/3</small></button>
     <div id="nearby-pickup" aria-live="polite">
       <div class="pickup-hint"><span class="pickup-spark">✧</span><span><b>Найдена вещь</b><small>Рядом лежит неизвестный кристалл</small></span></div>
       <button id="pickup-button" type="button"><span>✧</span> Подобрать</button>
@@ -62,10 +63,20 @@
         <footer class="inventory-footer"><span>Предметы сохраняются на этом устройстве.</span></footer>
       </div>
     </section>
-    <button id="fullscreen-button" aria-label="Полный экран" title="Полный экран">⛶</button>
-    <button id="map-back-button" aria-label="Вернуться в игру" title="Вернуться в игру">←</button>
+    <section id="journal-screen" aria-hidden="true">
+      <div class="journal-window" role="dialog" aria-modal="true" aria-labelledby="journal-title">
+        <header class="journal-header">
+          <div><h2 id="journal-title">Журнал исследований</h2><p>Записи о находках Первого региона</p></div>
+          <div class="journal-progress"><b id="journal-progress-value">0/3</b><span>открыто</span></div>
+          <button id="journal-close" type="button" aria-label="Закрыть журнал">×</button>
+        </header>
+        <div class="journal-list" id="journal-list"></div>
+        <footer class="journal-footer">Новые записи появляются, когда ты находишь необычные предметы.</footer>
+      </div>
+    </section>
+    <button id="fullscreen-button" aria-label="Полный экран" title="Развернуть / вернуть размер">⛶</button>
 
-    <button id="minimap-button" aria-label="Развернуть мини-карту" title="Развернуть карту"><canvas id="minimap-canvas" width="180" height="180"></canvas><span class="minimap-label">N</span></button>
+    <button id="minimap-button" aria-label="Открыть карту" title="Открыть / закрыть карту"><canvas id="minimap-canvas" width="180" height="180"></canvas><span class="minimap-label">N</span></button>
     <section id="profile-screen" aria-hidden="true">
       <header class="profile-header">
         <button id="profile-back" type="button" aria-label="Вернуться в игру">‹</button>
@@ -212,6 +223,6 @@
   </script>
   </main>
   <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}</script>
-  <script type="module" src="./src/main.js?v=world-discoveries-joystick1"></script>
+  <script type="module" src="./src/main.js?v=journal-map-toggle1"></script>
 </body>
 </html>

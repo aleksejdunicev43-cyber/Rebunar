@@ -587,8 +587,7 @@ function closeMapMode(){
   }
   savedMapView=null;
 }
-document.querySelector('#minimap-button').addEventListener('click',()=>{if(!mapMode)openMapMode();});
-document.querySelector('#map-back-button').addEventListener('click',()=>{if(mapMode)closeMapMode();});
+document.querySelector('#minimap-button').addEventListener('click',()=>{if(mapMode)closeMapMode();else openMapMode();});
 
 // Profile and avatar preview share the existing WebGL renderer. This avoids
 // creating a second WebGL context on memory-constrained phones.
@@ -1048,10 +1047,43 @@ function collectNearbyPickup(){
   collectedWorldPickups.push(discovery.key);
   try{localStorage.setItem(WORLD_PICKUPS_KEY,JSON.stringify(collectedWorldPickups));}
   catch(_err){showInventoryToast('Предмет получен, но состояние находки не удалось сохранить.');}
-  discovery.group.visible=false;setPickupVisible(null);
+  discovery.group.visible=false;setPickupVisible(null);renderJournal();
   showInventoryToast('Найдено: '+discovery.name+' ×1');
 }
+
 pickupButton.addEventListener('click',collectNearbyPickup);
+
+// Discovery journal: entries unlock when the corresponding world object is collected.
+const journalScreen=document.querySelector('#journal-screen');
+const journalButton=document.querySelector('#journal-button');
+const journalList=document.querySelector('#journal-list');
+const journalEntries=[
+  {key:'first-region-glimmer',title:'Светящийся кристалл',type:'Необычная находка',icon:'✧',text:'Небольшой голубой кристалл. Его внутреннее свечение не похоже на отражение света.'},
+  {key:'first-region-seal',title:'Старая печать',type:'Старинный артефакт',icon:'♧',text:'Металлическая печать со стёртым знаком. Возможно, она связана с историей неизвестного ордена.'},
+  {key:'first-region-star-metal',title:'Обломок звёздного металла',type:'Редкий материал',icon:'✦',text:'Фиолетовый фрагмент с необычной структурой. Его происхождение пока неизвестно.'}
+];
+function renderJournal(){
+  const count=journalEntries.filter(entry=>collectedWorldPickups.includes(entry.key)).length;
+  document.querySelector('#journal-progress-value').textContent=count+'/'+journalEntries.length;
+  journalButton.querySelector('small').textContent=count+'/'+journalEntries.length;
+  journalList.replaceChildren();
+  for(const entry of journalEntries){
+    const found=collectedWorldPickups.includes(entry.key);
+    const card=document.createElement('article');card.className='journal-entry'+(found?' found':' locked');
+    const icon=document.createElement('span');icon.className='journal-entry-icon';icon.textContent=found?entry.icon:'?';
+    const body=document.createElement('div');body.className='journal-entry-body';
+    const title=document.createElement('b');title.textContent=found?entry.title:'Неизвестная находка';
+    const type=document.createElement('small');type.textContent=found?entry.type:'Запись ещё не открыта';
+    const desc=document.createElement('p');desc.textContent=found?entry.text:'Исследуй окрестности и найди этот предмет.';
+    body.append(title,type,desc);card.append(icon,body);journalList.appendChild(card);
+  }
+}
+function openJournal(){renderJournal();journalScreen.classList.add('open');journalScreen.setAttribute('aria-hidden','false');app.classList.add('journal-open');}
+function closeJournal(){journalScreen.classList.remove('open');journalScreen.setAttribute('aria-hidden','true');app.classList.remove('journal-open');}
+journalButton.addEventListener('click',openJournal);
+document.querySelector('#journal-close').addEventListener('click',closeJournal);
+journalScreen.addEventListener('click',e=>{if(e.target===journalScreen)closeJournal();});
+
 
 // Two modest starter items make the first inventory screen tangible; later gameplay will award items through the same API.
 if(!inventoryItems.length){
@@ -1078,25 +1110,27 @@ animate();
 document.querySelector('#loading').classList.add('hidden');
 
 
-// Best-effort native orientation lock after the first user gesture.
-let orientationLockRequested=false;
-async function requestLandscapeLock(){
-  if(orientationLockRequested)return;
-  orientationLockRequested=true;
-  try{
-    if(document.documentElement.requestFullscreen && !document.fullscreenElement){
-      await document.documentElement.requestFullscreen();
-    }
-    if(screen.orientation?.lock) await screen.orientation.lock('landscape');
-  }catch(_err){
-    // Many browsers only allow locking installed/fullscreen apps.
-    // The portrait overlay remains the reliable fallback for the website.
-  }
+// The fullscreen control is a true toggle: enter fullscreen, then tap again to leave.
+const fullscreenButton=document.querySelector('#fullscreen-button');
+function updateFullscreenButton(){
+  const active=!!document.fullscreenElement;
+  fullscreenButton.textContent=active?'⤢':'⛶';
+  fullscreenButton.setAttribute('aria-label',active?'Вернуть обычный размер':'Полный экран');
+  fullscreenButton.title=active?'Вернуть обычный размер':'Развернуть на весь экран';
 }
-addEventListener('pointerdown',requestLandscapeLock,{once:true});
-document.querySelector('#fullscreen-button').addEventListener('click',async()=>{
+fullscreenButton.addEventListener('click',async()=>{
   try{
-    if(!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
-    if(screen.orientation?.lock) await screen.orientation.lock('landscape');
-  }catch(_err){ /* Standalone display mode hides browser chrome when supported. */ }
+    if(document.fullscreenElement){
+      if(document.exitFullscreen)await document.exitFullscreen();
+      if(screen.orientation?.unlock)screen.orientation.unlock();
+    }else if(document.documentElement.requestFullscreen){
+      await document.documentElement.requestFullscreen();
+      if(screen.orientation?.lock)await screen.orientation.lock('landscape');
+    }
+  }catch(_err){
+    // Fullscreen is browser-controlled; unsupported browsers keep the page at its normal size.
+  }
+  updateFullscreenButton();
 });
+document.addEventListener('fullscreenchange',updateFullscreenButton);
+updateFullscreenButton();
