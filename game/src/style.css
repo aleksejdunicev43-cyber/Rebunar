@@ -111,7 +111,7 @@
 #app.first-person #minimap-button{display:block}
 #minimap-canvas{display:block;width:100%;height:100%;border-radius:50%}
 .minimap-label{position:absolute;top:4px;left:50%;transform:translateX(-50%);font-size:10px;font-weight:800;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none}
-#app.map-mode #minimap-button{display:none!important}
+#app.map-mode #minimap-button{display:grid!important}
 #jump-button{display:none!important}
 @media(max-width:600px){
   #minimap-button{width:128px;height:128px;right:10px;top:72px}
@@ -474,3 +474,9 @@
 .journal-footer{padding:11px 16px;border-top:1px solid rgba(175,195,211,.16);color:#8798a9;font-size:10px}
 #app.journal-open #nearby-pickup{display:none!important}
 @media(max-width:700px){#journal-button{right:72px;bottom:16px;width:48px;height:48px;font-size:22px}.journal-header{padding:13px}.journal-header h2{font-size:19px}}
+
+/* The same map control closes the expanded map; no separate back arrow is needed. */
+#app.map-mode #minimap-button{display:grid!important;place-items:center!important}
+#app.map-mode #minimap-button canvas{display:none!important}
+#app.map-mode #minimap-button .minimap-label{display:none!important}
+#app.map-mode #minimap-button::after{content:'×';font-size:34px;line-height:1;color:#f0e2bd}
