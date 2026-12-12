@@ -304,8 +304,27 @@ block(.22,.66,.25,pantsMat,-.13,.43,0);     // legs
 block(.22,.66,.25,pantsMat,.13,.43,0);
 block(.24,.14,.34,bootMat,-.13,.09,-.045);
 block(.24,.14,.34,bootMat,.13,.09,-.045);
+
 player.position.set(-65,terrainHeight(-65,30),30);
 scene.add(player);
+
+// First world collectible: a small glowing crystal placed beside the starting path.
+const pickupCrystal=new THREE.Group();
+const pickupCrystalX=-58,pickupCrystalZ=10;
+pickupCrystal.position.set(pickupCrystalX,terrainHeight(pickupCrystalX,pickupCrystalZ),pickupCrystalZ);
+const pickupCore=new THREE.Mesh(
+  new THREE.OctahedronGeometry(.62,0),
+  new THREE.MeshStandardMaterial({color:0x69d8f0,emissive:0x1686a8,emissiveIntensity:1.35,metalness:.28,roughness:.22})
+);
+pickupCore.position.y=1.05;pickupCore.rotation.set(.18,.35,.12);pickupCore.castShadow=true;pickupCrystal.add(pickupCore);
+const pickupHalo=new THREE.Mesh(
+  new THREE.TorusGeometry(.92,.045,8,36),
+  new THREE.MeshBasicMaterial({color:0x8beaff,transparent:true,opacity:.8})
+);
+pickupHalo.rotation.x=Math.PI/2;pickupHalo.position.y=.12;pickupCrystal.add(pickupHalo);
+const pickupLight=new THREE.PointLight(0x54d9ff,1.4,8);pickupLight.position.y=1.35;pickupCrystal.add(pickupLight);
+scene.add(pickupCrystal);
+
 const markerShape = new THREE.Shape();
 markerShape.moveTo(0, 11); markerShape.lineTo(-6, -7); markerShape.lineTo(0, -3); markerShape.lineTo(6, -7); markerShape.closePath();
 const markerGeo = new THREE.ShapeGeometry(markerShape);
@@ -862,7 +881,8 @@ const INVENTORY_KEY='rebunar-inventory-v1';
 const INVENTORY_CAPACITY=40;
 const inventoryCatalog={
   'wayfinder-shard':{id:'wayfinder-shard',name:'Путевой осколок',category:'artifacts',rarity:'rare',icon:'✧',description:'Небольшой осколок неизвестного происхождения. Он едва заметно светится в темноте.',source:'Неизвестно',stack:1},
-  'field-notes':{id:'field-notes',name:'Полевые заметки',category:'other',rarity:'common',icon:'▤',description:'Заметки путешественника. Пока в них нет записей, но однажды они помогут сохранить открытия.',source:'Стартовый предмет',stack:1}
+  'field-notes':{id:'field-notes',name:'Полевые заметки',category:'other',rarity:'common',icon:'▤',description:'Заметки путешественника. Пока в них нет записей, но однажды они помогут сохранить открытия.',source:'Стартовый предмет',stack:1},
+  'glimmer-crystal':{id:'glimmer-crystal',name:'Светящийся кристалл',category:'materials',rarity:'uncommon',icon:'✧',description:'Небольшой кристалл, найденный среди травы. Внутри мерцает мягкий голубой свет. Для чего он нужен — ещё предстоит выяснить.',source:'Найден в Первом регионе',stack:99}
 };
 let inventoryItems=[];
 try{const saved=JSON.parse(localStorage.getItem(INVENTORY_KEY)||'[]');if(Array.isArray(saved))inventoryItems=saved.filter(x=>x&&inventoryCatalog[x.id]&&Number.isFinite(x.quantity)&&x.quantity>0);}catch(_err){}
@@ -943,7 +963,6 @@ function closeInventory(){
 }
 inventoryButton.addEventListener('click',openInventory);
 document.querySelector('#inventory-close').addEventListener('click',closeInventory);
-document.querySelector('#inventory-close-bottom').addEventListener('click',closeInventory);
 inventoryScreen.addEventListener('click',e=>{if(e.target===inventoryScreen)closeInventory();});
 document.querySelectorAll('[data-inventory-category]').forEach(button=>button.addEventListener('click',()=>{
   inventoryCategory=button.dataset.inventoryCategory;
@@ -960,8 +979,48 @@ window.RebunarInventory={
     if(existing)existing.quantity+=quantity;else inventoryItems.push({id,quantity});
     saveInventory();renderInventory();showInventoryToast('Получено: '+item.name+' ×'+quantity);return true;
   },
+
   getItems(){return inventoryItems.map(x=>({...x}));}
 };
+
+// One-time local world pickup. This storage is a prototype stand-in for future server state.
+const WORLD_PICKUPS_KEY='rebunar-world-pickups-v1';
+let collectedWorldPickups=[];
+try{const saved=JSON.parse(localStorage.getItem(WORLD_PICKUPS_KEY)||'[]');if(Array.isArray(saved))collectedWorldPickups=saved;}catch(_err){}
+const nearbyPickup=document.querySelector('#nearby-pickup');
+const pickupButton=document.querySelector('#pickup-button');
+let pickupAvailable=false;
+function setPickupVisible(visible){
+  pickupAvailable=visible;
+  nearbyPickup.classList.toggle('visible',visible);
+  nearbyPickup.setAttribute('aria-hidden',visible?'false':'true');
+}
+function updateNearbyPickup(now){
+  if(collectedWorldPickups.includes('first-region-glimmer')){
+    if(pickupCrystal.visible){pickupCrystal.visible=false;}
+    setPickupVisible(false);return;
+  }
+  const distance=Math.hypot(player.position.x-pickupCrystalX,player.position.z-pickupCrystalZ);
+  const visible=firstPerson&&!mapMode&&!profileOpen&&!inventoryScreen.classList.contains('open')&&distance<4.6;
+  setPickupVisible(visible);
+  if(pickupCrystal.visible){
+    pickupCore.rotation.y=now*.0008;
+    pickupCore.position.y=1.05+Math.sin(now*.0025)*.09;
+    pickupHalo.rotation.z=now*.00045;
+    pickupLight.intensity=1.15+Math.sin(now*.003)*.25;
+  }
+}
+function collectNearbyPickup(){
+  if(!pickupAvailable||collectedWorldPickups.includes('first-region-glimmer'))return;
+  if(!window.RebunarInventory.addItem('glimmer-crystal',1))return;
+  collectedWorldPickups.push('first-region-glimmer');
+  try{localStorage.setItem(WORLD_PICKUPS_KEY,JSON.stringify(collectedWorldPickups));}
+  catch(_err){showInventoryToast('Предмет получен, но состояние находки не удалось сохранить.');}
+  pickupCrystal.visible=false;setPickupVisible(false);
+  showInventoryToast('Найдено: Светящийся кристалл ×1');
+}
+pickupButton.addEventListener('click',collectNearbyPickup);
+
 // Two modest starter items make the first inventory screen tangible; later gameplay will award items through the same API.
 if(!inventoryItems.length){
   inventoryItems=[{id:'wayfinder-shard',quantity:1},{id:'field-notes',quantity:1}];
@@ -982,7 +1041,7 @@ addEventListener('resize',()=>{
 });
 enterFirstPerson();
 let previousTime=performance.now();
-function animate(now=performance.now()){requestAnimationFrame(animate);const dt=Math.min((now-previousTime)/1000,.05);previousTime=now;if(profileOpen){renderer.render(avatarScene,avatarCamera);}else{if(firstPerson)updatePlayer(dt);else controls.update();drawMinimap(now);renderer.render(scene,camera);}}
+function animate(now=performance.now()){requestAnimationFrame(animate);const dt=Math.min((now-previousTime)/1000,.05);previousTime=now;if(profileOpen){renderer.render(avatarScene,avatarCamera);}else{if(firstPerson)updatePlayer(dt);else controls.update();updateNearbyPickup(now);drawMinimap(now);renderer.render(scene,camera);}}
 animate();
 document.querySelector('#loading').classList.add('hidden');
 

@@ -7,7 +7,7 @@
   <meta name="screen-orientation" content="landscape">
   <link rel="manifest" href="./manifest.webmanifest">
   <title>Game — Hex terrain prototype</title>
-  <link rel="stylesheet" href="./src/style.css?v=inventory-layout2">
+  <link rel="stylesheet" href="./src/style.css?v=world-pickup1">
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js"}}</script>
 </head>
 <body>
@@ -30,6 +30,10 @@
     </div>
     <button id="profile-button" aria-label="Открыть профиль" title="Профиль"><img id="profile-avatar-image" alt=""><span id="profile-avatar-placeholder">♙</span></button>
     <button id="inventory-button" aria-label="Открыть инвентарь" title="Инвентарь"><span>▤</span><small>0</small></button>
+    <div id="nearby-pickup" aria-live="polite">
+      <div class="pickup-hint"><span class="pickup-spark">✧</span><span><b>Найдена вещь</b><small>Рядом лежит неизвестный кристалл</small></span></div>
+      <button id="pickup-button" type="button"><span>✧</span> Подобрать</button>
+    </div>
     <section id="inventory-screen" aria-hidden="true">
       <div class="inventory-window" role="dialog" aria-modal="true" aria-labelledby="inventory-title">
         <header class="inventory-header">
@@ -208,6 +212,6 @@
   </script>
   </main>
   <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}</script>
-  <script type="module" src="./src/main.js?v=inventory-layout2"></script>
+  <script type="module" src="./src/main.js?v=world-pickup1"></script>
 </body>
 </html>
