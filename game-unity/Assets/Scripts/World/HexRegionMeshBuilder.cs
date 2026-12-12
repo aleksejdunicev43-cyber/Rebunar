@@ -56,8 +56,8 @@ namespace Rebunar.World
             {
                 int next = (i + 1) % perimeterCount;
                 triangles.Add(0);
-                triangles.Add(firstRing + i);
                 triangles.Add(firstRing + next);
+                triangles.Add(firstRing + i);
             }
 
             // Connect concentric rings.
@@ -74,8 +74,8 @@ namespace Rebunar.World
                     int c = outerStart + i;
                     int d = outerStart + next;
 
-                    triangles.Add(a); triangles.Add(c); triangles.Add(b);
-                    triangles.Add(b); triangles.Add(c); triangles.Add(d);
+                    triangles.Add(a); triangles.Add(b); triangles.Add(c);
+                    triangles.Add(b); triangles.Add(d); triangles.Add(c);
                 }
             }
 
