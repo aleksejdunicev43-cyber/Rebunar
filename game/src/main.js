@@ -18,9 +18,14 @@ viewport.appendChild(renderer.domElement);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.07;
-controls.maxPolarAngle = Math.PI * 0.49;
-controls.minDistance = 130;
-controls.maxDistance = 1450;
+controls.maxPolarAngle = Math.PI - 0.015;
+controls.minPolarAngle = 0.015;
+controls.minDistance = 8;
+controls.maxDistance = 1800;
+controls.enablePan = true;
+controls.screenSpacePanning = true;
+controls.touches.ONE = THREE.TOUCH.ROTATE;
+controls.touches.TWO = THREE.TOUCH.DOLLY_PAN;
 controls.target.set(0, 25, 0);
 
 scene.add(new THREE.HemisphereLight(0xdcecff, 0x536447, 2.0));
@@ -123,7 +128,7 @@ const terrainGeo=new THREE.BufferGeometry();
 terrainGeo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
 terrainGeo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
 terrainGeo.setIndex(indices);terrainGeo.computeVertexNormals();
-const terrain=new THREE.Mesh(terrainGeo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,side:THREE.DoubleSide}));
+const terrain=new THREE.Mesh(terrainGeo,new THREE.MeshBasicMaterial({color:0xc2cbd0,wireframe:true,side:THREE.DoubleSide}));
 terrain.receiveShadow=true;terrain.castShadow=true;scene.add(terrain);
 // Broad, gently winding water ribbon with a shallow transparent shoreline.
 function makeWaterRibbon(curve,width,segments,material){
@@ -1092,7 +1097,37 @@ addEventListener('resize',()=>{
   if(profileOpen){const width=Math.max(1,avatarStage.clientWidth),height=Math.max(1,avatarStage.clientHeight);renderer.setSize(width,height,true);avatarCamera.aspect=width/height;avatarCamera.updateProjectionMatrix();}
   else renderer.setSize(innerWidth,innerHeight);
 });
-enterFirstPerson();
+// TEMPORARY TERRAIN OBSERVER: keep only the heightfield mesh and lighting.
+const observerLights=scene.children.filter(object=>object.isLight);
+scene.clear();
+scene.add(terrain,...observerLights);
+terrain.castShadow=false;terrain.receiveShadow=false;
+terrain.material.wireframe=true;
+controls.enabled=true;
+firstPerson=false;
+player.visible=false;
+mapMarker.visible=false;
+camera.position.set(440,390,500);
+controls.target.set(0,8,0);
+controls.update();
+app.classList.add('observer-mode');
+
+const altitudeStep=24;
+function changeObserverAltitude(direction){
+  camera.position.y=Math.max(3,Math.min(1500,camera.position.y+direction*altitudeStep));
+  controls.target.y=Math.max(-100,Math.min(300,controls.target.y+direction*altitudeStep));
+  controls.update();
+}
+document.querySelector('#observer-up').addEventListener('click',()=>changeObserverAltitude(1));
+document.querySelector('#observer-down').addEventListener('click',()=>changeObserverAltitude(-1));
+addEventListener('keydown',e=>{
+  if(e.code==='KeyW'||e.code==='ArrowUp')controls.pan(0,-36);
+  if(e.code==='KeyS'||e.code==='ArrowDown')controls.pan(0,36);
+  if(e.code==='KeyA'||e.code==='ArrowLeft')controls.pan(36,0);
+  if(e.code==='KeyD'||e.code==='ArrowRight')controls.pan(-36,0);
+  if(e.code==='KeyQ')changeObserverAltitude(1);
+  if(e.code==='KeyE')changeObserverAltitude(-1);
+});
 let previousTime=performance.now();
 function animate(now=performance.now()){requestAnimationFrame(animate);const dt=Math.min((now-previousTime)/1000,.05);previousTime=now;if(profileOpen){renderer.render(avatarScene,avatarCamera);}else{if(firstPerson)updatePlayer(dt);else controls.update();updateNearbyPickup(now);drawMinimap(now);renderer.render(scene,camera);}}
 animate();
