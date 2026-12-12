@@ -134,7 +134,8 @@ function renderWorkbench(){
  $('wbCapacity').textContent='Рюкзак: '+usedInventorySlots()+'/20';
 }
 function openWorkbench(){if(!benchNearby()){notify('Подойди ближе к верстаку.');return}wbCategory='tools';wbSelected='axe';$('workbenchOverlay').classList.add('show');renderWorkbench()}
-\nlet move={x:0,y:0},active=false,pointer=null;const joy=$('joystick'),stick=$('stick');
+
+let move={x:0,y:0},active=false,pointer=null;const joy=$('joystick'),stick=$('stick');
 let cameraYaw=Math.PI/4,cameraPitch=.62,cameraDistance=18,cameraDrag=null;
 function setMove(e){const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,l=Math.hypot(dx,dy),m=Math.min(1,l/(r.width*.34));move.x=l?dx/l*m:0;move.y=l?dy/l*m:0;stick.style.transform='translate('+move.x*39+'px,'+move.y*39+'px)'}
 joy.addEventListener('pointerdown',e=>{active=true;pointer=e.pointerId;joy.setPointerCapture(pointer);setMove(e)});joy.addEventListener('pointermove',e=>{if(active&&e.pointerId===pointer)setMove(e)});function stop(e){if(e.pointerId===pointer){active=false;move={x:0,y:0};stick.style.transform='translate(0,0)'}}joy.addEventListener('pointerup',stop);joy.addEventListener('pointercancel',stop);
