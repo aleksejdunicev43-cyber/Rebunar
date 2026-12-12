@@ -89,6 +89,44 @@ button:disabled{opacity:.42}
 #avatarCancel{background:#24232c;border-color:#6b6260}
 @media(max-width:520px){.profile-left{width:104px;padding-left:7px;padding-right:7px;gap:12px}.profile-right{width:clamp(158px,42vw,190px);padding-left:8px;padding-right:8px;gap:9px}.profile-title{font-size:18px}.profile-nav button{font-size:11px;padding:12px 6px;min-height:44px}.profile-avatar-card{padding:10px 6px}.profile-avatar-frame{width:100%;border-radius:13px}.profile-avatar-action{font-size:10px}.profile-player-name{font-size:16px}.profile-player-id{font-size:10px}.profile-level{font-size:11px}.profile-details{font-size:11px;padding:9px}.profile-details h3{font-size:14px}.profile-details p{font-size:11px}.avatar-editor-window{padding-left:10px;padding-right:10px;gap:10px}.avatar-editor-title{font-size:20px}.avatar-editor-sub{font-size:12px}.avatar-editor-actions button{min-height:50px;font-size:14px}}
 
+
+/* Profile screen: wide translucent layout inspired by the reference */
+#profileOverlay{background:linear-gradient(90deg,#090b1380 0%,#11101b12 48%,#090b1380 100%);backdrop-filter:blur(1.5px)}
+.profile-side{background:linear-gradient(160deg,#171522b8,#0d111bc2 78%);backdrop-filter:blur(7px);box-shadow:0 0 28px #0005}
+.profile-left{width:clamp(78px,14vw,190px);padding-left:clamp(6px,1.2vw,18px);padding-right:clamp(6px,1.2vw,18px);gap:clamp(8px,2vh,18px)}
+.profile-right{width:clamp(136px,34vw,430px);padding:calc(env(safe-area-inset-top) + 14px) clamp(8px,1.5vw,20px) calc(env(safe-area-inset-bottom) + 14px);gap:12px;background:linear-gradient(155deg,#191923b8,#10131dc4 75%);border-left:1px solid #d0b47755}
+.profile-title{font-size:clamp(16px,1.5vw,23px)}
+.profile-nav{gap:clamp(6px,1.2vh,12px)}
+.profile-nav button{min-height:clamp(48px,8vh,68px);padding:8px 7px;text-align:center;font-size:clamp(10px,1vw,14px);background:#171923a8;border-color:#a28b654d}
+.profile-nav button.active{background:linear-gradient(110deg,#72572cbb,#292635d9);border-color:#d4b46e}
+.profile-avatar-card{background:linear-gradient(145deg,#322737b8,#171923b8 70%);border-color:#c1a06477}
+.profile-avatar-frame{width:min(100%,clamp(112px,17vw,230px));aspect-ratio:1;border-radius:18px}
+.profile-details{background:#141721a8;border-color:#b99a5b66}
+.profile-close{background:#171923d9;backdrop-filter:blur(8px)}
+@media(max-width:520px){
+ .profile-left{width:76px;padding-left:5px;padding-right:5px;gap:10px}
+ .profile-title{font-size:15px;margin:2px 0 7px;text-align:center}
+ .profile-back{font-size:10px;padding:8px 3px}
+ .profile-nav{gap:7px}
+ .profile-nav button{min-height:54px;padding:6px 2px;font-size:9px;line-height:1.15;border-radius:9px}
+ .profile-right{width:clamp(132px,37vw,154px);padding-left:7px;padding-right:7px;gap:8px}
+ .profile-avatar-card{padding:9px 5px}
+ .profile-avatar-frame{width:100%;max-width:132px;border-radius:13px;padding:4px}
+ .profile-avatar-action{font-size:9px;margin-top:6px}
+ .profile-player-name{font-size:14px;margin-top:7px}
+ .profile-player-id{font-size:9px}
+ .profile-level{font-size:10px}
+ .profile-details{font-size:10px;line-height:1.4;padding:8px}
+ .profile-details h3{font-size:13px}
+ .profile-details p{font-size:10px;margin:5px 0}
+ .profile-close{bottom:calc(env(safe-area-inset-bottom) + 7px);padding:7px 10px;font-size:10px}
+}
+@media(min-width:900px){
+ .profile-left{width:clamp(170px,14vw,220px)}
+ .profile-right{width:clamp(350px,34vw,470px)}
+ .profile-nav button{text-align:left;padding-left:15px}
+}
+
 /* Avatar crop: square preview matching the profile avatar */
 .avatar-crop-stage{flex:none;width:min(78vw,52vh,440px);height:auto;aspect-ratio:1/1;max-width:calc(100vw - 28px);margin:auto;border-radius:20px;}
 .avatar-crop-stage img{object-fit:contain;}
@@ -230,7 +268,7 @@ let move={x:0,y:0},active=false,pointer=null;const joy=$('joystick'),stick=$('st
 let cameraYaw=Math.PI/4,cameraPitch=.62,cameraDistance=18,cameraDrag=null;let profileMode=false,profileCameraBackup=null,profileAvatarData=localStorage.getItem('rebunar-profile-avatar')||'',profileName=localStorage.getItem('rebunar-profile-name')||'Путешественник',cropZoom=1,cropX=0,cropY=0,cropPointer=null,cropPointers=new Map(),cropPinch=null;
 function updateProfileCard(){const a=$('openProfile');if(profileAvatarData){a.innerHTML='<img alt="" src="'+profileAvatarData+'">';$('profileAvatarImage').src=profileAvatarData;$('profileAvatarImage').style.display='block';$('profileAvatarPlaceholder').style.display='none'}else{a.textContent='🧝';$('profileAvatarImage').style.display='none';$('profileAvatarPlaceholder').style.display='grid'}$('profilePlayerName').textContent=profileName}
 function renderProfileTab(tab){document.querySelectorAll('[data-profile-tab]').forEach(b=>b.classList.toggle('active',b.dataset.profileTab===tab));const box=$('profileDetails');if(tab==='overview')box.innerHTML='<h3>Твой путь</h3><p>Мир ждёт твоих открытий. Персонаж в центре экрана — его можно вращать движением пальца.</p><p>Снаряжение и ресурсы сохраняются в твоём мире.</p>';else if(tab==='appearance')box.innerHTML='<h3>Внешность</h3><p>В центре показан твой 3D-персонаж. Проведи пальцем по свободной области, чтобы осмотреть его со всех сторон.</p><p>Аватар справа — отдельное изображение профиля. Оно не меняет модель героя.</p><p>Настройка одежды и внешности персонажа будет добавлена отдельно.</p>';else if(tab==='achievements')box.innerHTML='<h3>Достижения</h3><p>Здесь будут собираться открытия, строительство, ремесло и победы над существами.</p><p>Система достижений ещё развивается.</p>';else if(tab==='statistics')box.innerHTML='<h3>Статистика мира</h3><p>🪵 Дерево: '+inventory.wood+'</p><p>🪨 Камень: '+inventory.stone+'</p><p>💎 Руда: '+inventory.ore+'</p><p>День: '+(Math.floor(worldSeconds/720)+1)+'</p><p>❤️ Здоровье: '+Math.round(playerHealth)+' / '+maxHealth+'</p>';else if(tab==='alliance')box.innerHTML='<h3>Альянс</h3><p>Система альянсов и совместной игры появится вместе с многопользовательским миром.</p>';else if(tab==='settings'){box.innerHTML='<h3>Настройки профиля</h3><label for="profileNameInput">Имя игрока</label><input id="profileNameInput" maxlength="24"><button id="saveProfileName">Сохранить имя</button><p>Аватар можно изменить, нажав на большую картинку справа.</p>';$('profileNameInput').value=profileName;$('saveProfileName').onclick=()=>{const v=$('profileNameInput').value.trim();if(!v){notify('Имя не может быть пустым');return}profileName=v;localStorage.setItem('rebunar-profile-name',profileName);updateProfileCard();notify('Имя профиля сохранено')}}}
-function openPlayerProfile(){if(profileMode)return;profileCameraBackup={yaw:cameraYaw,pitch:cameraPitch,distance:cameraDistance};profileMode=true;move={x:0,y:0};active=false;stick.style.transform='translate(0,0)';cameraYaw=0;cameraPitch=.24;cameraDistance=6.4;document.body.classList.add('profile-open');updateProfileCard();renderProfileTab('overview')}
+function openPlayerProfile(){if(profileMode)return;profileCameraBackup={yaw:cameraYaw,pitch:cameraPitch,distance:cameraDistance};profileMode=true;move={x:0,y:0};active=false;stick.style.transform='translate(0,0)';cameraYaw=0;cameraPitch=.20;cameraDistance=4.8;document.body.classList.add('profile-open');updateProfileCard();renderProfileTab('overview')}
 function closePlayerProfile(){if(!profileMode)return;profileMode=false;document.body.classList.remove('profile-open');if(profileCameraBackup){cameraYaw=profileCameraBackup.yaw;cameraPitch=profileCameraBackup.pitch;cameraDistance=profileCameraBackup.distance;profileCameraBackup=null}}
 function cropPreview(){ $('avatarCropImage').style.transform='translate('+cropX+'px,'+cropY+'px) scale('+cropZoom+')';$('avatarZoom').value=String(cropZoom)}
 function openAvatarEditor(data){cropZoom=1;cropX=0;cropY=0;cropPointers.clear();cropPinch=null;$('avatarZoom').value='1';$('avatarCropImage').src=data;$('avatarEditor').classList.add('show');$('avatarCropImage').onload=cropPreview}
