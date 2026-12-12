@@ -96,6 +96,57 @@ function Hf(x,z){let h=H0(x,z);const q=rq(x,z);
  }
  for(const Z of zones){const d=Math.hypot(x-Z.x,z-Z.z);if(d<Z.r+30)h=mix(h,Z.h,1-sm(Z.r,Z.r+30,d))}return h}
 
+// ---------- Физическая вода: перенос объёма между соседними ячейками ----------
+const WATER_N=100,WATER_STEP=(2*R)/WATER_N,WATER_COUNT=WATER_N*WATER_N;
+const waterBed=new Float32Array(WATER_COUNT),waterDepth=new Float32Array(WATER_COUNT);
+const waterValid=new Uint8Array(WATER_COUNT),waterDelta=new Float32Array(WATER_COUNT);
+const waterSources=[];
+for(let iz=0;iz<WATER_N;iz++)for(let ix=0;ix<WATER_N;ix++){
+ const i=iz*WATER_N+ix,x=-R+(ix+.5)*WATER_STEP,z=-R+(iz+.5)*WATER_STEP;
+ if(hexD(x,z)<=1.015){waterValid[i]=1;waterBed[i]=Hf(x,z)}
+}
+function waterIndex(x,z){const ix=Math.max(0,Math.min(WATER_N-1,Math.floor((x+R)/WATER_STEP))),iz=Math.max(0,Math.min(WATER_N-1,Math.floor((z+R)/WATER_STEP)));return iz*WATER_N+ix}
+paths.forEach(p=>{if(!p.P.length)return;const i=waterIndex(p.P[0][0],p.P[0][1]);if(waterValid[i]){waterDepth[i]=Math.max(waterDepth[i],1.6);waterSources.push(i)}});
+function waterTransfer(a,b){
+ if(!waterValid[a]||!waterValid[b])return;
+ const sa=waterBed[a]+waterDepth[a],sb=waterBed[b]+waterDepth[b],sill=Math.max(waterBed[a],waterBed[b]);
+ if(sa>Math.max(sb,sill)+.001){const v=Math.min(waterDepth[a]*.22,(sa-Math.max(sb,sill))*.12);waterDelta[a]-=v;waterDelta[b]+=v}
+ else if(sb>Math.max(sa,sill)+.001){const v=Math.min(waterDepth[b]*.22,(sb-Math.max(sa,sill))*.12);waterDelta[b]-=v;waterDelta[a]+=v}
+}
+let waterClock=0;
+function stepWater(){
+ waterDelta.fill(0);
+ for(let iz=0;iz<WATER_N;iz++)for(let ix=0;ix<WATER_N;ix++){
+  const i=iz*WATER_N+ix;if(!waterValid[i])continue;
+  if(ix+1<WATER_N)waterTransfer(i,i+1);
+  if(iz+1<WATER_N)waterTransfer(i,i+WATER_N);
+ }
+ for(let i=0;i<WATER_COUNT;i++)if(waterValid[i])waterDepth[i]=Math.max(0,waterDepth[i]+waterDelta[i]);
+ // Небольшой постоянный приток из истоков; объём воды не теряется при перетекании.
+ for(const i of waterSources)waterDepth[i]+=.0008;
+}
+function makeWaterSurface(world){
+ const pos=new Float32Array(WATER_COUNT*12),indices=[];
+ for(let iz=0;iz<WATER_N;iz++)for(let ix=0;ix<WATER_N;ix++){
+  const i=iz*WATER_N+ix;if(!waterValid[i])continue;
+  const x=-R+(ix+.5)*WATER_STEP,z=-R+(iz+.5)*WATER_STEP,h=waterBed[i]-1;
+  const x0=x-WATER_STEP/2,x1=x+WATER_STEP/2,z0=z-WATER_STEP/2,z1=z+WATER_STEP/2,o=i*12;
+  pos.set([x0,h,z0,x1,h,z0,x0,h,z1,x1,h,z1],o);
+  const v=i*4;indices.push(v,v+2,v+1,v+1,v+2,v+3);
+ }
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3).setUsage(THREE.DynamicDrawUsage));g.setIndex(indices);
+ const mesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0x2a9fe8,transparent:true,opacity:.78,side:THREE.DoubleSide,depthWrite:false}));
+ mesh.frustumCulled=false;world.add(mesh);
+ return ()=>{const a=g.attributes.position.array;
+  for(let i=0;i<WATER_COUNT;i++)if(waterValid[i]){
+   const ix=i%WATER_N,iz=(i/WATER_N)|0,x=-R+(ix+.5)*WATER_STEP,z=-R+(iz+.5)*WATER_STEP;
+   const y=waterDepth[i]>.025?waterBed[i]+waterDepth[i]+.35:waterBed[i]-1;
+   const o=i*12;a[o+1]=a[o+4]=a[o+7]=a[o+10]=y;
+  }
+  g.attributes.position.needsUpdate=true;
+ };
+}
+
 // ---------- Цвета каркаса ----------
 const stops=[[0,.1,.4,.4],[.2,.2,.7,.35],[.45,.75,.8,.3],[.7,.8,.55,.35],[1,1,1,1]];
 function vcol(x,z,h){const q=rq(x,z);if(q&&q[0]<q[1]+2)return[.2,.65,1];
@@ -126,10 +177,8 @@ setTimeout(()=>{
  const V=[...Array(6)].map((_,k)=>{const a=(30+60*k)*Math.PI/180;return[R*Math.cos(a),R*Math.sin(a)]}),bp=[];
  for(let k=0;k<6;k++)for(let i=0;i<60;i++){const a=V[k],b=V[(k+1)%6],x=mix(a[0],b[0],i/60),z=mix(a[1],b[1],i/60);bp.push(new THREE.Vector3(x,Hf(x,z)+1,z))}
  world.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(bp),new THREE.LineBasicMaterial({color:0xffd45a})));
- // Вода: ленты вдоль ручьёв (ширина растёт вниз по течению)
- paths.forEach(p=>{const pp=[],ind=[],n=p.P.length;for(let i=0;i<n;i++){const a=Math.max(0,i-1),b=Math.min(n-1,i+1);let tx=p.P[b][0]-p.P[a][0],tz=p.P[b][1]-p.P[a][1];const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;const w=p.W[i]+1.5,y=p.Y[i]+.4;
-  pp.push(p.P[i][0]-tz*w,y,p.P[i][1]+tx*w,p.P[i][0]+tz*w,y,p.P[i][1]-tx*w);if(i<n-1){const q=i*2;ind.push(q,q+1,q+2,q+2,q+1,q+3)}}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pp,3));g.setIndex(ind);world.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0x2a8fdd,transparent:true,opacity:.75,side:THREE.DoubleSide})))});
+ // Единая водная поверхность: вода перетекает между ячейками по высоте и уклону.
+ const updateWaterSurface=makeWaterSurface(world);
  // Зоны появления: кольцо, луч, буква и 12 точек
  zones.forEach(Z=>{const ring=[];for(let i=0;i<=64;i++){const a=i/64*6.2832,x=Z.x+Z.r*Math.cos(a),z=Z.z+Z.r*Math.sin(a);ring.push(new THREE.Vector3(x,Hf(x,z)+.6,z))}
   world.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(ring),new THREE.LineBasicMaterial({color:Z.col})));
@@ -179,7 +228,7 @@ setTimeout(()=>{
  mb.forEach(b=>b.onclick=()=>setMode(b.dataset.m));window.rebunarSetMode=setMode;window.rebunarZoom=f=>{if(mode==='orbit'){cam.position.y=Math.max(1000,Math.min(5200,cam.position.y*f));cam.lookAt(ctl.target)}else{dist=Math.max(15,Math.min(400,dist*f))}};
  $('play').onclick=async()=>{try{if(window.parent!==window&&window.parent.rebunarToggleFullscreen)await window.parent.rebunarToggleFullscreen();else await document.documentElement.requestFullscreen()}catch(e){}try{await screen.orientation.lock('landscape')}catch(e){}$('ld').remove()};
 
- function tick(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+ function tick(now){const dt=Math.min(.05,(now-last)/1000);last=now;waterClock+=dt;if(waterClock>=.12){waterClock=0;stepWater();stepWater();updateWaterSurface()}
   const fw=-jz+((keys.KeyW||keys.ArrowUp)?1:0)-((keys.KeyS||keys.ArrowDown)?1:0),rt=jx+((keys.KeyD||keys.ArrowRight)?1:0)-((keys.KeyA||keys.ArrowLeft)?1:0),l=Math.hypot(fw,rt),mag=Math.min(1,l);let moving=false;
   if(mag>.05){const sy=Math.sin(cy),co=Math.cos(cy),mx=(-sy*fw+co*rt)/l,mz=(-co*fw-sy*rt)/l;let spd=(keys.ShiftLeft||mag>.92)?12:6*mag;const q=rq(P.x,P.z);if(q&&q[0]<q[1])spd*=.5;
    const st=Math.max(spd*dt,.001);moving=true;
