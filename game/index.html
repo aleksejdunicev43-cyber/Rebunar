@@ -7,7 +7,7 @@
   <meta name="screen-orientation" content="landscape">
   <link rel="manifest" href="./manifest.webmanifest">
   <title>Game — Hex terrain prototype</title>
-  <link rel="stylesheet" href="./src/style.css?v=journal-map-toggle2">
+  <link rel="stylesheet" href="./src/style.css?v=square-grid-terrain1">
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js"}}</script>
 </head>
 <body>
@@ -17,7 +17,7 @@
     <section class="panel">
       <div class="panel-title">ПЕРВЫЙ РЕГИОН · ПРОТОТИП</div>
       <div class="toggles">
-        <label><input id="hex" type="checkbox" checked> Границы гексов</label>
+        
         <label><input id="spawns" type="checkbox" checked> Точки появления</label>
         <label><input id="cave" type="checkbox" checked> Пещера</label>
         <label><input id="trees" type="checkbox" checked> Растительность</label>
@@ -223,6 +223,6 @@
   </script>
   </main>
   <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}</script>
-  <script type="module" src="./src/main.js?v=journal-map-toggle2"></script>
+  <script type="module" src="./src/main.js?v=square-grid-terrain1"></script>
 </body>
 </html>

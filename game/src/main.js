@@ -30,7 +30,7 @@ sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
 scene.add(sun);
 
-const R = 300;
+const R = 300; // Half-width of the square terrain region.
 const SQRT3 = Math.sqrt(3);
 const hexVertices = Array.from({length:6}, (_,i) => new THREE.Vector2(
   R * Math.cos(i * Math.PI / 3),
@@ -83,58 +83,39 @@ riverCurve.points.forEach((p,i)=>{
   p.y=terrainHeight(p.x,p.z)+.72-(i/(riverCurve.points.length-1))*.85;
 });
 
-// Continuous terrain mesh sampled in concentric hexagonal rings.
-const rings = 34, segments = 34;
+// Continuous terrain built on a regular square height grid.
+// The grid is a technical mesh only; no visible square tiles are drawn.
+const GRID_CELLS = 128;
+const GRID_SIZE = R * 2;
+const GRID_STEP = GRID_SIZE / GRID_CELLS;
+const GRID_POINTS = GRID_CELLS + 1;
 const positions = [], colors = [], indices = [];
-const centerY = terrainHeight(0,0);
-positions.push(0,centerY,0);
-colors.push(0.39,0.52,0.29);
-const ringCount = rings * 6 * segments;
-for (let ring=1; ring<=rings; ring++) {
-  for (let side=0; side<6; side++) {
-    for (let j=0; j<segments; j++) {
-      const p = hexPoint(ring,side,j/segments,rings);
-      const y = terrainHeight(p.x,p.y);
-      positions.push(p.x,y,p.y);
-      const tint = THREE.MathUtils.clamp((y-8)/65,0,1);
-      colors.push(0.32 + tint*0.12, 0.43 + tint*0.13, 0.25 + tint*0.08);
-    }
+for(let iz=0;iz<GRID_POINTS;iz++){
+  const z=-R+iz*GRID_STEP;
+  for(let ix=0;ix<GRID_POINTS;ix++){
+    const x=-R+ix*GRID_STEP;
+    const y=terrainHeight(x,z);
+    positions.push(x,y,z);
+    const tint=THREE.MathUtils.clamp((y-8)/65,0,1);
+    colors.push(0.32+tint*.12,0.43+tint*.13,0.25+tint*.08);
   }
 }
-const perRing = 6*segments;
-// Reverse winding so every terrain triangle faces upward (the previous order
-// produced downward-facing normals, making the ground look see-through from below).
-for(let j=0;j<perRing;j++) indices.push(0,1+(j+1)%perRing,1+j);
-for(let ring=1;ring<rings;ring++){
-  const inner=1+(ring-1)*perRing, outer=1+ring*perRing;
-  for(let j=0;j<perRing;j++){
-    const a=inner+j,b=inner+(j+1)%perRing,c=outer+j,d=outer+(j+1)%perRing;
-    indices.push(a,b,c,b,d,c);
+for(let iz=0;iz<GRID_CELLS;iz++){
+  for(let ix=0;ix<GRID_CELLS;ix++){
+    const a=iz*GRID_POINTS+ix;
+    const b=a+1;
+    const c=a+GRID_POINTS;
+    const d=c+1;
+    // Consistent upward-facing triangles on every square cell.
+    indices.push(a,c,b,b,c,d);
   }
 }
-const terrainGeo = new THREE.BufferGeometry();
+const terrainGeo=new THREE.BufferGeometry();
 terrainGeo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
 terrainGeo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
-terrainGeo.setIndex(indices); terrainGeo.computeVertexNormals();
-const terrain = new THREE.Mesh(terrainGeo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,side:THREE.DoubleSide}));
-terrain.receiveShadow=true; terrain.castShadow=true; scene.add(terrain);
-
-// Thin hex outline: a logical boundary only, not a wall.
-const boundaryPts = hexVertices.map(p=>new THREE.Vector3(p.x, terrainHeight(p.x,p.y)+1.2, p.y));
-boundaryPts.push(boundaryPts[0].clone());
-const boundary = new THREE.Line(new THREE.BufferGeometry().setFromPoints(boundaryPts),new THREE.LineBasicMaterial({color:0xe4c56a}));
-scene.add(boundary);
-
-// Six neighboring regions are deliberately only faint outlines at this stage.
-const neighbors = new THREE.Group();
-for(let d=0;d<6;d++){
-  const angle=d*Math.PI/3;
-  const cx=SQRT3*R*Math.cos(angle), cz=SQRT3*R*Math.sin(angle);
-  const pts=hexVertices.map(p=>new THREE.Vector3(cx+p.x,2,cz+p.y)); pts.push(pts[0].clone());
-  neighbors.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x7d9aab,transparent:true,opacity:.5})));
-}
-scene.add(neighbors);
-
+terrainGeo.setIndex(indices);terrainGeo.computeVertexNormals();
+const terrain=new THREE.Mesh(terrainGeo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,side:THREE.DoubleSide}));
+terrain.receiveShadow=true;terrain.castShadow=true;scene.add(terrain);
 // Broad, gently winding water ribbon with a shallow transparent shoreline.
 function makeWaterRibbon(curve,width,segments,material){
   const verts=[],uvs=[],indices=[];
@@ -1093,7 +1074,6 @@ if(!inventoryItems.length){
 renderInventory();
 const inventoryToast=document.createElement('div');inventoryToast.id='inventory-toast';inventoryToast.setAttribute('role','status');app.appendChild(inventoryToast);
 
-document.querySelector('#hex').addEventListener('change',e=>{boundary.visible=e.target.checked;neighbors.visible=e.target.checked;});
 document.querySelector('#spawns').addEventListener('change',e=>{spawnGroup.visible=e.target.checked;spawnRing.visible=e.target.checked;});
 document.querySelector('#cave').addEventListener('change',e=>caveGroup.visible=e.target.checked);
 document.querySelector('#trees').addEventListener('change',e=>treeGroup.visible=e.target.checked);
