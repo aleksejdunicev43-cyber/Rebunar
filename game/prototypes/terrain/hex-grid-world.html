@@ -19,9 +19,9 @@ button.on{background:var(--ac);color:#06201c}
 @media (pointer:coarse) and (orientation:portrait){#rot{display:flex}}
 #play{font-size:18px;padding:12px 22px;background:var(--ac);color:#06201c}
 #hint{opacity:.7;font-size:12px;max-width:520px}
-#joy{position:fixed;left:calc(env(safe-area-inset-left,0px) + 32px);bottom:calc(env(safe-area-inset-bottom,0px) + 26px);width:120px;height:120px;border-radius:50%;background:rgba(150,190,210,.15);border:2px solid var(--bd);touch-action:none;z-index:4;display:none}
-#knob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:var(--ac);opacity:.85;pointer-events:none}
-#jump{position:fixed;right:calc(env(safe-area-inset-right,0px) + 40px);bottom:calc(env(safe-area-inset-bottom,0px) + 40px);width:78px;height:78px;border-radius:50%;z-index:4;display:none;touch-action:none;font-size:34px;background:rgba(150,190,210,.15)}
+#joy{position:fixed;left:calc(env(safe-area-inset-left,0px) + 32px);bottom:calc(env(safe-area-inset-bottom,0px) + 26px);width:150px;height:150px;border-radius:50%;background:rgba(150,190,210,.15);border:2px solid var(--bd);touch-action:none;z-index:4;display:none}
+#knob{position:absolute;left:43px;top:43px;width:64px;height:64px;border-radius:50%;background:var(--ac);opacity:.85;pointer-events:none}
+#jump{position:fixed;right:calc(env(safe-area-inset-right,0px) + 40px);bottom:calc(env(safe-area-inset-bottom,0px) + 40px);width:96px;height:96px;border-radius:50%;z-index:4;display:none;touch-action:none;font-size:34px;background:rgba(150,190,210,.15)}
 @media (pointer:coarse){#joy,#jump{display:block}}
 #mm{position:fixed;left:calc(env(safe-area-inset-left,0px) + 8px);top:calc(env(safe-area-inset-top,0px) + 8px);width:104px;height:104px;border-radius:50%;overflow:hidden;border:2px solid rgba(255,255,255,.5);z-index:5;background:#0e1a22}
 #mm canvas{width:100%;height:100%;display:block}
@@ -164,7 +164,7 @@ setTimeout(()=>{
  const mb=[...document.querySelectorAll('[data-m]')];
  function setMode(m){mode=m;hero.visible=mark.visible=m!=='fp';cam.fov=m==='fp'?72:50;cam.updateProjectionMatrix();mb.forEach(b=>b.classList.toggle('on',b.dataset.m===m));tw=null;mapDrag=null;if(m==='orbit'){ctl.enabled=false;ctl.target.set(0,180,0);cam.up.set(0,0,-1);cam.position.set(0,3000,0.01);cam.lookAt(ctl.target)}else{ctl.enabled=false;if(m==='fp'){pitch=0;cam.up.set(0,1,0)}}}
  mb.forEach(b=>b.onclick=()=>setMode(b.dataset.m));window.rebunarSetMode=setMode;window.rebunarZoom=f=>{if(mode==='orbit'){cam.position.y=Math.max(1000,Math.min(5200,cam.position.y*f));cam.lookAt(ctl.target)}else{dist=Math.max(15,Math.min(400,dist*f))}};
- $('play').onclick=async()=>{try{await document.documentElement.requestFullscreen()}catch(e){}try{await screen.orientation.lock('landscape')}catch(e){}$('ld').remove()};
+ $('play').onclick=async()=>{try{if(window.parent!==window&&window.parent.rebunarToggleFullscreen)await window.parent.rebunarToggleFullscreen();else await document.documentElement.requestFullscreen()}catch(e){}try{await screen.orientation.lock('landscape')}catch(e){}$('ld').remove()};
 
  function tick(now){const dt=Math.min(.05,(now-last)/1000);last=now;
   const fw=-jz+((keys.KeyW||keys.ArrowUp)?1:0)-((keys.KeyS||keys.ArrowDown)?1:0),rt=jx+((keys.KeyD||keys.ArrowRight)?1:0)-((keys.KeyA||keys.ArrowLeft)?1:0),l=Math.hypot(fw,rt),mag=Math.min(1,l);let moving=false;
