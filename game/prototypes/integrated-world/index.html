@@ -97,7 +97,7 @@ frame.addEventListener('load',()=>{
  const mm=doc.getElementById('mm');
  let mapOpen=false;
  const setMapMode=open=>{
-  mapOpen=open;document.body.classList.toggle('map-mode',open);
+  mapOpen=open;document.body.classList.toggle('map-mode',open);doc.body.classList.toggle('map-mode',open);
   if(doc.defaultView.rebunarSetMode)doc.defaultView.rebunarSetMode(open?'orbit':'fp');
  };
  mm.addEventListener('click',()=>setMapMode(!mapOpen));
