@@ -7,7 +7,7 @@
   <meta name="screen-orientation" content="landscape">
   <link rel="manifest" href="./manifest.webmanifest">
   <title>Game — Hex terrain prototype</title>
-  <link rel="stylesheet" href="./src/style.css?v=relief-grid-v1">
+  <link rel="stylesheet" href="./src/style.css?v=wireframe-observer-v1">
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js"}}</script>
 </head>
 <body>
@@ -75,6 +75,14 @@
       </div>
     </section>
     <button id="fullscreen-button" aria-label="Полный экран" title="Развернуть / вернуть размер">⛶</button>
+    <div id="observer-panel" aria-label="Управление обзором рельефа">
+      <strong>ОБЗОР РЕЛЬЕФА</strong>
+      <span>Проводи одним пальцем — вращение. Двумя — перемещение и масштаб.</span>
+      <div class="observer-height">
+        <button id="observer-up" type="button" aria-label="Поднять камеру">＋ Высота</button>
+        <button id="observer-down" type="button" aria-label="Опустить камеру">− Высота</button>
+      </div>
+    </div>
 
     <button id="minimap-button" aria-label="Открыть карту" title="Открыть / закрыть карту"><canvas id="minimap-canvas" width="180" height="180"></canvas><span class="minimap-label">N</span></button>
     <section id="profile-screen" aria-hidden="true">
@@ -222,7 +230,7 @@
     window.addEventListener('unhandledrejection',e=>showGameError(e.reason?.message||String(e.reason||'ошибка модуля')));
   </script>
   </main>
-  <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=relief-grid-v1').catch(()=>{}));}</script>
-  <script type="module" src="./src/main.js?v=relief-grid-v1"></script>
+  <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=wireframe-observer-v1').catch(()=>{}));}</script>
+  <script type="module" src="./src/main.js?v=wireframe-observer-v1"></script>
 </body>
 </html>
