@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Rebunar — первая игра</title>
+<style>
+:root{color-scheme:dark;--gold:#d8b86c;--panel:#10202bdc;--line:#68808b}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101b22;font:14px system-ui,sans-serif;color:#eef3ed;touch-action:none}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:fixed;inset:env(safe-area-inset-top) 0 auto 0;z-index:5;display:flex;justify-content:space-between;align-items:flex-start;padding:10px;pointer-events:none;gap:8px}
+.panel{background:var(--panel);border:1px solid #68808b88;border-radius:12px;padding:9px 11px;backdrop-filter:blur(8px);pointer-events:auto}
+#brand{font-weight:800;letter-spacing:.08em;color:var(--gold);font-size:12px}
+#stats{display:flex;gap:8px;flex-wrap:wrap;margin-top:5px;font-size:12px}
+#goal{max-width:210px;font-size:12px;line-height:1.35}
+#actions{position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom) + 18px);z-index:6;display:flex;flex-direction:column;gap:8px}
+button{color:#f5f0df;background:#1a303b;border:1px solid #9aab9d;border-radius:12px;padding:12px 15px;font:600 13px system-ui;box-shadow:0 4px 14px #0005}
+button:active{transform:scale(.97);background:#36515a}
+button:disabled{opacity:.42}
+#interact{background:#9b7840;color:#17170f;border-color:#e4c77c;min-width:118px}
+#build{min-width:118px}
+#joystick{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom) + 22px);width:132px;height:132px;border-radius:50%;border:2px solid #d6e0d044;background:#b9d1d01b;z-index:6;touch-action:none}
+#stick{position:absolute;width:54px;height:54px;left:37px;top:37px;border-radius:50%;background:#c9b276cc;border:2px solid #fff8;pointer-events:none}
+#message{position:fixed;left:50%;top:76px;transform:translateX(-50%);z-index:8;background:#101d25eF;border:1px solid var(--gold);border-radius:10px;padding:9px 13px;max-width:88vw;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none}
+#message.show{opacity:1}
+#help{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 10px);transform:translateX(-50%);z-index:4;font-size:10px;color:#e3e9df99;white-space:nowrap;pointer-events:none}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:#101b22;z-index:20}
+@media(min-width:760px){#joystick{width:150px;height:150px}#stick{left:46px;top:46px}#actions{right:24px;bottom:24px}#goal{max-width:300px}}
+</style>
+</head>
+<body>
+<div id="loading">Создаём твой первый мир…</div>
+<div id="hud">
+ <div class="panel"><div id="brand">REBUNAR · ВЫЖИВАНИЕ</div><div id="stats"><span>🪵 <b id="wood">0</b></span><span>🪨 <b id="stone">0</b></span></div></div>
+ <div class="panel" id="goal">Задача: собери 5 дерева и 3 камня, чтобы построить костёр.</div>
+</div>
+<div id="message"></div>
+<div id="joystick"><div id="stick"></div></div>
+<div id="actions"><button id="interact">Собрать</button><button id="build">Построить костёр</button></div>
+<div id="help">Двигай персонажа стиком · подойди к дереву или камню · нажми «Собрать»</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bb7b5);scene.fog=new THREE.Fog(0x9bb7b5,34,88);
+const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,180);camera.position.set(0,13,18);
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.setSize(innerWidth,innerHeight);renderer.outputEncoding=THREE.sRGBEncoding;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe4f2ee,0x526047,1.25));const sun=new THREE.DirectionalLight(0xffe6bd,.85);sun.position.set(-12,22,10);scene.add(sun);
+const seed=72419;function hash(q,r){let n=Math.imul(q+seed,374761393)+Math.imul(r-seed,668265263);n=Math.imul(n^(n>>>13),1274126177);return((n^(n>>>16))>>>0)/4294967295}
+const R=1.72,root=new THREE.Group();scene.add(root);const tiles=[],resources=[];
+const mats={plain:new THREE.MeshLambertMaterial({color:0x72966c}),forest:new THREE.MeshLambertMaterial({color:0x527b59}),hill:new THREE.MeshLambertMaterial({color:0x8e9b69}),rock:new THREE.MeshLambertMaterial({color:0x858d8b}),sand:new THREE.MeshLambertMaterial({color:0xb8a276})};
+function height(q,r){return Math.max(-.25,Math.sin(q*.62+seed*.001)*.36+Math.cos(r*.71-q*.27)*.28+(hash(q,r)-.5)*.24)}
+function hexGeometry(rad,y){const shape=new THREE.Shape();for(let i=0;i<6;i++){const a=(60*i-30)*Math.PI/180,x=rad*Math.cos(a),z=rad*Math.sin(a);if(!i)shape.moveTo(x,z);else shape.lineTo(x,z)}shape.closePath();const g=new THREE.ExtrudeGeometry(shape,{depth:.22,bevelEnabled:false,steps:1});g.rotateX(-Math.PI/2);g.translate(0,y-.22,0);return g}
+const tileGeo=new THREE.BufferGeometry();const positions=[],indices=[],colors=[];let vert=0;
+for(let q=-5;q<=5;q++)for(let r=-5;r<=5;r++){if(Math.max(Math.abs(q),Math.abs(r),Math.abs(q+r))>5)continue;const x=R*Math.sqrt(3)*(q+r/2),z=R*1.5*r,h=height(q,r);const biome=hash(q*3+9,r*2-4);const color=biome>.78?0x8e9b69:biome>.52?0x527b59:0x72966c;
+ const base=positions.length/3;positions.push(x,h,z);for(let i=0;i<6;i++){const a=(60*i-30)*Math.PI/180;positions.push(x+R*Math.cos(a),h,z+R*Math.sin(a))}
+ for(let i=0;i<6;i++)indices.push(base,base+1+i,base+1+(i+1)%6);
+ const shade=new THREE.Color(color);for(let i=0;i<7;i++)colors.push(shade.r,shade.g,shade.b);
+ tiles.push({q,r,x,z,h,biome});
+}
+tileGeo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));tileGeo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));tileGeo.setIndex(indices);tileGeo.computeVertexNormals();
+const ground=new THREE.Mesh(tileGeo,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));root.add(ground);
+const treeMat=new THREE.MeshLambertMaterial({color:0x315e3d}),leafMat=new THREE.MeshLambertMaterial({color:0x477d4d}),trunkMat=new THREE.MeshLambertMaterial({color:0x70513a}),stoneMat=new THREE.MeshLambertMaterial({color:0x7d898a});
+function makeTree(x,y,z){const g=new THREE.Group();const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.09,.14,.8,5),trunkMat);trunk.position.y=.4;g.add(trunk);for(let i=0;i<3;i++){const crown=new THREE.Mesh(new THREE.ConeGeometry(.48-i*.07,.9,6),i===0?treeMat:leafMat);crown.position.y=.85+i*.42;g.add(crown)}g.position.set(x,y,z);root.add(g);return g}
+function makeRock(x,y,z){const m=new THREE.Mesh(new THREE.DodecahedronGeometry(.38,0),stoneMat);m.position.set(x,y+.24,z);m.scale.set(1.15,.8,.9);root.add(m);return m}
+for(const t of tiles){if(Math.hypot(t.x,t.z)<3.2)continue;const v=hash(t.q+31,t.r-22);if(v>.68&&resources.length<26){const obj=makeTree(t.x,t.h,t.z);resources.push({type:'wood',obj,x:t.x,z:t.z,tile:t})}else if(v<.13&&resources.length<34){const obj=makeRock(t.x,t.h,t.z);resources.push({type:'stone',obj,x:t.x,z:t.z,tile:t})}}
+const player=new THREE.Group();const body=new THREE.Mesh(new THREE.CylinderGeometry(.25,.32,.85,7),new THREE.MeshLambertMaterial({color:0xb96c42}));body.position.y=.68;player.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.22,8,7),new THREE.MeshLambertMaterial({color:0xe5bd96}));head.position.y=1.25;player.add(head);player.position.set(0,height(0,0),0);root.add(player);
+const fireMat=new THREE.MeshLambertMaterial({color:0xe58c36,emissive:0x7a2600});let campfire=null;
+let inventory={wood:0,stone:0};let removed=new Set(),savedCampfire=false;
+try{const s=JSON.parse(localStorage.getItem('rebunar-survival-save')||'null');if(s&&s.seed===seed){inventory=s.inventory||inventory;removed=new Set(s.removed||[]);savedCampfire=!!s.campfire}}catch(e){}
+function save(){try{localStorage.setItem('rebunar-survival-save',JSON.stringify({seed,inventory,removed:[...removed],campfire:!!campfire}))}catch(e){}}
+function updateHud(){$('wood').textContent=inventory.wood;$('stone').textContent=inventory.stone;$('build').disabled=inventory.wood<5||inventory.stone<3||!!campfire;$('goal').textContent=campfire?'Готово! Ты построил первый костёр. Дальше добавим инструменты и настоящее строительство.':'Задача: собери 5 дерева и 3 камня, чтобы построить костёр.'}
+resources.forEach((r,i)=>{if(removed.has(i))r.obj.visible=false});
+function notify(t){const el=$('message');el.textContent=t;el.classList.add('show');clearTimeout(notify.timer);notify.timer=setTimeout(()=>el.classList.remove('show'),1900)}
+function nearest(){let best=null,d=3.0;resources.forEach((r,i)=>{if(removed.has(i))return;const x=player.position.x-r.x,z=player.position.z-r.z,dd=Math.hypot(x,z);if(dd<d){d=dd;best={r,i,d}}});return best}
+$('interact').onclick=()=>{const n=nearest();if(!n){notify('Подойди ближе к дереву или камню.');return}removed.add(n.i);n.r.obj.visible=false;inventory[n.r.type]++;save();updateHud();notify(n.r.type==='wood'?'Ты собрал дерево.':'Ты добыл камень.')};
+function placeCampfire(x,z){campfire=new THREE.Group();const base=new THREE.Mesh(new THREE.CylinderGeometry(.72,.82,.16,8),stoneMat);base.position.y=.08;campfire.add(base);for(let i=0;i<3;i++){const log=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,1.1,5),trunkMat);log.rotation.z=Math.PI/2;log.rotation.y=i*Math.PI/3;log.position.y=.2;campfire.add(log)}const flame=new THREE.Mesh(new THREE.ConeGeometry(.28,.8,6),fireMat);flame.position.y=.65;campfire.add(flame);campfire.position.set(x,terrainAt(x,z),z);root.add(campfire)}\nif(savedCampfire)placeCampfire(1.5,0);\n$('build').onclick=()=>{if(campfire)return;if(inventory.wood<5||inventory.stone<3){notify('Не хватает материалов: нужно 5 дерева и 3 камня.');return}inventory.wood-=5;inventory.stone-=3;placeCampfire(player.position.x+1.5,player.position.z);save();updateHud();notify('Костёр построен! Это первая цель Rebunar.')};
+let move={x:0,y:0},active=false,pointer=null;const joy=$('joystick'),stick=$('stick');
+function setMove(e){const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,l=Math.hypot(dx,dy),m=Math.min(1,l/(r.width*.34));move.x=l?dx/l*m:0;move.y=l?dy/l*m:0;stick.style.transform='translate('+move.x*39+'px,'+move.y*39+'px)'}
+joy.addEventListener('pointerdown',e=>{active=true;pointer=e.pointerId;joy.setPointerCapture(pointer);setMove(e)});joy.addEventListener('pointermove',e=>{if(active&&e.pointerId===pointer)setMove(e)});function stop(e){if(e.pointerId===pointer){active=false;move={x:0,y:0};stick.style.transform='translate(0,0)'}}joy.addEventListener('pointerup',stop);joy.addEventListener('pointercancel',stop);
+const keys={};addEventListener('keydown',e=>keys[e.code]=true);addEventListener('keyup',e=>keys[e.code]=false);
+let last=performance.now(),angle=0;
+function terrainAt(x,z){let b=tiles[0],d=1e9;for(const t of tiles){const dd=(t.x-x)**2+(t.z-z)**2;if(dd<d){d=dd;b=t}}return b.h}
+function frame(now){requestAnimationFrame(frame);const dt=Math.min(.04,(now-last)/1000);last=now;
+ let mx=move.x+(keys.KeyD?1:0)-(keys.KeyA?1:0),mz=move.y+(keys.KeyS?1:0)-(keys.KeyW?1:0);const len=Math.hypot(mx,mz);if(len>.08){mx/=Math.max(1,len);mz/=Math.max(1,len);const nx=player.position.x+mx*4.2*dt,nz=player.position.z+mz*4.2*dt;if(Math.hypot(nx,nz)<16){player.position.x=nx;player.position.z=nz;player.position.y=terrainAt(nx,nz);player.rotation.y=Math.atan2(mx,mz)}}
+ const target=new THREE.Vector3(player.position.x,player.position.y+1,player.position.z);const desired=new THREE.Vector3(player.position.x+7,player.position.y+11,player.position.z+13);camera.position.lerp(desired,1-Math.pow(.001,dt));camera.lookAt(target);
+ renderer.render(scene,camera)}
+updateHud();requestAnimationFrame(frame);$('loading').remove();notify('Мир готов. Найди деревья и камни!');
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+})();
+</script>
+</body></html>
