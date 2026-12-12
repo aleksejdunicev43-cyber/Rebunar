@@ -72,7 +72,6 @@ fileInput.onchange=()=>{
  const r=new FileReader();r.onload=()=>{pendingPhoto=String(r.result);renderAvatar()};r.readAsDataURL(f);
 };
 frame.addEventListener('load',()=>{
- avatarButton.style.display='grid';
  const doc=frame.contentDocument;
  const style=doc.createElement('style');
  style.textContent=`
