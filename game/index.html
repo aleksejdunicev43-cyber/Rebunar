@@ -7,7 +7,7 @@
   <meta name="screen-orientation" content="landscape">
   <link rel="manifest" href="./manifest.webmanifest">
   <title>Game — Hex terrain prototype</title>
-  <link rel="stylesheet" href="./src/style.css?v=profile-v2">
+  <link rel="stylesheet" href="./src/style.css?v=inventory-v1">
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js"}}</script>
 </head>
 <body>
@@ -29,6 +29,35 @@
       <div class="look-hint">Веди пальцем по правой части экрана, чтобы осматриваться</div>
     </div>
     <button id="profile-button" aria-label="Открыть профиль" title="Профиль"><img id="profile-avatar-image" alt=""><span id="profile-avatar-placeholder">♙</span></button>
+    <button id="inventory-button" aria-label="Открыть инвентарь" title="Инвентарь"><span>▤</span><small>0</small></button>
+    <section id="inventory-screen" aria-hidden="true">
+      <div class="inventory-window" role="dialog" aria-modal="true" aria-labelledby="inventory-title">
+        <header class="inventory-header">
+          <div><h2 id="inventory-title">Инвентарь</h2><p>Твои находки и снаряжение</p></div>
+          <div class="inventory-capacity"><b id="inventory-count">0</b><span>/ 40</span><i class="inventory-capacity-track"><span id="inventory-capacity-fill"></span></i></div>
+          <button id="inventory-close" type="button" aria-label="Закрыть инвентарь">×</button>
+        </header>
+        <div class="inventory-body">
+          <nav class="inventory-categories" aria-label="Категории предметов">
+            <button class="inventory-category active" data-inventory-category="all">Все <b id="inventory-total-count">0</b></button>
+            <button class="inventory-category" data-inventory-category="materials">Материалы</button>
+            <button class="inventory-category" data-inventory-category="equipment">Экипировка</button>
+            <button class="inventory-category" data-inventory-category="artifacts">Артефакты</button>
+            <button class="inventory-category" data-inventory-category="other">Разное</button>
+          </nav>
+          <div class="inventory-main">
+            <div class="inventory-items-wrap">
+              <div class="inventory-toolbar"><span id="inventory-category-title">Все предметы</span><span id="inventory-sort-label">Сортировка: редкость</span></div>
+              <div id="inventory-grid" class="inventory-grid" aria-live="polite"></div>
+            </div>
+            <aside id="inventory-detail" class="inventory-detail">
+              <div class="inventory-detail-empty"><span>◇</span><b>Выбери предмет</b><small>Здесь появятся его описание, количество и свойства.</small></div>
+            </aside>
+          </div>
+        </div>
+        <footer class="inventory-footer"><span>Предметы сохраняются на этом устройстве.</span><button id="inventory-close-bottom" type="button">Закрыть</button></footer>
+      </div>
+    </section>
     <button id="fullscreen-button" aria-label="Полный экран" title="Полный экран">⛶</button>
     <button id="map-back-button" aria-label="Вернуться в игру" title="Вернуться в игру">←</button>
 
@@ -179,6 +208,6 @@
   </script>
   </main>
   <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}</script>
-  <script type="module" src="./src/main.js?v=profile-v2"></script>
+  <script type="module" src="./src/main.js?v=inventory-v1"></script>
 </body>
 </html>

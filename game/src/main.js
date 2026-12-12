@@ -856,6 +856,120 @@ setProfileTab('overview');
 
 applyProfileUI();
 
+
+/* Local inventory foundation. Server sync can replace this storage adapter later. */
+const INVENTORY_KEY='rebunar-inventory-v1';
+const INVENTORY_CAPACITY=40;
+const inventoryCatalog={
+  'wayfinder-shard':{id:'wayfinder-shard',name:'Путевой осколок',category:'artifacts',rarity:'rare',icon:'✧',description:'Небольшой осколок неизвестного происхождения. Он едва заметно светится в темноте.',source:'Неизвестно',stack:1},
+  'field-notes':{id:'field-notes',name:'Полевые заметки',category:'other',rarity:'common',icon:'▤',description:'Заметки путешественника. Пока в них нет записей, но однажды они помогут сохранить открытия.',source:'Стартовый предмет',stack:1}
+};
+let inventoryItems=[];
+try{const saved=JSON.parse(localStorage.getItem(INVENTORY_KEY)||'[]');if(Array.isArray(saved))inventoryItems=saved.filter(x=>x&&inventoryCatalog[x.id]&&Number.isFinite(x.quantity)&&x.quantity>0);}catch(_err){}
+let inventoryCategory='all',selectedInventoryId=null;
+const inventoryScreen=document.querySelector('#inventory-screen');
+const inventoryGrid=document.querySelector('#inventory-grid');
+const inventoryDetail=document.querySelector('#inventory-detail');
+const inventoryCount=document.querySelector('#inventory-count');
+const inventoryTotal=document.querySelector('#inventory-total-count');
+const inventoryCapacityFill=document.querySelector('#inventory-capacity-fill');
+const inventoryButton=document.querySelector('#inventory-button');
+const rarityLabels={common:'Обычный',uncommon:'Необычный',rare:'Редкий',epic:'Эпический',legendary:'Легендарный'};
+const categoryLabels={all:'Все предметы',materials:'Материалы',equipment:'Экипировка',artifacts:'Артефакты',other:'Разное'};
+function saveInventory(){
+  try{localStorage.setItem(INVENTORY_KEY,JSON.stringify(inventoryItems));return true;}
+  catch(_err){showInventoryToast('Не удалось сохранить инвентарь: не хватает места.');return false;}
+}
+function inventoryUsedSlots(){return inventoryItems.length;}
+function inventoryFilteredItems(){
+  return inventoryItems.filter(entry=>inventoryCategory==='all'||inventoryCatalog[entry.id]?.category===inventoryCategory)
+    .sort((a,b)=>({legendary:5,epic:4,rare:3,uncommon:2,common:1}[inventoryCatalog[b.id]?.rarity]||0)-({legendary:5,epic:4,rare:3,uncommon:2,common:1}[inventoryCatalog[a.id]?.rarity]||0));
+}
+function showInventoryToast(message){
+  const toast=document.querySelector('#inventory-toast');if(!toast)return;
+  toast.textContent=message;toast.classList.add('visible');clearTimeout(showInventoryToast.timer);
+  showInventoryToast.timer=setTimeout(()=>toast.classList.remove('visible'),2200);
+}
+function renderInventory(){
+  const used=inventoryUsedSlots();
+  inventoryCount.textContent=used;inventoryTotal.textContent=inventoryItems.reduce((sum,x)=>sum+x.quantity,0);
+  inventoryCapacityFill.style.width=(used/INVENTORY_CAPACITY*100)+'%';
+  inventoryButton.querySelector('small').textContent=inventoryItems.reduce((sum,x)=>sum+x.quantity,0);
+  const items=inventoryFilteredItems();
+  document.querySelector('#inventory-category-title').textContent=categoryLabels[inventoryCategory];
+  inventoryGrid.replaceChildren();
+  if(!items.length){
+    const empty=document.createElement('div');empty.className='inventory-empty';
+    empty.innerHTML='<span>◇</span><b>Пока здесь пусто</b><small>Находки, материалы и предметы, которые ты получишь в мире, будут появляться здесь.</small>';
+    inventoryGrid.appendChild(empty);
+  }else{
+    for(const entry of items){
+      const item=inventoryCatalog[entry.id],button=document.createElement('button');
+      button.type='button';button.className='inventory-slot rarity-'+item.rarity+(selectedInventoryId===item.id?' selected':'');
+      button.setAttribute('aria-label',item.name+', количество '+entry.quantity);
+      const icon=document.createElement('span');icon.className='inventory-slot-icon';icon.textContent=item.icon;
+      const name=document.createElement('small');name.textContent=item.name;
+      const quantity=document.createElement('b');quantity.textContent=entry.quantity>1?'×'+entry.quantity:'';
+      button.append(icon,name,quantity);button.addEventListener('click',()=>selectInventoryItem(item.id));inventoryGrid.appendChild(button);
+    }
+  }
+  if(selectedInventoryId&&!inventoryItems.some(x=>x.id===selectedInventoryId))selectedInventoryId=null;
+  renderInventoryDetail();
+}
+function selectInventoryItem(id){selectedInventoryId=id;renderInventory();}
+function renderInventoryDetail(){
+  inventoryDetail.replaceChildren();
+  const entry=inventoryItems.find(x=>x.id===selectedInventoryId),item=entry&&inventoryCatalog[entry.id];
+  if(!entry||!item){
+    const empty=document.createElement('div');empty.className='inventory-detail-empty';
+    empty.innerHTML='<span>◇</span><b>Выбери предмет</b><small>Здесь появятся его описание, количество и свойства.</small>';
+    inventoryDetail.appendChild(empty);return;
+  }
+  const icon=document.createElement('div');icon.className='inventory-detail-icon rarity-'+item.rarity;icon.textContent=item.icon;
+  const title=document.createElement('h3');title.textContent=item.name;
+  const rarity=document.createElement('div');rarity.className='inventory-rarity rarity-text-'+item.rarity;rarity.textContent=rarityLabels[item.rarity];
+  const description=document.createElement('p');description.textContent=item.description;
+  const quantity=document.createElement('div');quantity.className='inventory-detail-row';quantity.innerHTML='<span>Количество</span><b>'+entry.quantity+'</b>';
+  const source=document.createElement('div');source.className='inventory-detail-row';source.innerHTML='<span>Источник</span><b></b>';source.lastElementChild.textContent=item.source;
+  inventoryDetail.append(icon,title,rarity,description,quantity,source);
+}
+function openInventory(){
+  if(profileOpen||mapMode)return;
+  inventoryScreen.classList.add('open');inventoryScreen.setAttribute('aria-hidden','false');
+  app.classList.add('inventory-open');renderInventory();
+}
+function closeInventory(){
+  inventoryScreen.classList.remove('open');inventoryScreen.setAttribute('aria-hidden','true');app.classList.remove('inventory-open');
+}
+inventoryButton.addEventListener('click',openInventory);
+document.querySelector('#inventory-close').addEventListener('click',closeInventory);
+document.querySelector('#inventory-close-bottom').addEventListener('click',closeInventory);
+inventoryScreen.addEventListener('click',e=>{if(e.target===inventoryScreen)closeInventory();});
+document.querySelectorAll('[data-inventory-category]').forEach(button=>button.addEventListener('click',()=>{
+  inventoryCategory=button.dataset.inventoryCategory;
+  document.querySelectorAll('[data-inventory-category]').forEach(b=>b.classList.toggle('active',b===button));
+  selectedInventoryId=null;renderInventory();
+}));
+addEventListener('keydown',e=>{if(e.key==='Escape'&&inventoryScreen.classList.contains('open'))closeInventory();if((e.key==='i'||e.key==='I')&&!profileOpen&&!mapMode)openInventory();});
+// Public local API for future gathering, creature drops, crafting and quest rewards.
+window.RebunarInventory={
+  addItem(id,quantity=1){
+    const item=inventoryCatalog[id];if(!item||!Number.isInteger(quantity)||quantity<1)return false;
+    const existing=inventoryItems.find(x=>x.id===id);
+    if(!existing&&inventoryUsedSlots()>=INVENTORY_CAPACITY){showInventoryToast('Инвентарь заполнен.');return false;}
+    if(existing)existing.quantity+=quantity;else inventoryItems.push({id,quantity});
+    saveInventory();renderInventory();showInventoryToast('Получено: '+item.name+' ×'+quantity);return true;
+  },
+  getItems(){return inventoryItems.map(x=>({...x}));}
+};
+// Two modest starter items make the first inventory screen tangible; later gameplay will award items through the same API.
+if(!inventoryItems.length){
+  inventoryItems=[{id:'wayfinder-shard',quantity:1},{id:'field-notes',quantity:1}];
+  saveInventory();
+}
+renderInventory();
+const inventoryToast=document.createElement('div');inventoryToast.id='inventory-toast';inventoryToast.setAttribute('role','status');app.appendChild(inventoryToast);
+
 document.querySelector('#hex').addEventListener('change',e=>{boundary.visible=e.target.checked;neighbors.visible=e.target.checked;});
 document.querySelector('#spawns').addEventListener('change',e=>{spawnGroup.visible=e.target.checked;spawnRing.visible=e.target.checked;});
 document.querySelector('#cave').addEventListener('change',e=>caveGroup.visible=e.target.checked);

@@ -1,4 +1,4 @@
-const CACHE='hex-game-v19';
+const CACHE='hex-game-v20';
 const ASSETS=['./','./index.html','./src/style.css','./src/main.js','./manifest.webmanifest','./icons/game.svg'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)));self.skipWaiting();});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()));});
