@@ -1121,10 +1121,18 @@ function changeObserverAltitude(direction){
 document.querySelector('#observer-up').addEventListener('click',()=>changeObserverAltitude(1));
 document.querySelector('#observer-down').addEventListener('click',()=>changeObserverAltitude(-1));
 addEventListener('keydown',e=>{
-  if(e.code==='KeyW'||e.code==='ArrowUp')controls.pan(0,-36);
-  if(e.code==='KeyS'||e.code==='ArrowDown')controls.pan(0,36);
-  if(e.code==='KeyA'||e.code==='ArrowLeft')controls.pan(36,0);
-  if(e.code==='KeyD'||e.code==='ArrowRight')controls.pan(-36,0);
+  const forward=new THREE.Vector3();
+  camera.getWorldDirection(forward);forward.y=0;forward.normalize();
+  const right=new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0)).normalize();
+  const movement=new THREE.Vector3();
+  if(e.code==='KeyW'||e.code==='ArrowUp')movement.add(forward);
+  if(e.code==='KeyS'||e.code==='ArrowDown')movement.sub(forward);
+  if(e.code==='KeyD'||e.code==='ArrowRight')movement.add(right);
+  if(e.code==='KeyA'||e.code==='ArrowLeft')movement.sub(right);
+  if(movement.lengthSq()){
+    movement.normalize().multiplyScalar(18);
+    camera.position.add(movement);controls.target.add(movement);controls.update();
+  }
   if(e.code==='KeyQ')changeObserverAltitude(1);
   if(e.code==='KeyE')changeObserverAltitude(-1);
 });
