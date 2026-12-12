@@ -19,7 +19,8 @@ button:active{transform:scale(.97);background:#36515a}
 button:disabled{opacity:.42}
 #interact{background:#9b7840;color:#17170f;border-color:#e4c77c;min-width:118px}
 #build{min-width:118px}
-#toolbox{position:fixed;right:10px;top:104px;z-index:6;display:flex;flex-direction:column;gap:6px;max-width:145px}#toolbox button{padding:8px 10px;font-size:11px;text-align:left}#toolbox button.active{border-color:#e4c77c;background:#735a32;color:#fff2c8}\n#joystick{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom) + 22px);width:132px;height:132px;border-radius:50%;border:2px solid #d6e0d044;background:#b9d1d01b;z-index:6;touch-action:none}
+#toolbox{position:fixed;right:10px;top:104px;z-index:6;display:flex;flex-direction:column;gap:6px;max-width:145px}#toolbox button{padding:8px 10px;font-size:11px;text-align:left}#toolbox button.active{border-color:#e4c77c;background:#735a32;color:#fff2c8}
+#joystick{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom) + 22px);width:132px;height:132px;border-radius:50%;border:2px solid #d6e0d044;background:#b9d1d01b;z-index:6;touch-action:none}
 #stick{position:absolute;width:54px;height:54px;left:37px;top:37px;border-radius:50%;background:#c9b276cc;border:2px solid #fff8;pointer-events:none}
 #message{position:fixed;left:50%;top:76px;transform:translateX(-50%);z-index:8;background:#101d25eF;border:1px solid var(--gold);border-radius:10px;padding:9px 13px;max-width:88vw;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none}
 #message.show{opacity:1}
@@ -34,7 +35,8 @@ button:disabled{opacity:.42}
  <div class="panel"><div id="brand">REBUNAR · ВЫЖИВАНИЕ</div><div id="stats"><span>🪵 <b id="wood">0</b></span><span>🪨 <b id="stone">0</b></span><span>🕒 <b id="clock">08:00</b></span><span>День <b id="day">1</b></span></div></div>
  <div class="panel" id="goal">Задача: собери 5 дерева и 3 камня, чтобы построить костёр.</div>
 </div>
-<div id="toolbox"><button id="axe">🪓 Топор: создать</button><button id="pickaxe">⛏️ Кирка: создать</button><button id="shelter">🏠 Построить дом</button></div>\n<div id="message"></div>
+<div id="toolbox"><button id="axe">🪓 Топор: создать</button><button id="pickaxe">⛏️ Кирка: создать</button><button id="shelter">🏠 Построить дом</button></div>
+<div id="message"></div>
 <div id="joystick"><div id="stick"></div></div>
 <div id="actions"><button id="interact">Собрать</button><button id="build">Построить костёр</button></div>
 <div id="help">Двигай персонажа стиком · подойди к дереву или камню · нажми «Собрать»</div>
