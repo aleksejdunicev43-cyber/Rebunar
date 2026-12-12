@@ -4,7 +4,7 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.164.1/exampl
 const viewport = document.querySelector('#viewport');
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x17232b);
-scene.fog = new THREE.Fog(0x17232b, 850, 1900);
+scene.fog = new THREE.Fog(0x17232b, 1250, 2700);
 
 const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 5000);
 camera.position.set(560, 560, 700);
@@ -21,7 +21,7 @@ controls.dampingFactor = 0.07;
 controls.maxPolarAngle = Math.PI - 0.015;
 controls.minPolarAngle = 0.015;
 controls.minDistance = 8;
-controls.maxDistance = 1800;
+controls.maxDistance = 2400;
 controls.enablePan = true;
 controls.screenSpacePanning = true;
 controls.touches.ONE = THREE.TOUCH.ROTATE;
@@ -35,7 +35,7 @@ sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
 scene.add(sun);
 
-const R = 300; // Half-width of the square terrain region.
+const R = 380; // Half-width: a wider 760 x 760 metre region.
 // Natural river corridor: a broad meander follows the lowest part of the valley.
 const riverCurve = new THREE.CatmullRomCurve3([
   new THREE.Vector3(-330,8.2,-205),
@@ -58,39 +58,49 @@ function riverDistance(x,z) {
 }
 function gauss(x,z,cx,cz,sx,sz){return Math.exp(-(((x-cx)**2)/(2*sx*sx)+((z-cz)**2)/(2*sz*sz)));}
 function terrainHeight(x,z) {
-  // New landform: a broad central highland, descending shoulders and a
-  // continuous river valley. The square grid below samples this heightfield.
-  const centralHighland = 34*gauss(x,z,18,-118,112,96);
-  const westernShoulder = 17*gauss(x,z,-205,-24,92,150);
-  const easternRidge = 23*gauss(x,z,205,92,102,155);
-  const southernUplands = 13*gauss(x,z,-28,218,190,78);
-  const northernSlope = 8*gauss(x,z,38,-258,190,54);
+  // Mountainous region: several connected massifs surround a broad central valley.
+  const centralHighland = 31*gauss(x,z,8,-112,128,112);
 
-  const riverCut = 18*Math.exp(-(riverDistance(x,z)**2)/(2*31*31));
-  const tributaryCut = 7*Math.exp(-((x+145)**2+(z+116)**2)/(2*25*25));
-  const waterfallBasin = 9*gauss(x,z,-112,-78,23,26);
+  const westernMassif =
+    92*gauss(x,z,-270,-32,78,132) +
+    43*gauss(x,z,-220,112,62,88);
+  const northernRange =
+    88*gauss(x,z,-78,-278,116,72) +
+    66*gauss(x,z,92,-270,82,92);
+  const easternMassif =
+    112*gauss(x,z,274,58,78,132) +
+    52*gauss(x,z,218,-132,78,100);
+  const southernRange =
+    76*gauss(x,z,-92,282,132,72) +
+    48*gauss(x,z,132,268,92,76);
+
+  // Secondary ridges create connected mountain shoulders instead of isolated bumps.
+  const ridgeLines =
+    22*gauss(x,z,-330,65,38,190) +
+    19*gauss(x,z,330,-40,42,190) +
+    17*gauss(x,z,12,-340,210,34) +
+    16*gauss(x,z,-20,340,220,32);
+
+  // A wider, deeper valley remains open between the mountain groups.
+  const riverCut = 28*Math.exp(-(riverDistance(x,z)**2)/(2*48*48));
+  const tributaryCut = 10*Math.exp(-((x+145)**2+(z+116)**2)/(2*34*34));
+  const basin = 8*gauss(x,z,15,12,175,145);
 
   const broadUndulations =
-    1.7*Math.sin(x*.014)*Math.cos(z*.017) +
-    1.05*Math.sin((x+z)*.023) +
-    .65*Math.cos((x-2*z)*.019);
+    2.4*Math.sin(x*.012)*Math.cos(z*.014) +
+    1.6*Math.sin((x+z)*.019) +
+    1.1*Math.cos((x-2*z)*.016);
   const fineNaturalVariation =
-    .42*Math.sin(x*.061+z*.027)*Math.cos(z*.052);
+    .55*Math.sin(x*.052+z*.023)*Math.cos(z*.047);
 
-  // Keep the intended building clearings relatively level without flattening
-  // the surrounding hills into geometric platforms.
-  const clearing = Math.max(
-    gauss(x,z,-40,115,78,58),
-    gauss(x,z,150,15,68,58),
-    gauss(x,z,-190,-10,48,55)
-  );
-  const variation = (broadUndulations+fineNaturalVariation)*(1-.68*clearing);
+  const variation = broadUndulations+fineNaturalVariation;
   const edgeDistance = Math.max(Math.abs(x),Math.abs(z));
-  const edgeBlend = THREE.MathUtils.smoothstep(edgeDistance,265,300);
-  const naturalEdge = 1.5 + (centralHighland+westernShoulder+easternRidge+southernUplands+northernSlope)*.28;
-  const elevation = 13 + centralHighland+westernShoulder+easternRidge+
-    southernUplands+northernSlope-riverCut-tributaryCut-waterfallBasin+variation;
-  return Math.max(1.4,THREE.MathUtils.lerp(elevation,naturalEdge,edgeBlend));
+  const edgeBlend = THREE.MathUtils.smoothstep(edgeDistance,335,380);
+  const mountainMass = centralHighland+westernMassif+northernRange+
+    easternMassif+southernRange+ridgeLines;
+  const elevation = 9+mountainMass-riverCut-tributaryCut-basin+variation;
+  const naturalEdge = 3+mountainMass*.12;
+  return Math.max(1.2,THREE.MathUtils.lerp(elevation,naturalEdge,edgeBlend));
 }
 // Set the river surface to the actual valley floor, with a gentle downstream fall.
 riverCurve.points.forEach((p,i)=>{
@@ -99,7 +109,7 @@ riverCurve.points.forEach((p,i)=>{
 
 // Rebuilt terrain surface: a fresh, regular square height grid.
 // Each cell is split into two triangles; the surface itself remains continuous.
-const GRID_CELLS = 160;
+const GRID_CELLS = 200;
 const GRID_SIZE = R * 2;
 const GRID_STEP = GRID_SIZE / GRID_CELLS;
 const GRID_POINTS = GRID_CELLS + 1;
@@ -1107,7 +1117,7 @@ controls.enabled=true;
 firstPerson=false;
 player.visible=false;
 mapMarker.visible=false;
-camera.position.set(440,390,500);
+camera.position.set(520,460,590);
 controls.target.set(0,8,0);
 controls.update();
 app.classList.add('observer-mode');
