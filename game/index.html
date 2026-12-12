@@ -7,7 +7,7 @@
   <meta name="screen-orientation" content="landscape">
   <link rel="manifest" href="./manifest.webmanifest">
   <title>Game — Hex terrain prototype</title>
-  <link rel="stylesheet" href="./src/style.css?v=wireframe-observer-v1">
+  <link rel="stylesheet" href="./src/style.css?v=mountain-wireframe-v1">
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js"}}</script>
 </head>
 <body>
@@ -230,7 +230,7 @@
     window.addEventListener('unhandledrejection',e=>showGameError(e.reason?.message||String(e.reason||'ошибка модуля')));
   </script>
   </main>
-  <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=wireframe-observer-v1').catch(()=>{}));}</script>
-  <script type="module" src="./src/main.js?v=wireframe-observer-v1"></script>
+  <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=mountain-wireframe-v1').catch(()=>{}));}</script>
+  <script type="module" src="./src/main.js?v=mountain-wireframe-v1"></script>
 </body>
 </html>
