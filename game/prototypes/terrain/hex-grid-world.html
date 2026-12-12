@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Мир: каркас рельефа</title>
+<meta name="claude:search" content="Интерактивный 3D-каркас игрового мира в виде сетки на Three.js: горы на севере, сеть ручьёв, которые сливаются в широкую реку, три автоматически подобранных зоны появления игроков, мини-карта. Можно ходить персонажем, смотреть сверху или от первого лица, менять высоту рельефа. Похоже на wireframe-карту стратегии.">
+<style>
+:root{--bg:#16222c;--panel:rgba(14,24,32,.88);--tx:#dbe7ee;--ac:#3fb6a8;--bd:rgba(150,190,210,.3);color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{height:100%;margin:0;background:var(--bg);color:var(--tx);font:12px/1.35 system-ui,-apple-system,sans-serif;overflow:hidden}
+canvas#c{position:fixed;inset:0;display:block;touch-action:none}
+#ui{position:fixed;left:122px;top:calc(env(safe-area-inset-top,0px) + 8px);background:var(--panel);border:1px solid var(--bd);border-radius:12px;padding:6px 8px;max-width:min(430px,62vw);z-index:5}
+#ui b{letter-spacing:.08em;font-size:11px}
+.r{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0}
+button{font:inherit;color:var(--tx);background:rgba(60,90,110,.35);border:1px solid var(--bd);border-radius:8px;padding:5px 9px}
+button.on{background:var(--ac);color:#06201c}
+#info{opacity:.75;font-size:11px}
+#ld,#rot{position:fixed;inset:0;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;background:var(--bg);text-align:center;padding:14px;font-size:15px}
+#ld{z-index:10}#rot{z-index:20;display:none;font-size:18px}
+@media (pointer:coarse) and (orientation:portrait){#rot{display:flex}}
+#play{font-size:18px;padding:12px 22px;background:var(--ac);color:#06201c}
+#hint{opacity:.7;font-size:12px;max-width:520px}
+#joy{position:fixed;left:calc(env(safe-area-inset-left,0px) + 32px);bottom:calc(env(safe-area-inset-bottom,0px) + 26px);width:120px;height:120px;border-radius:50%;background:rgba(150,190,210,.15);border:2px solid var(--bd);touch-action:none;z-index:4;display:none}
+#knob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:var(--ac);opacity:.85;pointer-events:none}
+#jump{position:fixed;right:calc(env(safe-area-inset-right,0px) + 40px);bottom:calc(env(safe-area-inset-bottom,0px) + 40px);width:78px;height:78px;border-radius:50%;z-index:4;display:none;touch-action:none;font-size:34px;background:rgba(150,190,210,.15)}
+@media (pointer:coarse){#joy,#jump{display:block}}
+#mm{position:fixed;left:calc(env(safe-area-inset-left,0px) + 8px);top:calc(env(safe-area-inset-top,0px) + 8px);width:104px;height:104px;border-radius:50%;overflow:hidden;border:2px solid rgba(255,255,255,.5);z-index:5;background:#0e1a22}
+#mm canvas{width:100%;height:100%;display:block}
+#me{position:absolute;left:50%;top:50%;margin:-8px 0 0 -8px;width:16px;font-size:16px;line-height:16px;text-align:center;color:#fff;text-shadow:0 0 3px #000}
+#mn{position:absolute;top:1px;left:0;right:0;text-align:center;font-weight:700;font-size:11px;color:#fff}
+#fs{position:fixed;right:calc(env(safe-area-inset-right,0px) + 8px);top:calc(env(safe-area-inset-top,0px) + 8px);width:44px;height:44px;z-index:5;font-size:22px;padding:0;background:var(--panel)}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="ld"><div id="ldt">Генерация мира…</div><button id="play" hidden>▶ Войти в мир (на весь экран)</button><div id="hint">Горы на севере, ручьи стекают на юг, сливаются и становятся шире. Зоны появления A, B, C подобраны автоматически: ровные места, не в горах и не у воды, на удалении друг от друга. Только горизонтальный режим.</div></div>
+<div id="rot"><div style="font-size:56px">📱↻</div><div>Поверните телефон горизонтально</div></div>
+<div id="ui"><b>КАРКАС МИРА</b>
+ <div class="r"><button data-m="orbit">Обзор</button><button data-m="top">Сверху</button><button data-m="fp">От 1-го лица</button></div>
+ <div class="r"><button data-z="0">Зона A</button><button data-z="1">Зона B</button><button data-z="2">Зона C</button><button id="hu">＋ Высота</button><button id="hd">－ Высота</button><button id="zi">＋</button><button id="zo">－</button></div>
+ <div id="info">Синее — реки, жёлтое — зоны появления (кольца A/B/C). Гекс R = 500 м, 1 ед. = 1 м</div></div>
+<div id="joy"><div id="knob"></div></div><button id="jump">⬆</button>
+<div id="mm"><canvas id="mmc" width="208" height="208"></canvas><div id="me">▲</div><div id="mn">N</div></div><button id="fs">⛶</button>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const R=500,A=R*Math.sqrt(3)/2,N=100,BG=0x16222c;
+const sm=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)},mix=(a,b,t)=>a+(b-a)*t;
+const hash=(i,j)=>{const n=Math.sin(i*127.1+j*311.7)*43758.5453;return n-Math.floor(n)};
+function vn(x,z){const i=Math.floor(x),j=Math.floor(z),fx=x-i,fz=z-j,u=fx*fx*(3-2*fx),v=fz*fz*(3-2*fz),a=hash(i,j),b=hash(i+1,j),c=hash(i,j+1),d=hash(i+1,j+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}
+function fbm(x,z,o){let s=0,a=.5,n=0;for(let i=0;i<o;i++){s+=a*vn(x,z);n+=a;x*=2;z*=2;a*=.5}return s/n}
+const hexD=(x,z)=>Math.max(Math.abs(x),Math.abs(x*.5+z*.8660254),Math.abs(-x*.5+z*.8660254))/A;
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+// ---------- Базовый рельеф: глобальная функция мира (север z<0 — горы, юг — низины). Соседние гексы стыкуются сами. ----------
+function H0(x,z){const v=z/R;
+ let h=22-18*v+(fbm(x/260+3,z/260+9,3)-.5)*30+(fbm(x/90+40,z/90+7,3)-.5)*9;
+ const mk=sm(.15,-.75,v)*(.6+.8*fbm(x/420+11,z/420+5,2)),rd=1-Math.abs(2*fbm(x/230+60,z/230+20,4)-1);
+ h+=mk*(60+95*rd*rd);return h<3?3-(3-h)*.3:h}
+
+// ---------- Речная сеть: ручьи стекают по градиенту, сливаются, ширина растёт с длиной и притоками ----------
+const rnd=rng(5),paths=[],srcC=[],src=[];
+for(let i=0;i<600;i++){const x=(rnd()*2-1)*R,z=(rnd()*2-1)*R;if(hexD(x,z)>.8||z/R>-.15)continue;const h=H0(x,z);if(h>60&&h<130)srcC.push([x,z,h])}
+srcC.sort((a,b)=>b[2]-a[2]).forEach(c=>{if(src.length<6&&src.every(s=>Math.hypot(s[0]-c[0],s[1]-c[1])>170))src.push(c)});
+const gr=(x,z)=>[(H0(x+6,z)-H0(x-6,z))/12,(H0(x,z+6)-H0(x,z-6))/12];
+src.forEach(s=>{let x=s[0],z=s[1],g=gr(x,z),l=Math.hypot(g[0],g[1])||1,dx=-g[0]/l,dz=-g[1]/l,mg=null;const P=[[x,z]];
+ for(let i=0;i<330&&hexD(x,z)<1.12;i++){g=gr(x,z);l=Math.hypot(g[0],g[1])||1;dx=dx*.75-g[0]/l*.25;dz=dz*.75-g[1]/l*.25;const m=Math.hypot(dx,dz)||1;dx/=m;dz/=m;x+=dx*6;z+=dz*6;P.push([x,z]);
+  if(i>6)for(let p=0;p<paths.length&&!mg;p++)for(let j=0;j<paths[p].P.length;j++)if(Math.hypot(paths[p].P[j][0]-x,paths[p].P[j][1]-z)<9){mg=[p,j];break}
+  if(mg){P[P.length-1]=paths[mg[0]].P[mg[1]].slice();break}}
+ paths.push({P,mg})});
+paths.forEach(p=>{let y=1e9;p.Y=p.P.map(q=>y=Math.min(y-.03,H0(q[0],q[1])-.6));  // уровень воды только вниз
+ if(p.mg){const n=p.Y.length-1;p.Y[n]=paths[p.mg[0]].Y[p.mg[1]];for(let i=n-1;i>=0;i--)p.Y[i]=Math.max(p.Y[i],p.Y[i+1]+.03)}
+ p.s=[0];for(let i=1;i<p.P.length;i++)p.s.push(p.s[i-1]+Math.hypot(p.P[i][0]-p.P[i-1][0],p.P[i][1]-p.P[i-1][1]));p.c=p.P.map(()=>0)});
+for(let k=paths.length-1;k>=0;k--){const p=paths[k];let f=1;p.F=p.P.map((_,i)=>(f+=p.c[i]));if(p.mg)paths[p.mg[0]].c[p.mg[1]]+=f;   // поток = число сливающихся ручьёв
+ p.W=p.F.map((f,i)=>1.4+.016*p.s[i]+4*(Math.sqrt(f)-1))}                                                                  // полуширина русла
+const segs=[];paths.forEach(p=>{for(let i=0;i<p.P.length-1;i++)segs.push([p.P[i][0],p.P[i][1],p.P[i+1][0],p.P[i+1][1],p.W[i],p.W[i+1],p.Y[i],p.Y[i+1]])});
+function rq(x,z){let b=1e9,r=null;for(const s of segs){const bx=s[2]-s[0],bz=s[3]-s[1];let u=((x-s[0])*bx+(z-s[1])*bz)/(bx*bx+bz*bz||1);u=u<0?0:u>1?1:u;const dx=x-s[0]-u*bx,dz=z-s[1]-u*bz,d=dx*dx+dz*dz;if(d<b){b=d;r=[0,s[4]+(s[5]-s[4])*u,s[6]+(s[7]-s[6])*u]}}if(r)r[0]=Math.sqrt(b);return r}
+
+// ---------- Зоны появления: ровно, не в горах, 100+ м от воды, разнесены ----------
+const zones=[];{const c=[];for(let x=-R*.8;x<=R*.8;x+=25)for(let z=-R*.8;z<=R*.8;z+=25){if(hexD(x,z)>.78)continue;const h=H0(x,z);if(h<4||h>55)continue;
+ let mn=h,mx=h;for(let k=0;k<8;k++){const hh=H0(x+Math.cos(k*.785)*50,z+Math.sin(k*.785)*50);mn=Math.min(mn,hh);mx=Math.max(mx,hh)}
+ const q=rq(x,z),dr=q?q[0]-q[1]:999;if(dr<100)continue;c.push([x,z,mx-mn+Math.abs(dr-170)*.03+(z<-150?(-z-150)*.05:0),h])}
+ c.sort((a,b)=>a[2]-b[2]).forEach(p=>{if(zones.length<3&&zones.every(Z=>Math.hypot(Z.x-p[0],Z.z-p[1])>300))zones.push({x:p[0],z:p[1],r:48,h:p[3],n:'ABC'[zones.length],col:[0x39e6ff,0xff5de0,0xffe14d][zones.length]})})}
+function Hf(x,z){let h=H0(x,z);const q=rq(x,z);
+ if(q){const w=1-sm(q[1]*.8,q[1]*2.6+4,q[0]);h=mix(h,q[2]-1-q[1]*.06+Math.max(0,q[0]-q[1])*.35,w)}
+ for(const Z of zones){const d=Math.hypot(x-Z.x,z-Z.z);if(d<Z.r+30)h=mix(h,Z.h,1-sm(Z.r,Z.r+30,d))}return h}
+
+// ---------- Цвета каркаса ----------
+const stops=[[0,.1,.4,.4],[.2,.2,.7,.35],[.45,.75,.8,.3],[.7,.8,.55,.35],[1,1,1,1]];
+function vcol(x,z,h){const q=rq(x,z);if(q&&q[0]<q[1]+2)return[.2,.65,1];
+ for(const Z of zones)if(Math.hypot(x-Z.x,z-Z.z)<Z.r)return[1,.8,.25];
+ const t=Math.max(0,Math.min(1,h/120));let i=0;while(i<3&&t>stops[i+1][0])i++;const a=stops[i],b=stops[i+1],k=(t-a[0])/(b[0]-a[0]);return[mix(a[1],b[1],k),mix(a[2],b[2],k),mix(a[3],b[3],k)]}
+
+// ---------- Сцена ----------
+const cv=$('c'),scene=new THREE.Scene();scene.background=new THREE.Color(BG);scene.fog=new THREE.Fog(BG,2500,6500);
+const cam=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.3,8000);cam.position.set(700,560,760);
+const ren=new THREE.WebGLRenderer({canvas:cv,antialias:true});ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.setSize(innerWidth,innerHeight);
+const ctl=new THREE.OrbitControls(cam,cv);ctl.target.set(0,40,0);ctl.enableDamping=true;ctl.minDistance=20;ctl.maxDistance=3500;ctl.maxPolarAngle=Math.PI*.495;
+scene.add(new THREE.AmbientLight(0xffffff,.9));
+
+function hexMesh(cx,cz,n,dim){const s=R/n,key=(q,r)=>(q+n)*(2*n+1)+r+n,idx=new Map(),pos=[],col=[],ind=[];
+ for(let q=-n;q<=n;q++)for(let r=Math.max(-n,-n-q);r<=Math.min(n,n-q);r++){const x=cx+s*.8660254*q,z=cz+s*(.5*q+r),h=Hf(x,z),c=vcol(x,z,h);idx.set(key(q,r),pos.length/3);pos.push(x,h,z);col.push(c[0]*dim,c[1]*dim,c[2]*dim)}
+ for(let q=-n;q<n;q++)for(let r=-n;r<n;r++){const a=idx.get(key(q,r)),b=idx.get(key(q+1,r)),c=idx.get(key(q,r+1)),d=idx.get(key(q+1,r+1));
+  if(a!==undefined&&b!==undefined&&c!==undefined)ind.push(a,c,b);if(b!==undefined&&c!==undefined&&d!==undefined)ind.push(b,c,d)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(ind);
+ const grp=new THREE.Group();grp.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0x0e1a22,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1})),new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,wireframe:true,side:THREE.DoubleSide})));grp.geometry=g;return grp}
+const label=(t,c)=>{const k=document.createElement('canvas');k.width=k.height=64;const x=k.getContext('2d');x.font='bold 48px sans-serif';x.textAlign='center';x.fillStyle=c;x.fillText(t,32,50);
+ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(k),depthTest:false}));s.scale.set(22,22,1);return s};
+
+setTimeout(()=>{
+ const world=new THREE.Group();scene.add(world);let vs=1;
+ const terrain=hexMesh(0,0,N,1);world.add(terrain);
+ for(let k=0;k<6;k++)world.add(hexMesh(2*A*Math.cos(k*Math.PI/3),2*A*Math.sin(k*Math.PI/3),36,.45)); // соседние гексы
+ // Граница гекса
+ const V=[...Array(6)].map((_,k)=>{const a=(30+60*k)*Math.PI/180;return[R*Math.cos(a),R*Math.sin(a)]}),bp=[];
+ for(let k=0;k<6;k++)for(let i=0;i<60;i++){const a=V[k],b=V[(k+1)%6],x=mix(a[0],b[0],i/60),z=mix(a[1],b[1],i/60);bp.push(new THREE.Vector3(x,Hf(x,z)+1,z))}
+ world.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(bp),new THREE.LineBasicMaterial({color:0xffd45a})));
+ // Вода: ленты вдоль ручьёв (ширина растёт вниз по течению)
+ paths.forEach(p=>{const pp=[],ind=[],n=p.P.length;for(let i=0;i<n;i++){const a=Math.max(0,i-1),b=Math.min(n-1,i+1);let tx=p.P[b][0]-p.P[a][0],tz=p.P[b][1]-p.P[a][1];const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;const w=p.W[i]+1.5,y=p.Y[i]+.4;
+  pp.push(p.P[i][0]-tz*w,y,p.P[i][1]+tx*w,p.P[i][0]+tz*w,y,p.P[i][1]-tx*w);if(i<n-1){const q=i*2;ind.push(q,q+1,q+2,q+2,q+1,q+3)}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pp,3));g.setIndex(ind);world.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0x2a8fdd,transparent:true,opacity:.75,side:THREE.DoubleSide})))});
+ // Зоны появления: кольцо, луч, буква и 12 точек
+ zones.forEach(Z=>{const ring=[];for(let i=0;i<=64;i++){const a=i/64*6.2832,x=Z.x+Z.r*Math.cos(a),z=Z.z+Z.r*Math.sin(a);ring.push(new THREE.Vector3(x,Hf(x,z)+.6,z))}
+  world.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(ring),new THREE.LineBasicMaterial({color:Z.col})));
+  const beam=new THREE.Mesh(new THREE.CylinderGeometry(.6,.6,60,6),new THREE.MeshBasicMaterial({color:Z.col}));beam.position.set(Z.x,Z.h+30,Z.z);world.add(beam);
+  const lb=label(Z.n,'#'+Z.col.toString(16).padStart(6,'0'));lb.position.set(Z.x,Z.h+72,Z.z);world.add(lb);Z.pts=[];
+  for(let i=0;i<12;i++){const r=38*Math.sqrt((i+.5)/12),a=i*2.39996,x=Z.x+r*Math.cos(a),z=Z.z+r*Math.sin(a);Z.pts.push([x,z]);
+   const m=new THREE.Mesh(new THREE.OctahedronGeometry(1.3),new THREE.MeshBasicMaterial({color:Z.col}));m.position.set(x,Hf(x,z)+1.5,z);world.add(m)}});
+
+ // ---------- Мини-карта ----------
+ {const cx=$('mmc').getContext('2d'),k=104/560,ga=terrain.geometry.attributes,po=ga.position,co=ga.color;
+  for(let i=0;i<po.count;i++){cx.fillStyle='rgb('+(co.getX(i)*255|0)+','+(co.getY(i)*255|0)+','+(co.getZ(i)*255|0)+')';cx.fillRect(104+po.getX(i)*k-.9,104+po.getZ(i)*k-.9,1.8,1.8)}
+  cx.font='bold 16px sans-serif';cx.textAlign='center';zones.forEach(Z=>{cx.fillStyle='#'+Z.col.toString(16).padStart(6,'0');cx.fillText(Z.n,104+Z.x*k,104+Z.z*k+5)});
+  cx.strokeStyle='#ffd45a';cx.beginPath();V.forEach((v,i)=>cx[i?'lineTo':'moveTo'](104+v[0]*k,104+v[1]*k));cx.closePath();cx.stroke()}
+ const me=$('me');$('fs').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{});
+
+ // ---------- Персонаж ----------
+ const mat=c=>new THREE.MeshLambertMaterial({color:c}),pl=new THREE.Group(),hero=new THREE.Group();
+ const limb=(w,h,d,c,x,y)=>{const g=new THREE.Group();g.position.set(x,y,0);const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.y=-h/2;g.add(m);hero.add(g);return g};
+ const legL=limb(.24,.85,.26,0x2b3a67,-.15,.85),legR=limb(.24,.85,.26,0x2b3a67,.15,.85),armL=limb(.18,.7,.2,0xd9602b,-.4,1.55),armR=limb(.18,.7,.2,0xd9602b,.4,1.55);
+ const torso=new THREE.Mesh(new THREE.BoxGeometry(.6,.7,.32),mat(0xd9602b));torso.position.y=1.2;const head=new THREE.Mesh(new THREE.SphereGeometry(.2,12,10),mat(0xf0c8a0));head.position.y=1.75;
+ hero.add(torso,head,...[-.07,.07].map(x=>{const e=new THREE.Mesh(new THREE.BoxGeometry(.04,.04,.02),mat(0x111111));e.position.set(x,1.78,-.18);return e}));
+ scene.add(new THREE.HemisphereLight(0xffffff,0x445566,1));
+ const mk=new THREE.MeshBasicMaterial({color:0xffe14d,side:THREE.DoubleSide,depthTest:false}),mark=new THREE.Group();
+ const rg=new THREE.Mesh(new THREE.RingGeometry(1.4,1.9,24).rotateX(-Math.PI/2),mk),ar=new THREE.Mesh(new THREE.ConeGeometry(.7,1.6,10).rotateX(Math.PI),mk);
+ rg.position.y=.15;ar.position.y=3.6;rg.renderOrder=ar.renderOrder=5;mark.add(rg,ar);pl.add(hero,mark);scene.add(pl);
+
+ const P={x:0,y:0,z:0,vy:0,h:0,g:true,ph:0};let mode='orbit',cy=0,pitch=0,el=1.05,dist=70,jx=0,jz=0,jmp=false,last=performance.now(),tw=null;const keys={};
+ const tp=(x,z)=>{P.x=x;P.z=z;P.y=Hf(x,z);P.vy=0};
+ const toZone=i=>{const Z=zones[i%zones.length],p=Z.pts[Math.floor(Math.random()*12)];tp(p[0],p[1]);cy=0};toZone(0);
+ const go=(p,t)=>{tw={t0:performance.now(),p0:cam.position.clone(),q0:ctl.target.clone(),p1:new THREE.Vector3(...p),q1:new THREE.Vector3(...t)}};
+ addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='KeyV')setMode(mode==='fp'?'top':'fp');if(e.code==='Space')e.preventDefault()});addEventListener('keyup',e=>keys[e.code]=0);
+ const joy=$('joy'),knob=$('knob');let jid=null;
+ const jset=e=>{const b=joy.getBoundingClientRect(),dx=e.clientX-(b.left+b.width/2),dy=e.clientY-(b.top+b.height/2),l=Math.hypot(dx,dy),k=l>45?45/l:1;knob.style.transform=`translate(${dx*k}px,${dy*k}px)`;jx=dx*k/45;jz=dy*k/45};
+ joy.onpointerdown=e=>{jid=e.pointerId;joy.setPointerCapture(jid);jset(e)};joy.onpointermove=e=>{if(e.pointerId===jid)jset(e)};joy.onpointerup=joy.onpointercancel=()=>{jid=null;jx=jz=0;knob.style.transform=''};
+ $('jump').onpointerdown=()=>{jmp=true};
+ let lid=null,lx=0,ly=0;
+ cv.addEventListener('pointerdown',e=>{if(mode==='orbit')return;lid=e.pointerId;lx=e.clientX;ly=e.clientY;cv.setPointerCapture(lid)});
+ cv.addEventListener('pointermove',e=>{if(e.pointerId!==lid)return;const dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;cy-=dx*.005;if(mode==='fp')pitch=Math.max(-1.4,Math.min(1.4,pitch-dy*.005));else el=Math.max(.5,Math.min(1.5,el+dy*.005))});
+ cv.addEventListener('pointerup',e=>{if(e.pointerId===lid)lid=null});
+ cv.addEventListener('wheel',e=>{dist=Math.max(15,Math.min(400,dist*(1+Math.sign(e.deltaY)*.1)))},{passive:true});
+ $('zi').onclick=()=>dist=Math.max(15,dist*.8);$('zo').onclick=()=>dist=Math.min(400,dist*1.25);
+ $('hu').onclick=()=>{vs=Math.min(3,vs*1.25);world.scale.y=vs};$('hd').onclick=()=>{vs=Math.max(.4,vs/1.25);world.scale.y=vs};
+ document.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>toZone(+b.dataset.z));
+ const mb=[...document.querySelectorAll('[data-m]')];
+ function setMode(m){mode=m;ctl.enabled=m==='orbit';hero.visible=mark.visible=m!=='fp';cam.fov=m==='fp'?72:50;cam.updateProjectionMatrix();mb.forEach(b=>b.classList.toggle('on',b.dataset.m===m));if(m==='orbit')go([700,560,760],[0,40,0]);else tw=null;if(m==='fp')pitch=0}
+ mb.forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+ $('play').onclick=async()=>{try{await document.documentElement.requestFullscreen()}catch(e){}try{await screen.orientation.lock('landscape')}catch(e){}$('ld').remove()};
+
+ function tick(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(mode==='orbit'){const f=new THREE.Vector3();cam.getWorldDirection(f);cy=Math.atan2(-f.x,-f.z)}
+  const fw=-jz+((keys.KeyW||keys.ArrowUp)?1:0)-((keys.KeyS||keys.ArrowDown)?1:0),rt=jx+((keys.KeyD||keys.ArrowRight)?1:0)-((keys.KeyA||keys.ArrowLeft)?1:0),l=Math.hypot(fw,rt),mag=Math.min(1,l);let moving=false;
+  if(mag>.05){const sy=Math.sin(cy),co=Math.cos(cy),mx=(-sy*fw+co*rt)/l,mz=(-co*fw-sy*rt)/l;let spd=(keys.ShiftLeft||mag>.92)?12:6*mag;const q=rq(P.x,P.z);if(q&&q[0]<q[1])spd*=.5;
+   const st=Math.max(spd*dt,.001);moving=true;
+   const tryMove=(nx,nz)=>{if(hexD(nx,nz)>1.1)return false;if(P.g&&(Hf(nx,nz)-P.y)/st>1.3)return false;P.x=nx;P.z=nz;return true};
+   if(!tryMove(P.x+mx*st,P.z+mz*st))if(!tryMove(P.x+mx*st,P.z))tryMove(P.x,P.z+mz*st);
+   let dh=Math.atan2(-mx,-mz)-P.h;dh=Math.atan2(Math.sin(dh),Math.cos(dh));P.h+=dh*Math.min(1,dt*12);P.ph+=dt*spd*1.6}
+  if((jmp||keys.Space)&&P.g){P.vy=8.5;P.g=false}jmp=false;
+  P.vy-=24*dt;P.y+=P.vy*dt;const g=Hf(P.x,P.z);
+  if(P.y<=g||(P.g&&P.y-g<.6&&P.vy<=0)){P.y=g;P.vy=0;P.g=true}else if(P.y-g>.6)P.g=false;
+  const Y=P.y*vs;pl.position.set(P.x,Y,P.z);hero.rotation.y=P.h;me.style.transform='translate('+P.x*.0929+'px,'+P.z*.0929+'px) rotate('+(-cy)+'rad)';
+  const sw=moving?Math.sin(P.ph)*.7:0;legL.rotation.x=sw;legR.rotation.x=-sw;armL.rotation.x=-sw;armR.rotation.x=sw;
+  if(mode==='fp'){cam.position.set(P.x,Y+1.65,P.z);cam.rotation.set(pitch,cy,0,'YXZ')}
+  else if(mode==='top'){const ce=Math.cos(el);cam.position.set(P.x+Math.sin(cy)*ce*dist,Y+Math.sin(el)*dist+1,P.z+Math.cos(cy)*ce*dist);cam.position.y=Math.max(cam.position.y,Hf(cam.position.x,cam.position.z)*vs+2);cam.lookAt(P.x,Y+1,P.z)}}
+ setMode('top');$('ldt').textContent='Мир готов';$('play').hidden=false;
+ (function loop(now){requestAnimationFrame(loop);
+  if(tw){const k=Math.min(1,(now-tw.t0)/900),e=k*k*(3-2*k);cam.position.lerpVectors(tw.p0,tw.p1,e);ctl.target.lerpVectors(tw.q0,tw.q1,e);if(k>=1)tw=null}
+  if(mode==='orbit')ctl.update();tick(now);ren.render(scene,cam)})(performance.now());
+},40);
+addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight)});
+</script></body></html>
