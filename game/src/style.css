@@ -438,3 +438,17 @@
  .pickup-hint b{font-size:10px}.pickup-hint small{font-size:8px}
  #pickup-button{padding:9px 10px;font-size:10px}
 }
+
+/* Stationary movement joystick: inset from the lower-left corner, never follows the finger. */
+#touch-controls.active #joystick-base{
+  display:block!important;position:fixed!important;
+  left:clamp(28px,5vw,58px)!important;right:auto!important;
+  top:auto!important;bottom:clamp(28px,6vh,52px)!important;
+  width:clamp(112px,17vh,142px)!important;height:clamp(112px,17vh,142px)!important;
+  transform:none!important;opacity:1!important;visibility:visible!important;
+  pointer-events:none!important;z-index:22!important;
+}
+#touch-controls.active #joystick-base.visible{display:block!important}
+@media(max-height:430px){
+  #touch-controls.active #joystick-base{left:28px!important;bottom:24px!important;width:112px!important;height:112px!important}
+}

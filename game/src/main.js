@@ -325,6 +325,29 @@ pickupHalo.rotation.x=Math.PI/2;pickupHalo.position.y=.12;pickupCrystal.add(pick
 const pickupLight=new THREE.PointLight(0x54d9ff,1.4,8);pickupLight.position.y=1.35;pickupCrystal.add(pickupLight);
 scene.add(pickupCrystal);
 
+// Two more discoveries for the first region. They are placed as small landmarks,
+// not as harvestable terrain resources.
+function makePickupRelic(x,z,kind){
+  const group=new THREE.Group();
+  group.position.set(x,terrainHeight(x,z),z);
+  if(kind==='seal'){
+    const base=new THREE.Mesh(new THREE.CylinderGeometry(.68,.78,.16,8),new THREE.MeshStandardMaterial({color:0x9a7842,metalness:.72,roughness:.32}));
+    base.position.y=.24;group.add(base);
+    const rune=new THREE.Mesh(new THREE.TorusGeometry(.43,.075,8,6),new THREE.MeshStandardMaterial({color:0xdec47a,emissive:0x60451a,emissiveIntensity:.4,metalness:.7,roughness:.3}));
+    rune.position.y=.36;rune.rotation.x=Math.PI/2;group.add(rune);
+    const glow=new THREE.PointLight(0xd6aa55,.7,5);glow.position.y=.8;group.add(glow);
+  }else{
+    const shard=new THREE.Mesh(new THREE.TetrahedronGeometry(.72,0),new THREE.MeshStandardMaterial({color:0xd9a6ff,emissive:0x7540a5,emissiveIntensity:.85,metalness:.65,roughness:.24}));
+    shard.position.y=.78;shard.rotation.set(.3,.6,.2);group.add(shard);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(.9,.035,6,32),new THREE.MeshBasicMaterial({color:0xc58cff,transparent:true,opacity:.72}));
+    ring.position.y=.16;ring.rotation.x=Math.PI/2;group.add(ring);
+    const glow=new THREE.PointLight(0xb875ff,.9,6);glow.position.y=1;group.add(glow);
+  }
+  scene.add(group);return group;
+}
+const pickupSeal=makePickupRelic(-91,46,'seal');
+const pickupStarMetal=makePickupRelic(-31,68,'star');
+
 const markerShape = new THREE.Shape();
 markerShape.moveTo(0, 11); markerShape.lineTo(-6, -7); markerShape.lineTo(0, -3); markerShape.lineTo(6, -7); markerShape.closePath();
 const markerGeo = new THREE.ShapeGeometry(markerShape);
@@ -412,17 +435,14 @@ function exitFirstPerson(){
 const keyMap={KeyW:'forward',ArrowUp:'forward',KeyS:'back',ArrowDown:'back',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'};
 addEventListener('keydown',e=>{if(keyMap[e.code]&&firstPerson){keys[keyMap[e.code]]=true;e.preventDefault();}});
 addEventListener('keyup',e=>{if(keyMap[e.code])keys[keyMap[e.code]]=false;});
-// Floating touch controls: left side moves, right side looks; double tap right to jump.
+// Fixed touch controls: the joystick stays in the lower-left; the right side looks around.
 const stickBase=document.querySelector('#joystick-base');
 const stickKnob=document.querySelector('#joystick-knob');
 const touchPointers=new Map();
-function showFloatingJoystick(x,y){
-  stickBase.classList.add('visible');
-  stickBase.style.left=`${x}px`; stickBase.style.top=`${y}px`;
-}
+function showFloatingJoystick(){/* The base is fixed on screen; never move it to the finger. */}
 function hideFloatingJoystick(){
-  stickBase.classList.remove('visible'); joystick.pointerId=null;
-  joystick.x=0; joystick.y=0; stickKnob.style.transform='translate(-50%,-50%)';
+  joystick.pointerId=null;joystick.x=0;joystick.y=0;
+  stickKnob.style.transform='translate(-50%,-50%)';
 }
 function updateJoystick(e){
   const rect=stickBase.getBoundingClientRect();
@@ -435,12 +455,15 @@ function updateJoystick(e){
 function startJump(){if(jumpHeight<=0.01)jumpVelocity=6.2;}
 renderer.domElement.addEventListener('pointerdown',e=>{
   if(!firstPerson||mapMode||profileOpen)return;
-  e.preventDefault(); renderer.domElement.setPointerCapture(e.pointerId);
-  if(e.clientX<innerWidth*.5 && joystick.pointerId===null){
-    joystick.pointerId=e.pointerId; showFloatingJoystick(e.clientX,e.clientY);
+  const stickRect=stickBase.getBoundingClientRect();
+  const onStick=e.clientX>=stickRect.left&&e.clientX<=stickRect.right&&e.clientY>=stickRect.top&&e.clientY<=stickRect.bottom;
+  if(onStick&&joystick.pointerId===null){
+    e.preventDefault();renderer.domElement.setPointerCapture(e.pointerId);
+    joystick.pointerId=e.pointerId;
     touchPointers.set(e.pointerId,{kind:'move',startX:e.clientX,startY:e.clientY,lastX:e.clientX,lastY:e.clientY,moved:false,startTime:performance.now()});
     updateJoystick(e);
   }else if(e.clientX>=innerWidth*.5){
+    e.preventDefault();renderer.domElement.setPointerCapture(e.pointerId);
     lookPointer=e.pointerId;lastX=e.clientX;lastY=e.clientY;
     touchPointers.set(e.pointerId,{kind:'look',startX:e.clientX,startY:e.clientY,lastX:e.clientX,lastY:e.clientY,moved:false,startTime:performance.now()});
   }
@@ -882,7 +905,9 @@ const INVENTORY_CAPACITY=40;
 const inventoryCatalog={
   'wayfinder-shard':{id:'wayfinder-shard',name:'Путевой осколок',category:'artifacts',rarity:'rare',icon:'✧',description:'Небольшой осколок неизвестного происхождения. Он едва заметно светится в темноте.',source:'Неизвестно',stack:1},
   'field-notes':{id:'field-notes',name:'Полевые заметки',category:'other',rarity:'common',icon:'▤',description:'Заметки путешественника. Пока в них нет записей, но однажды они помогут сохранить открытия.',source:'Стартовый предмет',stack:1},
-  'glimmer-crystal':{id:'glimmer-crystal',name:'Светящийся кристалл',category:'materials',rarity:'uncommon',icon:'✧',description:'Небольшой кристалл, найденный среди травы. Внутри мерцает мягкий голубой свет. Для чего он нужен — ещё предстоит выяснить.',source:'Найден в Первом регионе',stack:99}
+  'glimmer-crystal':{id:'glimmer-crystal',name:'Светящийся кристалл',category:'materials',rarity:'uncommon',icon:'✧',description:'Небольшой кристалл, найденный среди травы. Внутри мерцает мягкий голубой свет. Для чего он нужен — ещё предстоит выяснить.',source:'Найден в Первом регионе',stack:99},
+  'old-seal':{id:'old-seal',name:'Старая печать',category:'artifacts',rarity:'rare',icon:'♧',description:'Тяжёлая металлическая печать с почти стёртым знаком. Похоже, когда-то она принадлежала неизвестному ордену.',source:'Найден в Первом регионе',stack:1},
+  'star-metal':{id:'star-metal',name:'Обломок звёздного металла',category:'materials',rarity:'epic',icon:'✦',description:'Фиолетовый металлический осколок с необычной структурой. Он не похож ни на одну обычную породу.',source:'Найден в Первом регионе',stack:10}
 };
 let inventoryItems=[];
 try{const saved=JSON.parse(localStorage.getItem(INVENTORY_KEY)||'[]');if(Array.isArray(saved))inventoryItems=saved.filter(x=>x&&inventoryCatalog[x.id]&&Number.isFinite(x.quantity)&&x.quantity>0);}catch(_err){}
@@ -983,41 +1008,48 @@ window.RebunarInventory={
   getItems(){return inventoryItems.map(x=>({...x}));}
 };
 
-// One-time local world pickup. This storage is a prototype stand-in for future server state.
+// Local discovery state; server-side persistence will replace this prototype adapter later.
 const WORLD_PICKUPS_KEY='rebunar-world-pickups-v1';
 let collectedWorldPickups=[];
 try{const saved=JSON.parse(localStorage.getItem(WORLD_PICKUPS_KEY)||'[]');if(Array.isArray(saved))collectedWorldPickups=saved;}catch(_err){}
 const nearbyPickup=document.querySelector('#nearby-pickup');
 const pickupButton=document.querySelector('#pickup-button');
-let pickupAvailable=false;
-function setPickupVisible(visible){
-  pickupAvailable=visible;
+const pickupTitle=nearbyPickup.querySelector('.pickup-hint b');
+const pickupSubtitle=nearbyPickup.querySelector('.pickup-hint small');
+const worldDiscoveries=[
+  {key:'first-region-glimmer',id:'glimmer-crystal',name:'Светящийся кристалл',hint:'Мерцает мягким голубым светом',group:pickupCrystal,animate(now){pickupCore.rotation.y=now*.0008;pickupCore.position.y=1.05+Math.sin(now*.0025)*.09;pickupHalo.rotation.z=now*.00045;pickupLight.intensity=1.15+Math.sin(now*.003)*.25;}},
+  {key:'first-region-seal',id:'old-seal',name:'Старая печать',hint:'Старинный металлический знак',group:pickupSeal,animate(now){pickupSeal.rotation.y=now*.00025;pickupSeal.position.y=terrainHeight(-91,46)+.05+Math.sin(now*.0018)*.04;}},
+  {key:'first-region-star-metal',id:'star-metal',name:'Обломок звёздного металла',hint:'Внутри мерцает фиолетовый свет',group:pickupStarMetal,animate(now){pickupStarMetal.rotation.y=now*.0004;pickupStarMetal.position.y=terrainHeight(-31,68)+.08+Math.sin(now*.002)*.07;}}
+];
+let pickupAvailable=null;
+function setPickupVisible(discovery){
+  pickupAvailable=discovery;
+  const visible=!!discovery;
   nearbyPickup.classList.toggle('visible',visible);
   nearbyPickup.setAttribute('aria-hidden',visible?'false':'true');
+  if(discovery){pickupTitle.textContent='Найдена вещь';pickupSubtitle.textContent=discovery.hint;pickupButton.innerHTML='<span>✧</span> Подобрать';}
 }
 function updateNearbyPickup(now){
-  if(collectedWorldPickups.includes('first-region-glimmer')){
-    if(pickupCrystal.visible){pickupCrystal.visible=false;}
-    setPickupVisible(false);return;
+  let nearest=null,nearestDistance=Infinity;
+  for(const discovery of worldDiscoveries){
+    if(collectedWorldPickups.includes(discovery.key)){discovery.group.visible=false;continue;}
+    discovery.group.visible=true;discovery.animate(now);
+    const dx=player.position.x-discovery.group.position.x,dz=player.position.z-discovery.group.position.z;
+    const distance=Math.hypot(dx,dz);
+    if(distance<nearestDistance){nearestDistance=distance;nearest=discovery;}
   }
-  const distance=Math.hypot(player.position.x-pickupCrystalX,player.position.z-pickupCrystalZ);
-  const visible=firstPerson&&!mapMode&&!profileOpen&&!inventoryScreen.classList.contains('open')&&distance<4.6;
-  setPickupVisible(visible);
-  if(pickupCrystal.visible){
-    pickupCore.rotation.y=now*.0008;
-    pickupCore.position.y=1.05+Math.sin(now*.0025)*.09;
-    pickupHalo.rotation.z=now*.00045;
-    pickupLight.intensity=1.15+Math.sin(now*.003)*.25;
-  }
+  const canInteract=firstPerson&&!mapMode&&!profileOpen&&!inventoryScreen.classList.contains('open')&&nearest&&nearestDistance<5.2;
+  setPickupVisible(canInteract?nearest:null);
 }
 function collectNearbyPickup(){
-  if(!pickupAvailable||collectedWorldPickups.includes('first-region-glimmer'))return;
-  if(!window.RebunarInventory.addItem('glimmer-crystal',1))return;
-  collectedWorldPickups.push('first-region-glimmer');
+  const discovery=pickupAvailable;
+  if(!discovery||collectedWorldPickups.includes(discovery.key))return;
+  if(!window.RebunarInventory.addItem(discovery.id,1))return;
+  collectedWorldPickups.push(discovery.key);
   try{localStorage.setItem(WORLD_PICKUPS_KEY,JSON.stringify(collectedWorldPickups));}
   catch(_err){showInventoryToast('Предмет получен, но состояние находки не удалось сохранить.');}
-  pickupCrystal.visible=false;setPickupVisible(false);
-  showInventoryToast('Найдено: Светящийся кристалл ×1');
+  discovery.group.visible=false;setPickupVisible(null);
+  showInventoryToast('Найдено: '+discovery.name+' ×1');
 }
 pickupButton.addEventListener('click',collectNearbyPickup);
 
