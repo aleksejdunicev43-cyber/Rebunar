@@ -144,6 +144,50 @@ button:disabled{opacity:.42}
 #profileWallpaperHint{color:#e4d7bf;background:rgba(10,13,20,.48);padding:7px 10px;border-radius:8px;font-size:10px;text-align:center;backdrop-filter:blur(6px)}
 @media(max-width:520px){#profileWallpaperTools{left:82px;right:132px;bottom:calc(env(safe-area-inset-bottom) + 58px);flex-wrap:wrap;gap:5px}#profileWallpaperTools button{padding:8px 7px;font-size:10px}#profileWallpaperHint{display:none}}
 
+
+/* True glass profile: full-screen wallpaper remains visible behind the 3D character */
+#profileOverlay{background:transparent!important}
+#profileOverlay .profile-side{
+ background:rgba(13,16,27,.24)!important;
+ -webkit-backdrop-filter:blur(3px);
+ backdrop-filter:blur(3px);
+ box-shadow:0 0 24px rgba(0,0,0,.16);
+}
+#profileOverlay .profile-left{border-right:1px solid rgba(201,170,112,.28)}
+#profileOverlay .profile-right{background:rgba(13,16,27,.26)!important;border-left:1px solid rgba(201,170,112,.28)}
+#profileOverlay .profile-nav button,
+#profileOverlay .profile-back,
+#profileOverlay .profile-close,
+#profileOverlay #profileWallpaperHint,
+#profileOverlay #profileWallpaperTools button{
+ background:rgba(15,18,30,.28)!important;
+ border-color:rgba(197,163,99,.38);
+ -webkit-backdrop-filter:blur(3px);
+ backdrop-filter:blur(3px);
+}
+#profileOverlay .profile-nav button.active{background:rgba(104,78,43,.48)!important}
+#profileOverlay .profile-avatar-card{
+ background:rgba(20,19,29,.28)!important;
+ border-color:rgba(197,163,99,.42);
+ -webkit-backdrop-filter:blur(3px);
+ backdrop-filter:blur(3px);
+}
+/* Keep only the actual avatar image/frame solid and crisp */
+#profileOverlay .profile-avatar-frame{
+ background:linear-gradient(135deg,#d9bc7a,#392d2b 40%,#8d7048)!important;
+ opacity:1!important;
+ -webkit-backdrop-filter:none!important;
+ backdrop-filter:none!important;
+}
+#profileOverlay .profile-avatar-frame img{opacity:1!important}
+#profileOverlay .profile-details{
+ background:rgba(15,19,29,.27)!important;
+ border-color:rgba(185,154,91,.34);
+ -webkit-backdrop-filter:blur(3px);
+ backdrop-filter:blur(3px);
+}
+#profileWallpaperTools button{background:rgba(15,18,30,.3)!important}
+
 </style>
 </head>
 <body>
@@ -287,7 +331,7 @@ function cropPreview(){ $('avatarCropImage').style.transform='translate('+cropX+
 function openAvatarEditor(data){cropZoom=1;cropX=0;cropY=0;cropPointers.clear();cropPinch=null;$('avatarZoom').value='1';$('avatarCropImage').src=data;$('avatarEditor').classList.add('show');$('avatarCropImage').onload=cropPreview}
 $('openProfile').addEventListener('click',openPlayerProfile);$('openProfile').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openPlayerProfile()}});
 $('profileBack').onclick=closePlayerProfile;$('profileClose').onclick=closePlayerProfile;
-function applyProfileWallpaper(){if(profileWallpaperTexture){profileWallpaperTexture.dispose();profileWallpaperTexture=null}if(profileWallpaperData){profileWallpaperTexture=new THREE.TextureLoader().load(profileWallpaperData,tex=>{tex.encoding=THREE.sRGBEncoding;tex.needsUpdate=true;scene.background=tex});$('profileWallpaperHint').textContent='Твои обои профиля';$('clearProfileWallpaper').style.display='inline-flex'}else{scene.background=new THREE.Color(0x465364);$('profileWallpaperHint').textContent='Фон профиля · пока пусто';$('clearProfileWallpaper').style.display='none'}}
+function applyProfileWallpaper(){if(profileWallpaperTexture){profileWallpaperTexture.dispose();profileWallpaperTexture=null}if(profileWallpaperData){profileWallpaperTexture=new THREE.TextureLoader().load(profileWallpaperData,tex=>{tex.encoding=THREE.sRGBEncoding;tex.needsUpdate=true;scene.background=tex});$('profileWallpaperHint').textContent='Обои на весь экран';$('clearProfileWallpaper').style.display='inline-flex'}else{scene.background=new THREE.Color(0x11131b);$('profileWallpaperHint').textContent='Фон профиля · пока пусто';$('clearProfileWallpaper').style.display='none'}}
 $('chooseProfileWallpaper').onclick=()=>$('profileWallpaperInput').click();
 $('profileWallpaperInput').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(!f)return;if(!f.type.startsWith('image/')){notify('Выбери изображение');return}const reader=new FileReader();reader.onload=()=>{const img=new Image();img.onload=()=>{const maxW=1600,maxH=1000,scale=Math.min(1,maxW/img.width,maxH/img.height),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);try{profileWallpaperData=canvas.toDataURL('image/jpeg',.82);localStorage.setItem('rebunar-profile-wallpaper',profileWallpaperData);applyProfileWallpaper();notify('Обои профиля сохранены')}catch(err){notify('Изображение слишком большое. Попробуй другое')}};img.onerror=()=>notify('Не удалось открыть изображение');img.src=reader.result};reader.readAsDataURL(f);e.target.value=''});
 $('clearProfileWallpaper').onclick=()=>{profileWallpaperData='';localStorage.removeItem('rebunar-profile-wallpaper');applyProfileWallpaper();notify('Обои удалены')};
