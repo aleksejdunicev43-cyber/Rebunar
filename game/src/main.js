@@ -31,18 +31,6 @@ sun.shadow.mapSize.set(1024, 1024);
 scene.add(sun);
 
 const R = 300; // Half-width of the square terrain region.
-const SQRT3 = Math.sqrt(3);
-const hexVertices = Array.from({length:6}, (_,i) => new THREE.Vector2(
-  R * Math.cos(i * Math.PI / 3),
-  R * Math.sin(i * Math.PI / 3)
-));
-
-function hexPoint(ring, side, t, segments) {
-  const a = hexVertices[side], b = hexVertices[(side+1)%6];
-  const edge = new THREE.Vector2().lerpVectors(a,b,t);
-  return edge.multiplyScalar(ring / segments);
-}
-
 // Natural river corridor: a broad meander follows the lowest part of the valley.
 const riverCurve = new THREE.CatmullRomCurve3([
   new THREE.Vector3(-330,8.2,-205),
@@ -65,27 +53,48 @@ function riverDistance(x,z) {
 }
 function gauss(x,z,cx,cz,sx,sz){return Math.exp(-(((x-cx)**2)/(2*sx*sx)+((z-cz)**2)/(2*sz*sz)));}
 function terrainHeight(x,z) {
-  const broadHill = 25*gauss(x,z,-125,5,115,105);
-  const easternRise = 19*gauss(x,z,155,-105,125,105);
-  const northShoulder = 12*gauss(x,z,5,-225,185,75);
-  const southernRidge = 13*gauss(x,z,65,205,170,75);
-  const valley = 13.5*Math.exp(-(riverDistance(x,z)**2)/(2*43*43));
-  const tributaryCut = 5.5*Math.exp(-((x+115)**2+(z+105)**2)/(2*24*24));
-  const cascadeBasin = 8.5*gauss(x,z,-112,-78,18,22);
-  const rolling = 2.1*Math.sin(x*.021)*Math.cos(z*.018)+1.15*Math.sin((x+z)*.034)+.7*Math.cos((x-2*z)*.027);
-  // Three naturally broad, gently rolling clearings are intentionally left buildable.
-  const clearingBlend = Math.max(gauss(x,z,-40,115,78,58),gauss(x,z,150,15,68,58),gauss(x,z,-190,-10,48,55));
-  const softened = rolling*(1-.72*clearingBlend);
-  return Math.max(1.2,12+broadHill+easternRise+northShoulder+southernRidge-valley-tributaryCut-cascadeBasin+softened);
+  // New landform: a broad central highland, descending shoulders and a
+  // continuous river valley. The square grid below samples this heightfield.
+  const centralHighland = 34*gauss(x,z,18,-118,112,96);
+  const westernShoulder = 17*gauss(x,z,-205,-24,92,150);
+  const easternRidge = 23*gauss(x,z,205,92,102,155);
+  const southernUplands = 13*gauss(x,z,-28,218,190,78);
+  const northernSlope = 8*gauss(x,z,38,-258,190,54);
+
+  const riverCut = 18*Math.exp(-(riverDistance(x,z)**2)/(2*31*31));
+  const tributaryCut = 7*Math.exp(-((x+145)**2+(z+116)**2)/(2*25*25));
+  const waterfallBasin = 9*gauss(x,z,-112,-78,23,26);
+
+  const broadUndulations =
+    1.7*Math.sin(x*.014)*Math.cos(z*.017) +
+    1.05*Math.sin((x+z)*.023) +
+    .65*Math.cos((x-2*z)*.019);
+  const fineNaturalVariation =
+    .42*Math.sin(x*.061+z*.027)*Math.cos(z*.052);
+
+  // Keep the intended building clearings relatively level without flattening
+  // the surrounding hills into geometric platforms.
+  const clearing = Math.max(
+    gauss(x,z,-40,115,78,58),
+    gauss(x,z,150,15,68,58),
+    gauss(x,z,-190,-10,48,55)
+  );
+  const variation = (broadUndulations+fineNaturalVariation)*(1-.68*clearing);
+  const edgeDistance = Math.max(Math.abs(x),Math.abs(z));
+  const edgeBlend = THREE.MathUtils.smoothstep(edgeDistance,265,300);
+  const naturalEdge = 1.5 + (centralHighland+westernShoulder+easternRidge+southernUplands+northernSlope)*.28;
+  const elevation = 13 + centralHighland+westernShoulder+easternRidge+
+    southernUplands+northernSlope-riverCut-tributaryCut-waterfallBasin+variation;
+  return Math.max(1.4,THREE.MathUtils.lerp(elevation,naturalEdge,edgeBlend));
 }
 // Set the river surface to the actual valley floor, with a gentle downstream fall.
 riverCurve.points.forEach((p,i)=>{
   p.y=terrainHeight(p.x,p.z)+.72-(i/(riverCurve.points.length-1))*.85;
 });
 
-// Continuous terrain built on a regular square height grid.
-// The grid is a technical mesh only; no visible square tiles are drawn.
-const GRID_CELLS = 128;
+// Rebuilt terrain surface: a fresh, regular square height grid.
+// Each cell is split into two triangles; the surface itself remains continuous.
+const GRID_CELLS = 160;
 const GRID_SIZE = R * 2;
 const GRID_STEP = GRID_SIZE / GRID_CELLS;
 const GRID_POINTS = GRID_CELLS + 1;
