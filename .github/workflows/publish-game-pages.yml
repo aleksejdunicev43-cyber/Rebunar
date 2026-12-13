@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "game/prototypes/**"
+      - "game/assets/**"
       - ".github/workflows/publish-game-pages.yml"
   workflow_dispatch:
 
@@ -28,10 +29,15 @@ jobs:
         uses: actions/checkout@v4
       - name: Configure Pages
         uses: actions/configure-pages@v5
-      - name: Upload game prototypes
+      - name: Prepare Pages site
+        run: |
+          mkdir -p _site/assets
+          cp -R game/prototypes/. _site/
+          cp -R game/assets/. _site/assets/
+      - name: Upload game and character assets
         uses: actions/upload-pages-artifact@v3
         with:
-          path: game/prototypes
+          path: _site
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
