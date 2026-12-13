@@ -191,4 +191,5 @@
   }
 
   window.RebunarProceduralMannequin = RebunarMannequin;
+  window.RebunarMannequinConstructorV1 = RebunarMannequin;
 })();
