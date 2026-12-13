@@ -19,8 +19,8 @@ button.on{background:var(--ac);color:#06201c}
 @media (pointer:coarse) and (orientation:portrait){#rot{display:flex}}
 #play{font-size:18px;padding:12px 22px;background:var(--ac);color:#06201c}
 #hint{opacity:.7;font-size:12px;max-width:520px}
-#joy{position:fixed;left:calc(env(safe-area-inset-left,0px) + 32px);bottom:calc(env(safe-area-inset-bottom,0px) + 26px);width:150px;height:150px;border-radius:50%;background:rgba(150,190,210,.15);border:2px solid var(--bd);touch-action:none;z-index:4;display:none}
-#knob{position:absolute;left:43px;top:43px;width:64px;height:64px;border-radius:50%;background:var(--ac);opacity:.85;pointer-events:none}
+#joy{position:fixed;left:calc(env(safe-area-inset-left,0px) + 32px);bottom:calc(env(safe-area-inset-bottom,0px) + 26px);width:150px;height:150px;border-radius:50%;background:radial-gradient(circle at 50% 44%,rgba(78,78,78,.72) 0%,rgba(38,38,38,.82) 62%,rgba(7,7,7,.94) 100%);border:2px solid rgba(112,112,112,.58);touch-action:none;z-index:4;display:none}
+#knob{position:absolute;left:43px;top:43px;width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#777 0%,#444 48%,#171717 100%);border:1px solid rgba(150,150,150,.35);opacity:.92;pointer-events:none}
 #jump{position:fixed;right:calc(env(safe-area-inset-right,0px) + 40px);bottom:calc(env(safe-area-inset-bottom,0px) + 40px);width:96px;height:96px;border-radius:50%;z-index:4;display:none;touch-action:none;font-size:34px;background:rgba(150,190,210,.15)}
 @media (pointer:coarse){#joy,#jump{display:block}}
 #mm{position:fixed;left:calc(env(safe-area-inset-left,0px) + 8px);top:calc(env(safe-area-inset-top,0px) + 8px);width:104px;height:104px;border-radius:50%;overflow:hidden;border:2px solid rgba(255,255,255,.5);z-index:5;background:#0e1a22}
