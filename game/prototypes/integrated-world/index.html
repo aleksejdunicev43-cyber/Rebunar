@@ -91,10 +91,10 @@ body.profile-open #world{pointer-events:none;filter:brightness(.72) saturate(.82
 .profile-stage-heading{left:24px;top:calc(env(safe-area-inset-top,0px) + 20px)}
 .profile-stage-hint{bottom:calc(env(safe-area-inset-bottom,0px) + 22px)}
 .profile-view-tools{right:calc(env(safe-area-inset-right,0px) + 22px);bottom:calc(env(safe-area-inset-bottom,0px) + 22px)}
-#profile-side{position:absolute;z-index:4;right:0;top:0;bottom:0;width:min(340px,31vw);box-sizing:border-box;padding:calc(env(safe-area-inset-top,0px) + 22px) 20px calc(env(safe-area-inset-bottom,0px) + 18px);background:rgba(7,17,24,.76);border-left:1px solid rgba(201,173,105,.32);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#profile-side{position:absolute;z-index:4;right:0;top:0;bottom:0;width:min(410px,39vw);box-sizing:border-box;padding:calc(env(safe-area-inset-top,0px) + 24px) 22px calc(env(safe-area-inset-bottom,0px) + 20px);background:linear-gradient(145deg,rgba(8,19,27,.60),rgba(7,15,23,.52));border-left:1px solid rgba(201,173,105,.42);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
 #profile-card .profile-save{margin-top:auto}
 @media(max-width:700px){
- #profile-side{width:min(310px,42vw);padding:calc(env(safe-area-inset-top,0px) + 14px) 12px calc(env(safe-area-inset-bottom,0px) + 12px);gap:10px}
+ #profile-side{width:min(370px,47vw);padding:calc(env(safe-area-inset-top,0px) + 14px) 16px calc(env(safe-area-inset-bottom,0px) + 12px);gap:12px}
  .profile-player{gap:8px;padding:8px}
  #profile-card .avatar-large{flex-basis:46px;width:46px;height:46px}
  .profile-stat{padding:8px}
@@ -153,7 +153,7 @@ body.profile-open #world{pointer-events:none;filter:brightness(.72) saturate(.82
  </div>
 </div>
 <div id="map-tools"><button id="map-zoom-in" aria-label="Приблизить">＋</button><button id="map-zoom-out" aria-label="Отдалить">－</button></div>
-<iframe id="world" title="Игровой мир Rebunar" src="../terrain/hex-grid-world.html?v=grid-chest-workbench-1"></iframe>
+<iframe id="world" title="Игровой мир Rebunar" src="../terrain/hex-grid-world.html?v=mobile-controls-scale-profile-1"></iframe>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
@@ -272,6 +272,17 @@ frame.addEventListener('load',()=>{
   body.map-mode #mm{border-color:#d5b45d!important;box-shadow:0 0 0 2px #d5b45d55}
   @media(max-width:760px){#ui{right:6px!important;top:112px!important;width:188px!important;max-height:calc(100dvh - 200px)!important}#mm{right:6px!important;top:6px!important;width:96px!important;height:96px!important}#fs{left:6px!important;top:60px!important}#joy{left:16px!important;bottom:16px!important;width:140px!important;height:140px!important}#knob{left:40px!important;top:40px!important;width:60px!important;height:60px!important}#jump{right:16px!important;bottom:16px!important;width:90px!important;height:90px!important}}
   @media(max-height:430px){#ui{top:108px!important;max-height:calc(100dvh - 184px)!important}#mm{width:88px!important;height:88px!important}}
+  /* Основные сенсорные элементы: увеличенные и разведённые по углам. */
+  #joy{left:calc(env(safe-area-inset-left,0px) + 18px)!important;bottom:calc(env(safe-area-inset-bottom,0px) + 16px)!important;width:168px!important;height:168px!important}
+  #knob{left:48px!important;top:48px!important;width:72px!important;height:72px!important}
+  #jump{right:calc(env(safe-area-inset-right,0px) + 16px)!important;bottom:calc(env(safe-area-inset-bottom,0px) + 16px)!important;width:104px!important;height:104px!important;font-size:38px!important}
+  #mm{left:auto!important;right:calc(env(safe-area-inset-right,0px) + 8px)!important;top:calc(env(safe-area-inset-top,0px) + 8px)!important;width:100px!important;height:100px!important}
+  #grid-inventory-open{left:auto!important;right:calc(env(safe-area-inset-right,0px) + 8px)!important;top:calc(env(safe-area-inset-top,0px) + 116px)!important;min-width:112px!important;height:42px!important;padding:5px 9px!important;font-size:12px!important}
+  #grid-build-open,#grid-interact-open{left:auto!important;right:calc(env(safe-area-inset-right,0px) + 16px)!important;width:116px!important;height:46px!important;box-sizing:border-box!important;padding:5px 7px!important;font-size:11px!important;border-radius:12px!important;white-space:normal!important;background:rgba(14,24,32,.92)!important;color:#f0dfb6!important;border:1px solid rgba(201,173,105,.72)!important}
+  #grid-build-open{top:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 184px)!important}
+  #grid-interact-open{top:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 130px)!important}
+  body.map-mode #joy,body.map-mode #jump,body.map-mode #grid-build-open,body.map-mode #grid-interact-open{display:none!important}
+  @media(max-width:760px){#joy{left:12px!important;bottom:12px!important;width:156px!important;height:156px!important}#knob{left:44px!important;top:44px!important;width:68px!important;height:68px!important}#jump{right:12px!important;bottom:12px!important;width:98px!important;height:98px!important}#grid-build-open,#grid-interact-open{right:12px!important;width:108px!important;height:44px!important}#grid-build-open{bottom:174px!important}#grid-interact-open{bottom:122px!important}#grid-inventory-open{right:6px!important;top:108px!important}#mm{right:6px!important;width:94px!important;height:94px!important}}
  `;
  doc.head.appendChild(style);
  const title=doc.querySelector('#ui b');if(title)title.textContent='КАРТА МИРА';

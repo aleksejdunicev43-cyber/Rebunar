@@ -62,7 +62,7 @@ button.on{background:var(--ac);color:#06201c}
 <div id="joy"><div id="knob"></div></div><button id="jump">⬆</button>
 <div id="mm"><canvas id="mmc" width="208" height="208"></canvas><div id="me">▲</div><div id="mn">N</div></div><button id="fs">⛶</button>
 <button id="grid-inventory-open">🎒 0/20</button>
-<div id="grid-inventory"><section id="grid-inventory-panel"><div class="grid-inventory-head"><strong>Рюкзак путешественника</strong><button id="grid-inventory-close" type="button">✕</button></div><div id="grid-inventory-slots"></div><div id="grid-inventory-note">Ресурсы собираются автоматически, когда ты проходишь рядом. Вместимость — 20 ячеек, до 20 единиц одного ресурса в ячейке.</div></section></div><div id="grid-gather-toast"></div><button id="grid-build-open">🏗 Строить</button><button id="grid-interact-open" style="position:fixed;left:10px;top:60px;z-index:6;height:42px;background:#8b6a36;color:#fff0c8;border-color:#e3c47c">↔ Взаимодействовать</button>
+<div id="grid-inventory"><section id="grid-inventory-panel"><div class="grid-inventory-head"><strong>Инвентарь</strong><button id="grid-inventory-close" type="button">✕</button></div><div id="grid-inventory-slots"></div><div id="grid-inventory-note">Предметы и ресурсы игрока. Вместимость — 20 ячеек, до 20 единиц одного ресурса в ячейке.</div></section></div><div id="grid-gather-toast"></div><button id="grid-build-open">🏗 Строить</button><button id="grid-interact-open">↔ Взаимодействовать</button>
 <div id="grid-build-menu"><section class="grid-panel"><div class="grid-inventory-head"><strong>Строительство</strong><button id="grid-build-close" type="button">✕</button></div><button class="grid-build-option" id="grid-build-chest">📦 Сундук <small>8 дерева · 4 камня</small></button><button class="grid-build-option" id="grid-build-workbench">🛠 Верстак <small>12 дерева · 8 камня</small></button><div id="grid-build-note" style="color:#aebdc3;font-size:12px;margin-top:8px">Выбери постройку. Она появится перед персонажем, если хватает материалов.</div></section></div>
 <div id="grid-workbench"><section class="grid-panel"><div class="grid-inventory-head"><strong>🛠 Верстак</strong><button id="grid-workbench-close" type="button">✕</button></div><div style="font-size:12px;color:#b9c3c0;margin-bottom:10px">Изготовление предметов из собранных ресурсов</div><button class="grid-recipe" id="grid-craft-planks"><span>🪵</span><div><b>Доски ×4</b><small>2 дерева</small></div></button><button class="grid-recipe" id="grid-craft-torch"><span>🔥</span><div><b>Факел ×1</b><small>1 дерево · 1 руда</small></div></button><div id="grid-crafted-note" style="font-size:11px;color:#d8c58f;margin-top:10px"></div></section></div><div id="grid-storage"><section class="grid-panel"><div class="grid-inventory-head"><strong id="grid-storage-title">Сундук</strong><button id="grid-storage-close" type="button">✕</button></div><div id="grid-storage-count" style="color:#cbb783;font-size:12px"></div><div id="grid-storage-slots"></div><div class="grid-actions"><button id="grid-deposit">Положить всё</button><button id="grid-withdraw">Забрать всё</button></div></section></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
@@ -180,10 +180,10 @@ setTimeout(()=>{
    const crown=new THREE.Mesh(new THREE.ConeGeometry(2.7,7.2,7),resourceMaterials.leaves);crown.position.y=6.4;group.add(crown);
    const crown2=new THREE.Mesh(new THREE.ConeGeometry(2.05,5.4,7),resourceMaterials.leaves2);crown2.position.y=9.2;group.add(crown2);
   }else if(type==='stone'){
-   const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(2.5,0),resourceMaterials.stone);rock.position.y=1.8;rock.rotation.set(.2,Number(id.split('-')[1]||0)*.71,.15);rock.scale.set(1.25,.85,1);group.add(rock);
+   const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(2.5,0),resourceMaterials.stone);rock.position.y=1.8;rock.rotation.set(.2,Number(id.split('-')[1]||0)*.71,.15);rock.scale.set(1.25,.85,1);group.add(rock);group.scale.set(.48,.32/vs,.48);
   }else{
    const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(2.4,0),resourceMaterials.ore);rock.position.y=1.8;rock.scale.set(1.2,.9,1);group.add(rock);
-   for(let k=0;k<3;k++){const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(.8,0),resourceMaterials.crystal);crystal.position.set((k-1)*1.1,2.4+(k%2)*.7,.3);group.add(crystal)}
+   for(let k=0;k<3;k++){const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(.8,0),resourceMaterials.crystal);crystal.position.set((k-1)*1.1,2.4+(k%2)*.7,.3);group.add(crystal)}group.scale.set(.48,.32/vs,.48)
   }
   group.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true}});
   world.add(group);resourceNodes.push({id,type,x,z,group,amount:type==='wood'?3:type==='stone'?2:1});
@@ -208,7 +208,7 @@ setTimeout(()=>{
   }
   const slots=$('grid-inventory-slots');if(!slots)return;
   slots.innerHTML=Array.from({length:20},(_,i)=>{const item=entries[i];return item?'<div class="grid-slot"><span>'+item.icon+'</span><small>'+item.name+'</small><em>'+item.count+'</em></div>':'<div class="grid-slot" style="opacity:.35"><small>Пусто</small></div>'}).join('');
-  $('grid-inventory-open').textContent='🎒 '+inventorySlotCount()+'/20';
+  $('grid-inventory-open').textContent='Инвентарь '+inventorySlotCount()+'/20';
  }
  function saveGridProgress(){
   try{localStorage.setItem('rebunar-grid-progress-v1',JSON.stringify({version:1,inventory:gridInventory,collected:[...collectedResourceIds]}))}catch(e){}
@@ -257,7 +257,7 @@ setTimeout(()=>{
   const bounds=new THREE.Box3().setFromObject(model);
   const size=bounds.getSize(new THREE.Vector3());
   const center=bounds.getCenter(new THREE.Vector3());
-  const targetHeight=.82;
+  const targetHeight=1.7;
   playerEyeHeight=targetHeight*.88;
   model.scale.setScalar(targetHeight/Math.max(size.y,.001));
   model.position.set(-center.x*model.scale.x,-bounds.min.y*model.scale.y,-center.z*model.scale.z);
@@ -297,14 +297,14 @@ setTimeout(()=>{
  function buildStructureMesh(item){
   const g=new THREE.Group(),yScale=1/vs;
   if(item.type==='chest'){
-   const body=new THREE.Mesh(new THREE.BoxGeometry(5.2,2.4*yScale,3.8),structureMaterials.wood);body.position.y=1.2*yScale;g.add(body);
-   const lid=new THREE.Mesh(new THREE.BoxGeometry(5.25,.8*yScale,3.9),structureMaterials.wood);lid.position.y=2.8*yScale;g.add(lid);
-   const band=new THREE.Mesh(new THREE.BoxGeometry(.55,3.1*yScale,4),structureMaterials.metal);band.position.set(0,1.55*yScale,0);g.add(band);
-   const lock=new THREE.Mesh(new THREE.BoxGeometry(.8,1*yScale,.18),structureMaterials.metal);lock.position.set(0,1.5*yScale,2);g.add(lock);
+   const body=new THREE.Mesh(new THREE.BoxGeometry(1.45,.62*yScale,1.05),structureMaterials.wood);body.position.y=.31*yScale;g.add(body);
+   const lid=new THREE.Mesh(new THREE.BoxGeometry(1.48,.2*yScale,1.08),structureMaterials.wood);lid.position.y=.72*yScale;g.add(lid);
+   const band=new THREE.Mesh(new THREE.BoxGeometry(.16,.88*yScale,1.1),structureMaterials.metal);band.position.set(0,.44*yScale,0);g.add(band);
+   const lock=new THREE.Mesh(new THREE.BoxGeometry(.24,.28*yScale,.08),structureMaterials.metal);lock.position.set(0,.43*yScale,.56);g.add(lock);
   }else{
-   const top=new THREE.Mesh(new THREE.BoxGeometry(6.5,.65*yScale,4.2),structureMaterials.wood);top.position.y=3*yScale;g.add(top);
-   for(const x of [-2.7,2.7])for(const z of [-1.5,1.5]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.55,3*yScale,.55),structureMaterials.wood);leg.position.set(x,1.5*yScale,z);g.add(leg)}
-   const tool=new THREE.Mesh(new THREE.BoxGeometry(1.2,.25*yScale,1.2),structureMaterials.metal);tool.position.set(0,3.5*yScale,0);g.add(tool);
+   const top=new THREE.Mesh(new THREE.BoxGeometry(1.9,.14*yScale,1.15),structureMaterials.wood);top.position.y=.92*yScale;g.add(top);
+   for(const x of [-.78,.78])for(const z of [-.43,.43]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.14,.9*yScale,.14),structureMaterials.wood);leg.position.set(x,.45*yScale,z);g.add(leg)}
+   const tool=new THREE.Mesh(new THREE.BoxGeometry(.34,.08*yScale,.3),structureMaterials.metal);tool.position.set(0,1.05*yScale,0);g.add(tool);
   }
   g.position.set(item.x,Hf(item.x,item.z),item.z);g.rotation.y=item.rotation||0;g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});g.userData.structureId=item.id;g.userData.structureType=item.type;world.add(g);gridStructures.push({data:item,mesh:g});return g;
  }
@@ -359,7 +359,7 @@ let mode='third',cy=0,pitch=0,el=1.5,dist=400,jx=0,jz=0,jmp=false,last=performan
  const go=(p,t)=>{tw={t0:performance.now(),p0:cam.position.clone(),q0:ctl.target.clone(),p1:new THREE.Vector3(...p),q1:new THREE.Vector3(...t)}};
  addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='KeyV')setMode(mode==='fp'?'top':'fp');if(e.code==='Space')e.preventDefault()});addEventListener('keyup',e=>keys[e.code]=0);
  const joy=$('joy'),knob=$('knob');let jid=null;
- const jset=e=>{const b=joy.getBoundingClientRect(),dx=e.clientX-(b.left+b.width/2),dy=e.clientY-(b.top+b.height/2),l=Math.hypot(dx,dy),k=l>45?45/l:1;knob.style.transform=`translate(${dx*k}px,${dy*k}px)`;jx=dx*k/45;jz=dy*k/45};
+ const jset=e=>{const b=joy.getBoundingClientRect(),dx=e.clientX-(b.left+b.width/2),dy=e.clientY-(b.top+b.height/2),l=Math.hypot(dx,dy),radius=58,k=l>radius?radius/l:1;knob.style.transform=`translate(${dx*k}px,${dy*k}px)`;jx=dx*k/radius;jz=dy*k/radius};
  joy.onpointerdown=e=>{jid=e.pointerId;joy.setPointerCapture(jid);jset(e)};joy.onpointermove=e=>{if(e.pointerId===jid)jset(e)};joy.onpointerup=joy.onpointercancel=()=>{jid=null;jx=jz=0;knob.style.transform=''};
  $('jump').onpointerdown=()=>{jmp=true};
  let lid=null,lx=0,ly=0;
@@ -398,7 +398,7 @@ let mode='third',cy=0,pitch=0,el=1.5,dist=400,jx=0,jz=0,jmp=false,last=performan
   if(heroMixer)heroMixer.update(dt);if(hero.userData.playAction)hero.userData.playAction(moving?(mag>.72?'run':'walk'):'idle');
   if(mode==='fp'){cam.position.set(P.x,Y+playerEyeHeight,P.z);cam.rotation.set(pitch,cy,0,'YXZ')}
   else if(mode==='top'){const ce=Math.cos(el);cam.position.set(P.x+Math.sin(cy)*ce*dist,Y+Math.sin(el)*dist+1,P.z+Math.cos(cy)*ce*dist);cam.position.y=Math.max(cam.position.y,Hf(cam.position.x,cam.position.z)*vs+2);cam.lookAt(P.x,Y+1,P.z)}
-  else if(mode==='third'){const bx=Math.sin(cy),bz=Math.cos(cy);cam.position.set(P.x+bx*2.6,Y+.98,P.z+bz*2.6);cam.lookAt(P.x,Y+.46,P.z)}}
+  else if(mode==='third'){const bx=Math.sin(cy),bz=Math.cos(cy);cam.position.set(P.x+bx*2.9,Y+2.0,P.z+bz*2.9);cam.lookAt(P.x,Y+.98,P.z)}}
  setMode('fp');$('ldt').textContent='Мир готов';$('ld').remove();if(window.parent!==window){const avatar=window.parent.document.getElementById('avatar-entry');if(avatar)avatar.style.display='grid'}
  (function loop(now){requestAnimationFrame(loop);
   if(tw){const k=Math.min(1,(now-tw.t0)/900),e=k*k*(3-2*k);cam.position.lerpVectors(tw.p0,tw.p1,e);ctl.target.lerpVectors(tw.q0,tw.q1,e);if(k>=1)tw=null}
