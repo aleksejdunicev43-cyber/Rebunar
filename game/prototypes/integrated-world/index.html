@@ -9,7 +9,7 @@
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#16222c;font:14px system-ui,sans-serif}
 iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
 #loading{position:fixed;inset:0;display:grid;place-items:center;color:#dbe7ee;background:#16222c;font:14px system-ui;z-index:20;pointer-events:none}
-#avatar-entry{position:fixed;z-index:12;left:0;top:0;width:120px;height:120px;box-sizing:border-box;border-radius:0;border:2px solid #d5bd79;background:#172832;color:#fff;font-size:48px;padding:0;display:grid;place-items:center;overflow:hidden;box-shadow:0 6px 24px #0008}
+#avatar-entry{position:fixed;z-index:12;left:0;top:0;width:120px;height:120px;box-sizing:border-box;border-radius:0;border:2px solid #d5bd79;background:#172832;color:#fff;font-size:48px;padding:0;display:none;place-items:center;overflow:hidden;box-shadow:0 6px 24px #0008}
 #avatar-entry img{width:100%;height:100%;object-fit:cover}
 #profile{position:fixed;z-index:30;inset:0;background:#07121ddd;display:none;align-items:center;justify-content:center;padding:18px}
 #profile.open{display:flex}
@@ -24,7 +24,7 @@ iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
 #map-tools{position:fixed;z-index:11;right:calc(env(safe-area-inset-right,0px) + 116px);top:calc(env(safe-area-inset-top,0px) + 10px);display:none;flex-direction:column;gap:5px}
 #map-tools button{width:36px;height:36px;border-radius:9px;border:1px solid #b89a56;background:#172832eF;color:#fff;font-size:22px;line-height:1;padding:0}
 body.map-mode #map-tools{display:flex}
-body.map-mode #avatar-entry{opacity:1}
+body.map-mode #avatar-entry{display:none!important}
 
 /* Полноэкранный игровой профиль с прозрачным окном осмотра */
 #world{transition:filter .25s}
@@ -153,7 +153,7 @@ body.profile-open #world{pointer-events:none;filter:brightness(.72) saturate(.82
  </div>
 </div>
 <div id="map-tools"><button id="map-zoom-in" aria-label="Приблизить">＋</button><button id="map-zoom-out" aria-label="Отдалить">－</button></div>
-<iframe id="world" title="Игровой мир Rebunar" src="../terrain/hex-grid-world.html?v=black-joystick-palette-1"></iframe>
+<iframe id="world" title="Игровой мир Rebunar" src="../terrain/hex-grid-world.html?v=loading-map-ui-2"></iframe>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
@@ -282,11 +282,11 @@ frame.addEventListener('load',()=>{
   body.map-mode #joy,body.map-mode #jump,body.map-mode #grid-build-open,body.map-mode #grid-interact-open{display:none!important}
   @media(max-width:760px){#joy{left:12px!important;bottom:12px!important;width:156px!important;height:156px!important}#knob{left:44px!important;top:44px!important;width:68px!important;height:68px!important}#jump{right:12px!important;bottom:12px!important;width:98px!important;height:98px!important}#grid-build-open,#grid-interact-open{right:12px!important;width:108px!important;height:44px!important}#grid-build-open{bottom:174px!important}#grid-interact-open{bottom:122px!important}#grid-inventory-open{right:6px!important;top:108px!important}#mm{right:6px!important;width:94px!important;height:94px!important}}
   /* Final mobile control positions: joystick safely inset from browser/system edges. */
-  #joy{left:112px!important;bottom:78px!important;width:208px!important;height:208px!important}
+  #joy{left:150px!important;bottom:90px!important;width:208px!important;height:208px!important}
   #knob{left:60px!important;top:60px!important;width:88px!important;height:88px!important}
   #jump{right:32px!important;bottom:78px!important;width:144px!important;height:144px!important;font-size:48px!important}
   @media(max-width:760px){
-   #joy{left:112px!important;bottom:78px!important;width:208px!important;height:208px!important}
+   #joy{left:150px!important;bottom:90px!important;width:208px!important;height:208px!important}
    #knob{left:60px!important;top:60px!important;width:88px!important;height:88px!important}
    #jump{right:32px!important;bottom:78px!important;width:144px!important;height:144px!important;font-size:48px!important}
   }
