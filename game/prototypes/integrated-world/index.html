@@ -153,9 +153,9 @@ body.profile-open #world{pointer-events:none;filter:brightness(.72) saturate(.82
  </div>
 </div>
 <div id="map-tools"><button id="map-zoom-in" aria-label="Приблизить">＋</button><button id="map-zoom-out" aria-label="Отдалить">－</button></div>
-<iframe id="world" title="Игровой мир Rebunar" src="../terrain/hex-grid-world.html?v=xbot-fbx-2"></iframe>
+<iframe id="world" title="Игровой мир Rebunar" src="../terrain/hex-grid-world.html?v=mannequin-v1"></iframe>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/FBXLoader.js"></script>
+<script src="../../assets/characters/mannequin/mannequin.js?v=1"></script>
 <script>
 const frame=document.getElementById('world');
 window.rebunarToggleFullscreen=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.body.requestFullscreen();}catch(e){}};
@@ -203,7 +203,7 @@ function resizeProfileRenderer(){
  profileCamera.aspect=w/h;profileCamera.updateProjectionMatrix();
 }
 function initProfileViewer(){
- if(!window.THREE||!window.THREE.FBXLoader){modelStatus.textContent='Не удалось запустить 3D-просмотр';return}
+ if(!window.THREE||!window.RebunarProceduralMannequin){modelStatus.textContent='Не удалось запустить 3D-просмотр';return}
  profileScene=new THREE.Scene();
  profileCamera=new THREE.PerspectiveCamera(32,1,.1,100);
  profileCamera.position.set(0,1.15,modelDistance);
@@ -216,17 +216,10 @@ function initProfileViewer(){
  const floor=new THREE.Mesh(new THREE.CircleGeometry(.00186,48),new THREE.MeshBasicMaterial({color:0x9ab8bd,transparent:true,opacity:.10,depthWrite:false}));
  floor.rotation.x=-Math.PI/2;floor.position.y=-.00036;profileScene.add(floor);
  resizeProfileRenderer();
- const loader=new THREE.FBXLoader();
- loader.load('../../assets/characters/X%20Bot.fbx',model=>{
-  profileModel=model;
-  const bounds=new THREE.Box3().setFromObject(profileModel),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
-  const scale=1.7/Math.max(size.y,.001);profileModel.scale.setScalar(scale);
-  profileModel.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
-  profileModel.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false}});
-  profileScene.add(profileModel);
-  modelCenterY=.85;modelDistance=5.2;
-  modelStatus.textContent='Проведите пальцем влево или вправо, чтобы вращать персонажа';
- },undefined,error=>{console.error('Profile X Bot load failed',error);modelStatus.textContent='Манекен не загрузился. Проверьте файл и интернет.'});
+ profileModel=new THREE.RebunarProceduralMannequin({height:1.82}).getMesh();
+ profileScene.add(profileModel);
+ modelCenterY=.88;modelDistance=3.8;
+ modelStatus.textContent='Проведите пальцем влево или вправо, чтобы вращать персонажа';
  const animate=()=>{
   profileFrame=requestAnimationFrame(animate);
   if(profileModel){profileModel.rotation.y=modelYaw;profileModel.rotation.x=0}
