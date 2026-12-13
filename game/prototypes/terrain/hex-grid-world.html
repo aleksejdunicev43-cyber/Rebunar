@@ -225,7 +225,7 @@ setTimeout(()=>{
   if(mode==='fp'){cam.position.set(P.x,Y+playerEyeHeight,P.z);cam.rotation.set(pitch,cy,0,'YXZ')}
   else if(mode==='top'){const ce=Math.cos(el);cam.position.set(P.x+Math.sin(cy)*ce*dist,Y+Math.sin(el)*dist+1,P.z+Math.cos(cy)*ce*dist);cam.position.y=Math.max(cam.position.y,Hf(cam.position.x,cam.position.z)*vs+2);cam.lookAt(P.x,Y+1,P.z)}
   else if(mode==='third'){const bx=Math.sin(cy),bz=Math.cos(cy);cam.position.set(P.x+bx*2.6,Y+.98,P.z+bz*2.6);cam.lookAt(P.x,Y+.46,P.z)}}
- setMode('third');$('ldt').textContent='Мир готов';$('ld').remove();if(window.parent!==window){const avatar=window.parent.document.getElementById('avatar-entry');if(avatar)avatar.style.display='grid'}
+ setMode('fp');$('ldt').textContent='Мир готов';$('ld').remove();if(window.parent!==window){const avatar=window.parent.document.getElementById('avatar-entry');if(avatar)avatar.style.display='grid'}
  (function loop(now){requestAnimationFrame(loop);
   if(tw){const k=Math.min(1,(now-tw.t0)/900),e=k*k*(3-2*k);cam.position.lerpVectors(tw.p0,tw.p1,e);ctl.target.lerpVectors(tw.q0,tw.q1,e);if(k>=1)tw=null}
   tick(now);ren.render(scene,cam)})(performance.now());
