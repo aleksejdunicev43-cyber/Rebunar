@@ -148,7 +148,7 @@ setTimeout(()=>{
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pp,3));g.setIndex(ind);world.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0x2a8fdd,transparent:true,opacity:.75,side:THREE.DoubleSide})))});
 
  // ---------- Ресурсы сеточного мира: постоянные точки сбора ----------
- const resourceNodes=[];
+ const resourceNodes=[],resourcePositions=[];
  let gridSaved={};try{gridSaved=JSON.parse(localStorage.getItem('rebunar-grid-progress-v1')||'{}')||{}}catch(e){}
  const gridInventory=Object.assign({wood:0,stone:0,ore:0},gridSaved.inventory||{});
  const collectedResourceIds=new Set(Array.isArray(gridSaved.collected)?gridSaved.collected:[]);
@@ -168,7 +168,7 @@ setTimeout(()=>{
    const crown=new THREE.Mesh(new THREE.ConeGeometry(2.7,7.2,7),resourceMaterials.leaves);crown.position.y=6.4;group.add(crown);
    const crown2=new THREE.Mesh(new THREE.ConeGeometry(2.05,5.4,7),resourceMaterials.leaves2);crown2.position.y=9.2;group.add(crown2);
   }else if(type==='stone'){
-   const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(2.5,0),resourceMaterials.stone);rock.position.y=1.8;rock.rotation.set(.2,resourceRand()*3,.15);rock.scale.set(1.25,.85,1);group.add(rock);
+   const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(2.5,0),resourceMaterials.stone);rock.position.y=1.8;rock.rotation.set(.2,Number(id.split('-')[1]||0)*.71,.15);rock.scale.set(1.25,.85,1);group.add(rock);
   }else{
    const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(2.4,0),resourceMaterials.ore);rock.position.y=1.8;rock.scale.set(1.2,.9,1);group.add(rock);
    for(let k=0;k<3;k++){const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(.8,0),resourceMaterials.crystal);crystal.position.set((k-1)*1.1,2.4+(k%2)*.7,.3);group.add(crystal)}
@@ -183,8 +183,9 @@ setTimeout(()=>{
   const h=Hf(x,z);if(h<4||h>135)continue;
   const river=rq(x,z);if(river&&river[0]<river[1]+18)continue;
   if(zones.some(Z=>Math.hypot(x-Z.x,z-Z.z)<42))continue;
-  if(resourceNodes.some(n=>Math.hypot(x-n.x,z-n.z)<24))continue;
+  if(resourcePositions.some(p=>Math.hypot(x-p[0],z-p[1])<24))continue;
   const roll=resourceRand(),type=roll<.61?'wood':roll<.91?'stone':'ore',id='node-'+resourceIndex;
+  resourcePositions.push([x,z]);
   if(!collectedResourceIds.has(id))addResourceNode(id,type,x,z);
   resourceIndex++;
  }
