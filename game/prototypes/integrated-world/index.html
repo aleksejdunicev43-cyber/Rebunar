@@ -223,7 +223,7 @@ function initProfileViewer(){
  const animate=()=>{
   profileFrame=requestAnimationFrame(animate);
   if(profileModel){profileModel.rotation.y=modelYaw;profileModel.rotation.x=0}
-  profileCamera.position.set(0,modelCenterY,modelDistance);profileCamera.lookAt(0,modelCenterY,0);
+  profileCamera.position.set(0,modelCenterY,-modelDistance);profileCamera.lookAt(0,modelCenterY,0);
   if(profileRenderer&&profileScene)profileRenderer.render(profileScene,profileCamera);
  };
  animate();
