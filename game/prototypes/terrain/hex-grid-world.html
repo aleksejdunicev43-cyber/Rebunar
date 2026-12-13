@@ -154,14 +154,15 @@ setTimeout(()=>{
  rg.position.y=.15;ar.position.y=3.6;rg.renderOrder=ar.renderOrder=5;mark.add(rg,ar);pl.add(hero,mark);scene.add(pl);
  // Готовый персонаж Prince из Gobkit. GLB, скелет и Idle/Walk/Run.
  // Лицензия модели: CC0 1.0 — https://gobkit.com/api/free
- let heroMixer=null,heroActions={},activeHeroAction=null;
+ let heroMixer=null,heroActions={},activeHeroAction=null,playerEyeHeight=.72;
  const heroLoader=new THREE.GLTFLoader();
  heroLoader.load('https://gobkit.com/freebies/human013/Prince.glb',gltf=>{
   const model=gltf.scene;
   const bounds=new THREE.Box3().setFromObject(model);
   const size=bounds.getSize(new THREE.Vector3());
   const center=bounds.getCenter(new THREE.Vector3());
-  const targetHeight=1.82;
+  const targetHeight=.82;
+  playerEyeHeight=targetHeight*.88;
   model.scale.setScalar(targetHeight/Math.max(size.y,.001));
   model.position.set(-center.x*model.scale.x,-bounds.min.y*model.scale.y,-center.z*model.scale.z);
   model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=true}});
@@ -205,7 +206,7 @@ setTimeout(()=>{
  $('hu').onclick=()=>{vs=Math.min(8,vs*1.25);world.scale.y=vs};$('hd').onclick=()=>{vs=Math.max(.4,vs/1.25);world.scale.y=vs};
  document.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>toZone(+b.dataset.z));
  const mb=[...document.querySelectorAll('[data-m]')];
- function setMode(m){mode=m;hero.visible=mark.visible=m!=='fp';cam.fov=m==='fp'?72:(m==='third'?62:50);cam.updateProjectionMatrix();mb.forEach(b=>b.classList.toggle('on',b.dataset.m===m));tw=null;mapDrag=null;ctl.enabled=false;if(m==='orbit'){ctl.target.set(0,180,0);cam.up.set(0,0,-1);cam.position.set(0,3000,0.01);cam.lookAt(ctl.target)}else{cam.up.set(0,1,0);if(m==='fp'){pitch=0}else if(m==='third'){pitch=0;dist=4.8}}}
+ function setMode(m){mode=m;hero.visible=mark.visible=m!=='fp';cam.fov=m==='fp'?72:(m==='third'?62:50);cam.updateProjectionMatrix();mb.forEach(b=>b.classList.toggle('on',b.dataset.m===m));tw=null;mapDrag=null;ctl.enabled=false;if(m==='orbit'){ctl.target.set(0,180,0);cam.up.set(0,0,-1);cam.position.set(0,3000,0.01);cam.lookAt(ctl.target)}else{cam.up.set(0,1,0);if(m==='fp'){pitch=0}else if(m==='third'){pitch=0;dist=2.6}}}
  mb.forEach(b=>b.onclick=()=>setMode(b.dataset.m));window.rebunarSetMode=setMode;window.rebunarZoom=f=>{if(mode==='orbit'){cam.position.y=Math.max(1000,Math.min(5200,cam.position.y*f));cam.lookAt(ctl.target)}else{dist=Math.max(15,Math.min(400,dist*f))}};
  $('play').onclick=async()=>{try{if(window.parent!==window&&window.parent.rebunarToggleFullscreen)await window.parent.rebunarToggleFullscreen();else await document.documentElement.requestFullscreen()}catch(e){}try{await screen.orientation.lock('landscape')}catch(e){}$('ld').remove()};
 
@@ -221,9 +222,9 @@ setTimeout(()=>{
   if(P.y<=g||(P.g&&P.y-g<.6&&P.vy<=0)){P.y=g;P.vy=0;P.g=true}else if(P.y-g>.6)P.g=false;
   const Y=P.y*vs;pl.position.set(P.x,Y,P.z);hero.rotation.y=P.h;me.style.transform='translate('+P.x*.0929+'px,'+P.z*.0929+'px) rotate('+(-cy)+'rad)';
   if(heroMixer)heroMixer.update(dt);if(hero.userData.playAction)hero.userData.playAction(moving?(mag>.72?'run':'walk'):'idle');
-  if(mode==='fp'){cam.position.set(P.x,Y+1.65,P.z);cam.rotation.set(pitch,cy,0,'YXZ')}
+  if(mode==='fp'){cam.position.set(P.x,Y+playerEyeHeight,P.z);cam.rotation.set(pitch,cy,0,'YXZ')}
   else if(mode==='top'){const ce=Math.cos(el);cam.position.set(P.x+Math.sin(cy)*ce*dist,Y+Math.sin(el)*dist+1,P.z+Math.cos(cy)*ce*dist);cam.position.y=Math.max(cam.position.y,Hf(cam.position.x,cam.position.z)*vs+2);cam.lookAt(P.x,Y+1,P.z)}
-  else if(mode==='third'){const bx=Math.sin(cy),bz=Math.cos(cy);cam.position.set(P.x+bx*4.8,Y+2.25,P.z+bz*4.8);cam.lookAt(P.x,Y+1.02,P.z)}}
+  else if(mode==='third'){const bx=Math.sin(cy),bz=Math.cos(cy);cam.position.set(P.x+bx*2.6,Y+.98,P.z+bz*2.6);cam.lookAt(P.x,Y+.46,P.z)}}
  setMode('third');$('ldt').textContent='Мир готов';$('ld').remove();if(window.parent!==window){const avatar=window.parent.document.getElementById('avatar-entry');if(avatar)avatar.style.display='grid'}
  (function loop(now){requestAnimationFrame(loop);
   if(tw){const k=Math.min(1,(now-tw.t0)/900),e=k*k*(3-2*k);cam.position.lerpVectors(tw.p0,tw.p1,e);ctl.target.lerpVectors(tw.q0,tw.q1,e);if(k>=1)tw=null}
