@@ -9,7 +9,7 @@
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#16222c;font:14px system-ui,sans-serif}
 iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
 #loading{position:fixed;inset:0;display:grid;place-items:center;color:#dbe7ee;background:#16222c;font:14px system-ui;z-index:20;pointer-events:none}
-#avatar-entry{display:none;position:fixed;z-index:12;left:calc(env(safe-area-inset-left,0px) + 10px);top:calc(env(safe-area-inset-top,0px) + 10px);width:48px;height:48px;border-radius:50%;border:2px solid #d5bd79;background:#172832;color:#fff;font-size:25px;padding:0;display:none;place-items:center;overflow:hidden}
+#avatar-entry{position:fixed;z-index:12;left:calc(env(safe-area-inset-left,0px) + 18px);top:calc(env(safe-area-inset-top,0px) + 18px);width:168px;height:168px;box-sizing:border-box;border-radius:50%;border:3px solid #d5bd79;background:#172832;color:#fff;font-size:62px;padding:0;display:grid;place-items:center;overflow:hidden;box-shadow:0 6px 24px #0008}
 #avatar-entry img{width:100%;height:100%;object-fit:cover}
 #profile{position:fixed;z-index:30;inset:0;background:#07121ddd;display:none;align-items:center;justify-content:center;padding:18px}
 #profile.open{display:flex}
@@ -43,7 +43,7 @@ body.profile-open #world{pointer-events:none;filter:brightness(.72) saturate(.82
 .profile-side-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
 #close-profile{width:38px;height:38px;padding:0;font-size:25px;line-height:1;background:rgba(9,22,30,.7)!important;border-color:#b89a5680!important}
 .profile-player{display:flex;align-items:center;gap:14px;padding:14px;border:1px solid rgba(201,173,105,.35);border-radius:13px;background:rgba(35,55,64,.38)}
-#profile-card .avatar-large{flex:0 0 66px;width:66px;height:66px;margin:0;border-radius:16px;font-size:30px}
+#profile-card .avatar-large{flex:0 0 96px;width:96px;height:96px;margin:0;border-radius:18px;font-size:42px}
 .profile-player-info{min-width:0;flex:1}
 .profile-player-info label,.profile-section-kicker{display:block;color:#c9ad69;font-size:10px;font-weight:800;letter-spacing:.16em;margin-bottom:6px}
 #player-name{box-sizing:border-box;width:100%;padding:7px 9px;border-radius:7px;border:1px solid #607987;background:rgba(4,13,19,.72);color:#fff;font-size:16px}
@@ -91,21 +91,21 @@ body.profile-open #world{pointer-events:none;filter:brightness(.72) saturate(.82
 .profile-stage-heading{left:24px;top:calc(env(safe-area-inset-top,0px) + 20px)}
 .profile-stage-hint{bottom:calc(env(safe-area-inset-bottom,0px) + 22px)}
 .profile-view-tools{right:calc(env(safe-area-inset-right,0px) + 22px);bottom:calc(env(safe-area-inset-bottom,0px) + 22px)}
-#profile-side{position:absolute;z-index:4;right:0;top:0;bottom:0;width:min(410px,39vw);box-sizing:border-box;padding:calc(env(safe-area-inset-top,0px) + 24px) 22px calc(env(safe-area-inset-bottom,0px) + 20px);background:linear-gradient(145deg,rgba(8,19,27,.60),rgba(7,15,23,.52));border-left:1px solid rgba(201,173,105,.42);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+#profile-side{position:absolute;z-index:4;right:0;top:0;bottom:0;width:min(620px,56vw);box-sizing:border-box;padding:calc(env(safe-area-inset-top,0px) + 24px) 22px calc(env(safe-area-inset-bottom,0px) + 20px);background:linear-gradient(145deg,rgba(8,19,27,.60),rgba(7,15,23,.52));border-left:1px solid rgba(201,173,105,.42);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
 #profile-card .profile-save{margin-top:auto}
 @media(max-width:700px){
- #profile-side{width:min(370px,47vw);padding:calc(env(safe-area-inset-top,0px) + 14px) 16px calc(env(safe-area-inset-bottom,0px) + 12px);gap:12px}
+ #profile-side{width:min(560px,58vw);padding:calc(env(safe-area-inset-top,0px) + 14px) 16px calc(env(safe-area-inset-bottom,0px) + 12px);gap:12px}
  .profile-player{gap:8px;padding:8px}
- #profile-card .avatar-large{flex-basis:46px;width:46px;height:46px}
+ #profile-card .avatar-large{flex-basis:82px;width:82px;height:82px}
  .profile-stat{padding:8px}
  .profile-stat strong{font-size:15px}
 }
 @media(max-width:520px){
- #profile-side{left:0;right:0;top:auto;bottom:0;width:100%;max-height:39dvh;padding:10px 12px calc(env(safe-area-inset-bottom,0px) + 10px);gap:7px;border-left:0;border-top:1px solid rgba(201,173,105,.38);background:rgba(7,17,24,.78)}
+ #profile-side{left:0;right:0;top:auto;bottom:0;width:100%;max-height:46dvh;padding:10px 12px calc(env(safe-area-inset-bottom,0px) + 10px);gap:7px;border-left:0;border-top:1px solid rgba(201,173,105,.38);background:rgba(7,17,24,.78)}
  .profile-side-top{grid-column:1/-1}
  #profile-side h2{font-size:18px}
  .profile-player{grid-column:1/-1;padding:7px}
- #profile-card .avatar-large{flex-basis:42px;width:42px;height:42px}
+ #profile-card .avatar-large{flex-basis:76px;width:76px;height:76px}
  .profile-level{padding:7px}
  .profile-stat-grid{grid-column:1/-1;gap:6px}
  .profile-stat{padding:6px 8px}
@@ -130,7 +130,7 @@ body.profile-open #world{pointer-events:none;filter:brightness(.72) saturate(.82
    <div class="profile-stage-heading">REBUNAR / CHARACTER VIEW</div>
    <canvas id="profile-view" aria-label="3D-модель персонажа. Проведите пальцем, чтобы вращать."></canvas>
    <div class="profile-stage-hint" id="model-status">Проведите пальцем, чтобы осмотреть персонажа</div>
-   <div class="profile-view-tools"><button type="button" id="model-zoom-out" aria-label="Отдалить">−</button><button type="button" id="model-reset" aria-label="Сбросить обзор">↻</button><button type="button" id="model-zoom-in" aria-label="Приблизить">＋</button></div>
+   
   </div>
   <section id="profile-side">
    <div class="profile-side-top"><div><div class="profile-section-kicker">ПРОФИЛЬ ИГРОКА</div><h2>Персонаж</h2></div><button id="close-profile" type="button" aria-label="Закрыть профиль">×</button></div>
@@ -153,7 +153,7 @@ body.profile-open #world{pointer-events:none;filter:brightness(.72) saturate(.82
  </div>
 </div>
 <div id="map-tools"><button id="map-zoom-in" aria-label="Приблизить">＋</button><button id="map-zoom-out" aria-label="Отдалить">－</button></div>
-<iframe id="world" title="Игровой мир Rebunar" src="../terrain/hex-grid-world.html?v=mobile-controls-scale-profile-1"></iframe>
+<iframe id="world" title="Игровой мир Rebunar" src="../terrain/hex-grid-world.html?v=profile-rotation-avatar-controls-2"></iframe>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
@@ -168,7 +168,7 @@ const profileStage=document.getElementById('profile-stage');
 const profileCanvas=document.getElementById('profile-view');
 const modelStatus=document.getElementById('model-status');
 let pendingPhoto='',profileRenderer=null,profileScene=null,profileCamera=null,profileModel=null,profileFrame=0;
-let modelYaw=0,modelPitch=0,modelDistance=5.2,modelCenterY=.0004,dragPointer=null,lastPointerX=0,lastPointerY=0,pinchStart=0;
+let modelYaw=0,modelDistance=5.2,modelCenterY=.04,dragPointer=null,lastPointerX=0;
 function loadProfile(){
  try{const p=JSON.parse(localStorage.getItem('rebunar-profile')||'{}');nameInput.value=p.name||'';pendingPhoto=p.photo||'';}catch(e){}
  renderAvatar();
@@ -213,18 +213,18 @@ function initProfileViewer(){
  const keyLight=new THREE.DirectionalLight(0xffe4b2,2.2);keyLight.position.set(-3,6,5);profileScene.add(keyLight);
  const fillLight=new THREE.DirectionalLight(0x72b9c5,1.1);fillLight.position.set(4,2,-3);profileScene.add(fillLight);
  const rimLight=new THREE.DirectionalLight(0xd8c28d,1.4);rimLight.position.set(0,3,-5);profileScene.add(rimLight);
- const floor=new THREE.Mesh(new THREE.CircleGeometry(.00093,48),new THREE.MeshBasicMaterial({color:0x9ab8bd,transparent:true,opacity:.10,depthWrite:false}));
- floor.rotation.x=-Math.PI/2;floor.position.y=-.00018;profileScene.add(floor);
+ const floor=new THREE.Mesh(new THREE.CircleGeometry(.093,48),new THREE.MeshBasicMaterial({color:0x9ab8bd,transparent:true,opacity:.10,depthWrite:false}));
+ floor.rotation.x=-Math.PI/2;floor.position.y=-.018;profileScene.add(floor);
  resizeProfileRenderer();
  const loader=new THREE.GLTFLoader();
  loader.load('https://gobkit.com/freebies/human013/Prince.glb',gltf=>{
   profileModel=gltf.scene;
   const bounds=new THREE.Box3().setFromObject(profileModel),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
-  const scale=.0008/Math.max(size.y,.001);profileModel.scale.setScalar(scale);
+  const scale=.08/Math.max(size.y,.001);profileModel.scale.setScalar(scale);
   profileModel.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
   profileModel.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false}});
   profileScene.add(profileModel);
-  modelCenterY=.0004;modelDistance=5.2;
+  modelCenterY=.04;modelDistance=5.2;
   modelStatus.textContent='Проведите пальцем по экрану, чтобы вращать персонажа';
  },undefined,error=>{console.error('Profile character load failed',error);modelStatus.textContent='Модель не загрузилась. Проверьте интернет.'});
  const animate=()=>{
@@ -235,18 +235,10 @@ function initProfileViewer(){
  };
  animate();
 }
-function setModelZoom(f){modelDistance=Math.max(.0015,Math.min(10,modelDistance*f))}
-document.getElementById('model-zoom-in').onclick=()=>setModelZoom(.82);
-document.getElementById('model-zoom-out').onclick=()=>setModelZoom(1.22);
-document.getElementById('model-reset').onclick=()=>{modelYaw=0;modelPitch=0;modelDistance=5.2};
-profileCanvas.addEventListener('pointerdown',e=>{dragPointer=e.pointerId;lastPointerX=e.clientX;lastPointerY=e.clientY;profileCanvas.setPointerCapture(e.pointerId)});
-profileCanvas.addEventListener('pointermove',e=>{if(dragPointer!==e.pointerId)return;modelYaw+=(e.clientX-lastPointerX)*.009;modelPitch=Math.max(-.22,Math.min(.22,modelPitch+(e.clientY-lastPointerY)*.003));lastPointerX=e.clientX;lastPointerY=e.clientY});
+profileCanvas.addEventListener('pointerdown',e=>{dragPointer=e.pointerId;lastPointerX=e.clientX;profileCanvas.setPointerCapture(e.pointerId)});
+profileCanvas.addEventListener('pointermove',e=>{if(dragPointer!==e.pointerId)return;modelYaw+=(e.clientX-lastPointerX)*.009;lastPointerX=e.clientX});
 profileCanvas.addEventListener('pointerup',e=>{if(dragPointer===e.pointerId)dragPointer=null});
 profileCanvas.addEventListener('pointercancel',()=>dragPointer=null);
-profileCanvas.addEventListener('wheel',e=>{setModelZoom(e.deltaY>0?1.12:.9);e.preventDefault()},{passive:false});
-let touchGap=0;
-profileCanvas.addEventListener('touchstart',e=>{if(e.touches.length===2)touchGap=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY)},{passive:true});
-profileCanvas.addEventListener('touchmove',e=>{if(e.touches.length===2){const gap=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);if(touchGap)setModelZoom(touchGap/gap);touchGap=gap;e.preventDefault()}},{passive:false});
 window.addEventListener('resize',resizeProfileRenderer);
 loadProfile();
 initProfileViewer();
@@ -272,6 +264,12 @@ frame.addEventListener('load',()=>{
   body.map-mode #mm{border-color:#d5b45d!important;box-shadow:0 0 0 2px #d5b45d55}
   @media(max-width:760px){#ui{right:6px!important;top:112px!important;width:188px!important;max-height:calc(100dvh - 200px)!important}#mm{right:6px!important;top:6px!important;width:96px!important;height:96px!important}#fs{left:6px!important;top:60px!important}#joy{left:16px!important;bottom:16px!important;width:140px!important;height:140px!important}#knob{left:40px!important;top:40px!important;width:60px!important;height:60px!important}#jump{right:16px!important;bottom:16px!important;width:90px!important;height:90px!important}}
   @media(max-height:430px){#ui{top:108px!important;max-height:calc(100dvh - 184px)!important}#mm{width:88px!important;height:88px!important}}
+  /* Контролы одинакового размера, на одной высоте и с безопасным отступом от краёв. */
+  #joy{left:calc(env(safe-area-inset-left,0px) + 28px)!important;bottom:calc(env(safe-area-inset-bottom,0px) + 28px)!important;width:168px!important;height:168px!important}
+  #knob{left:48px!important;top:48px!important;width:72px!important;height:72px!important}
+  #jump{right:calc(env(safe-area-inset-right,0px) + 28px)!important;bottom:calc(env(safe-area-inset-bottom,0px) + 28px)!important;width:168px!important;height:168px!important;font-size:52px!important}
+  @media(max-width:760px){#joy{left:28px!important;bottom:28px!important;width:168px!important;height:168px!important}#knob{left:48px!important;top:48px!important;width:72px!important;height:72px!important}#jump{right:28px!important;bottom:28px!important;width:168px!important;height:168px!important}}
+
   /* Основные сенсорные элементы: увеличенные и разведённые по углам. */
   #joy{left:calc(env(safe-area-inset-left,0px) + 18px)!important;bottom:calc(env(safe-area-inset-bottom,0px) + 16px)!important;width:168px!important;height:168px!important}
   #knob{left:48px!important;top:48px!important;width:72px!important;height:72px!important}
