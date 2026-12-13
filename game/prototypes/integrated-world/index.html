@@ -153,7 +153,7 @@ body.profile-open #world{pointer-events:none;filter:brightness(.72) saturate(.82
  </div>
 </div>
 <div id="map-tools"><button id="map-zoom-in" aria-label="Приблизить">＋</button><button id="map-zoom-out" aria-label="Отдалить">－</button></div>
-<iframe id="world" title="Игровой мир Rebunar" src="../terrain/hex-grid-world.html?v=profile-framing-fp-avatar-4"></iframe>
+<iframe id="world" title="Игровой мир Rebunar" src="../terrain/hex-grid-world.html?v=profile-character-300x-5"></iframe>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
@@ -168,7 +168,7 @@ const profileStage=document.getElementById('profile-stage');
 const profileCanvas=document.getElementById('profile-view');
 const modelStatus=document.getElementById('model-status');
 let pendingPhoto='',profileRenderer=null,profileScene=null,profileCamera=null,profileModel=null,profileFrame=0;
-let modelYaw=0,modelPitch=0,modelDistance=5.2,modelCenterY=.12,dragPointer=null,lastPointerX=0,lastPointerY=0,pinchStart=0;
+let modelYaw=0,modelPitch=0,modelDistance=5.2,modelCenterY=.0004,dragPointer=null,lastPointerX=0,lastPointerY=0,pinchStart=0;
 function loadProfile(){
  try{const p=JSON.parse(localStorage.getItem('rebunar-profile')||'{}');nameInput.value=p.name||'';pendingPhoto=p.photo||'';}catch(e){}
  renderAvatar();
@@ -213,18 +213,18 @@ function initProfileViewer(){
  const keyLight=new THREE.DirectionalLight(0xffe4b2,2.2);keyLight.position.set(-3,6,5);profileScene.add(keyLight);
  const fillLight=new THREE.DirectionalLight(0x72b9c5,1.1);fillLight.position.set(4,2,-3);profileScene.add(fillLight);
  const rimLight=new THREE.DirectionalLight(0xd8c28d,1.4);rimLight.position.set(0,3,-5);profileScene.add(rimLight);
- const floor=new THREE.Mesh(new THREE.CircleGeometry(.28,48),new THREE.MeshBasicMaterial({color:0x9ab8bd,transparent:true,opacity:.10,depthWrite:false}));
- floor.rotation.x=-Math.PI/2;floor.position.y=-.055;profileScene.add(floor);
+ const floor=new THREE.Mesh(new THREE.CircleGeometry(.00093,48),new THREE.MeshBasicMaterial({color:0x9ab8bd,transparent:true,opacity:.10,depthWrite:false}));
+ floor.rotation.x=-Math.PI/2;floor.position.y=-.00018;profileScene.add(floor);
  resizeProfileRenderer();
  const loader=new THREE.GLTFLoader();
  loader.load('https://gobkit.com/freebies/human013/Prince.glb',gltf=>{
   profileModel=gltf.scene;
   const bounds=new THREE.Box3().setFromObject(profileModel),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
-  const scale=.24/Math.max(size.y,.001);profileModel.scale.setScalar(scale);
+  const scale=.0008/Math.max(size.y,.001);profileModel.scale.setScalar(scale);
   profileModel.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
   profileModel.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false}});
   profileScene.add(profileModel);
-  modelCenterY=.12;modelDistance=5.2;
+  modelCenterY=.0004;modelDistance=5.2;
   modelStatus.textContent='Проведите пальцем по экрану, чтобы вращать персонажа';
  },undefined,error=>{console.error('Profile character load failed',error);modelStatus.textContent='Модель не загрузилась. Проверьте интернет.'});
  const animate=()=>{
@@ -235,7 +235,7 @@ function initProfileViewer(){
  };
  animate();
 }
-function setModelZoom(f){modelDistance=Math.max(3.2,Math.min(10,modelDistance*f))}
+function setModelZoom(f){modelDistance=Math.max(.0015,Math.min(10,modelDistance*f))}
 document.getElementById('model-zoom-in').onclick=()=>setModelZoom(.82);
 document.getElementById('model-zoom-out').onclick=()=>setModelZoom(1.22);
 document.getElementById('model-reset').onclick=()=>{modelYaw=0;modelPitch=0;modelDistance=5.2};
