@@ -298,7 +298,7 @@ setTimeout(()=>{
   const g=new THREE.Group(),yScale=1/vs;
   if(item.type==='chest'){
    const body=new THREE.Mesh(new THREE.BoxGeometry(1.45,.62*yScale,1.05),structureMaterials.wood);body.position.y=.31*yScale;g.add(body);
-   const lid=new THREE.Mesh(new THREE.BoxGeometry(1.48,.2*yScale,1.08),structureMaterials.wood);lid.position.y=.72*yScale;g.add(lid);
+   const lidPivot=new THREE.Group();lidPivot.position.set(0,.62*yScale,-.525);const lid=new THREE.Mesh(new THREE.BoxGeometry(1.48,.2*yScale,1.08),structureMaterials.wood);lid.position.set(0,.1*yScale,.54);lidPivot.add(lid);g.add(lidPivot);g.userData.lidPivot=lidPivot;
    const band=new THREE.Mesh(new THREE.BoxGeometry(.16,.88*yScale,1.1),structureMaterials.metal);band.position.set(0,.44*yScale,0);g.add(band);
    const lock=new THREE.Mesh(new THREE.BoxGeometry(.24,.28*yScale,.08),structureMaterials.metal);lock.position.set(0,.43*yScale,.56);g.add(lock);
   }else{
@@ -326,18 +326,29 @@ setTimeout(()=>{
   $('grid-storage-slots').innerHTML=Array.from({length:40},(_,i)=>{const a=entries[i];return a?'<div class="grid-slot"><span>'+a.ico+'</span><small>'+a.name+'</small><em>'+a.count+'</em></div>':'<div class="grid-slot" style="opacity:.32"><small>Пусто</small></div>'}).join('');
   $('grid-storage-count').textContent='Занято '+storageSlotCount(data)+' из 40 ячеек';
  }
+ function animateChestLid(mesh,open){
+  const pivot=mesh&&mesh.userData.lidPivot;if(!pivot)return;
+  const from=pivot.rotation.x,to=open?-1.05:0,start=performance.now(),duration=220;
+  const step=now=>{const k=Math.min(1,(now-start)/duration),ease=1-Math.pow(1-k,3);pivot.rotation.x=from+(to-from)*ease;if(k<1)requestAnimationFrame(step)};
+  requestAnimationFrame(step);
+ }
+ function openStructure(entry){
+  if(!entry)return;
+  const item=entry.data,mesh=entry.mesh;
+  if(item.type==='chest'){activeStorage={type:'chest',id:item.id};$('grid-storage-title').textContent='📦 Сундук';renderStorage();$('grid-storage').classList.add('open');animateChestLid(mesh,true)}
+  else{activeStorage={type:'workbench',id:item.id};$('grid-workbench').classList.add('open');renderCrafted()}
+ }
  function openNearbyStructure(){
-  let best=null,dist=20;for(const item of gridStructures){const d=Math.hypot(P.x-item.data.x,P.z-item.data.z);if(d<dist){best=item;dist=d}}
-  if(!best){showGatherToast('Рядом нет построек');return}
-  if(best.data.type==='chest'){activeStorage={type:'chest',id:best.data.id};$('grid-storage-title').textContent='📦 Сундук';renderStorage();$('grid-storage').classList.add('open')}
-  else{activeStorage={type:'workbench',id:best.data.id};$('grid-workbench').classList.add('open');renderCrafted()}
+  let best=null,dist=20;for(const entry of gridStructures){const d=Math.hypot(P.x-entry.data.x,P.z-entry.data.z);if(d<dist){best=entry;dist=d}}
+  if(!best){showGatherToast('Подойди ближе к сундуку или верстаку');return}
+  openStructure(best);
  }
  $('grid-interact-open').onclick=openNearbyStructure;
  $('grid-build-open').onclick=()=>$('grid-build-menu').classList.add('open');
  $('grid-build-close').onclick=()=>$('grid-build-menu').classList.remove('open');
  $('grid-build-chest').onclick=()=>createStructure('chest');
  $('grid-build-workbench').onclick=()=>createStructure('workbench');
- $('grid-storage-close').onclick=()=>$('grid-storage').classList.remove('open');
+ $('grid-storage-close').onclick=()=>{$('grid-storage').classList.remove('open');const entry=activeStorage&&gridStructures.find(v=>v.data.id===activeStorage.id);if(entry)animateChestLid(entry.mesh,false);activeStorage=null};
  function renderCrafted(){
   const p=craftedData||{};$('grid-crafted-note').textContent='Изготовлено: доски '+(p.planks||0)+' · факелы '+(p.torches||0);
  }
@@ -363,9 +374,18 @@ let mode='third',cy=0,pitch=0,el=1.5,dist=400,jx=0,jz=0,jmp=false,last=performan
  joy.onpointerdown=e=>{jid=e.pointerId;joy.setPointerCapture(jid);jset(e)};joy.onpointermove=e=>{if(e.pointerId===jid)jset(e)};joy.onpointerup=joy.onpointercancel=()=>{jid=null;jx=jz=0;knob.style.transform=''};
  $('jump').onpointerdown=()=>{jmp=true};
  let lid=null,lx=0,ly=0;
- cv.addEventListener('pointerdown',e=>{if(mode==='orbit'){mapDrag={id:e.pointerId,x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId);return}lid=e.pointerId;lx=e.clientX;ly=e.clientY;cv.setPointerCapture(lid)});
+ let chestTap=null;
+ cv.addEventListener('pointerdown',e=>{chestTap={id:e.pointerId,x:e.clientX,y:e.clientY};if(mode==='orbit'){mapDrag={id:e.pointerId,x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId);return}lid=e.pointerId;lx=e.clientX;ly=e.clientY;cv.setPointerCapture(lid)});
  cv.addEventListener('pointermove',e=>{if(mode==='orbit'&&mapDrag&&e.pointerId===mapDrag.id){const dx=e.clientX-mapDrag.x,dy=e.clientY-mapDrag.y;mapDrag.x=e.clientX;mapDrag.y=e.clientY;const scale=cam.position.y/Math.max(1,innerHeight)*1.8;ctl.target.x-=dx*scale;ctl.target.z-=dy*scale;cam.position.x=ctl.target.x;cam.position.z=ctl.target.z;cam.lookAt(ctl.target);return}if(e.pointerId!==lid)return;const dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;cy-=dx*.005;if(mode==='fp')pitch=Math.max(-1.4,Math.min(1.4,pitch-dy*.005));else el=Math.max(.5,Math.min(1.5,el+dy*.005))});
- cv.addEventListener('pointerup',e=>{if(mapDrag&&e.pointerId===mapDrag.id)mapDrag=null;if(e.pointerId===lid)lid=null});
+ cv.addEventListener('pointerup',e=>{
+  if(chestTap&&chestTap.id===e.pointerId&&Math.hypot(e.clientX-chestTap.x,e.clientY-chestTap.y)<10&&mode!=='orbit'&&!$('grid-storage').classList.contains('open')&&!$('grid-workbench').classList.contains('open')){
+   const rect=cv.getBoundingClientRect(),pointer=new THREE.Vector2((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1),raycaster=new THREE.Raycaster();raycaster.setFromCamera(pointer,cam);
+   const targets=gridStructures.filter(v=>Math.hypot(P.x-v.data.x,P.z-v.data.z)<28).map(v=>v.mesh);
+   const hits=raycaster.intersectObjects(targets,true);
+   if(hits.length){let node=hits[0].object;while(node&&!node.userData.structureId)node=node.parent;const entry=node&&gridStructures.find(v=>v.data.id===node.userData.structureId);if(entry)openStructure(entry)}
+  }
+  chestTap=null;if(mapDrag&&e.pointerId===mapDrag.id)mapDrag=null;if(e.pointerId===lid)lid=null
+ });
  cv.addEventListener('pointercancel',e=>{if(mapDrag&&e.pointerId===mapDrag.id)mapDrag=null;if(e.pointerId===lid)lid=null});
  cv.addEventListener('wheel',e=>{dist=Math.max(15,Math.min(400,dist*(1+Math.sign(e.deltaY)*.1)))},{passive:true});
  $('zi').onclick=()=>dist=Math.max(15,dist*.8);$('zo').onclick=()=>dist=Math.min(400,dist*1.25);
