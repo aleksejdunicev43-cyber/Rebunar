@@ -49,6 +49,8 @@ button.on{background:var(--ac);color:#06201c}
 .grid-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.grid-actions button{flex:1 1 42%;padding:11px}
 #grid-storage-slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin-top:10px}
 .grid-build-option{width:100%;text-align:left;margin:6px 0;padding:13px;border-color:#766342;background:#20323a}
+
+#grid-workbench{position:fixed;z-index:32;inset:0;display:none;align-items:center;justify-content:center;padding:14px;background:#03090ec9;backdrop-filter:blur(8px)}#grid-workbench.open{display:flex}.grid-recipe{display:flex;align-items:center;gap:12px;width:100%;margin:7px 0;padding:12px;text-align:left;background:#20323a;border-color:#766342}.grid-recipe span{font-size:27px}.grid-recipe small{display:block;color:#b9c3c0;font-size:11px;margin-top:3px}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="ld"><div id="ldt">Генерация мира…</div><button id="play" hidden>▶ Войти в мир (на весь экран)</button><div id="hint">Горы на севере, ручьи стекают на юг, сливаются и становятся шире. Зоны появления A, B, C подобраны автоматически: ровные места, не в горах и не у воды, на удалении друг от друга. Только горизонтальный режим.</div></div>
@@ -62,7 +64,7 @@ button.on{background:var(--ac);color:#06201c}
 <button id="grid-inventory-open">🎒 0/20</button>
 <div id="grid-inventory"><section id="grid-inventory-panel"><div class="grid-inventory-head"><strong>Рюкзак путешественника</strong><button id="grid-inventory-close" type="button">✕</button></div><div id="grid-inventory-slots"></div><div id="grid-inventory-note">Ресурсы собираются автоматически, когда ты проходишь рядом. Вместимость — 20 ячеек, до 20 единиц одного ресурса в ячейке.</div></section></div><div id="grid-gather-toast"></div><button id="grid-build-open">🏗 Строить</button><button id="grid-interact-open" style="position:fixed;left:10px;top:60px;z-index:6;height:42px;background:#8b6a36;color:#fff0c8;border-color:#e3c47c">↔ Взаимодействовать</button>
 <div id="grid-build-menu"><section class="grid-panel"><div class="grid-inventory-head"><strong>Строительство</strong><button id="grid-build-close" type="button">✕</button></div><button class="grid-build-option" id="grid-build-chest">📦 Сундук <small>8 дерева · 4 камня</small></button><button class="grid-build-option" id="grid-build-workbench">🛠 Верстак <small>12 дерева · 8 камня</small></button><div id="grid-build-note" style="color:#aebdc3;font-size:12px;margin-top:8px">Выбери постройку. Она появится перед персонажем, если хватает материалов.</div></section></div>
-<div id="grid-storage"><section class="grid-panel"><div class="grid-inventory-head"><strong id="grid-storage-title">Сундук</strong><button id="grid-storage-close" type="button">✕</button></div><div id="grid-storage-count" style="color:#cbb783;font-size:12px"></div><div id="grid-storage-slots"></div><div class="grid-actions"><button id="grid-deposit">Положить всё</button><button id="grid-withdraw">Забрать всё</button></div></section></div>
+<div id="grid-workbench"><section class="grid-panel"><div class="grid-inventory-head"><strong>🛠 Верстак</strong><button id="grid-workbench-close" type="button">✕</button></div><div style="font-size:12px;color:#b9c3c0;margin-bottom:10px">Изготовление предметов из собранных ресурсов</div><button class="grid-recipe" id="grid-craft-planks"><span>🪵</span><div><b>Доски ×4</b><small>2 дерева</small></div></button><button class="grid-recipe" id="grid-craft-torch"><span>🔥</span><div><b>Факел ×1</b><small>1 дерево · 1 руда</small></div></button><div id="grid-crafted-note" style="font-size:11px;color:#d8c58f;margin-top:10px"></div></section></div><div id="grid-storage"><section class="grid-panel"><div class="grid-inventory-head"><strong id="grid-storage-title">Сундук</strong><button id="grid-storage-close" type="button">✕</button></div><div id="grid-storage-count" style="color:#cbb783;font-size:12px"></div><div id="grid-storage-slots"></div><div class="grid-actions"><button id="grid-deposit">Положить всё</button><button id="grid-withdraw">Забрать всё</button></div></section></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
@@ -328,7 +330,7 @@ setTimeout(()=>{
   let best=null,dist=20;for(const item of gridStructures){const d=Math.hypot(P.x-item.data.x,P.z-item.data.z);if(d<dist){best=item;dist=d}}
   if(!best){showGatherToast('Рядом нет построек');return}
   if(best.data.type==='chest'){activeStorage={type:'chest',id:best.data.id};$('grid-storage-title').textContent='📦 Сундук';renderStorage();$('grid-storage').classList.add('open')}
-  else{activeStorage={type:'workbench',id:best.data.id};openWorkbenchCraft()}
+  else{activeStorage={type:'workbench',id:best.data.id};$('grid-workbench').classList.add('open');renderCrafted()}
  }
  $('grid-interact-open').onclick=openNearbyStructure;
  $('grid-build-open').onclick=()=>$('grid-build-menu').classList.add('open');
@@ -336,6 +338,19 @@ setTimeout(()=>{
  $('grid-build-chest').onclick=()=>createStructure('chest');
  $('grid-build-workbench').onclick=()=>createStructure('workbench');
  $('grid-storage-close').onclick=()=>$('grid-storage').classList.remove('open');
+ function renderCrafted(){
+  const p=craftedData||{};$('grid-crafted-note').textContent='Изготовлено: доски '+(p.planks||0)+' · факелы '+(p.torches||0);
+ }
+ function craftItem(type){
+  const cost=type==='planks'?{wood:2}:{wood:1,ore:1};
+  if(!payMaterials(cost)){showGatherToast('Не хватает материалов');return}
+  if(type==='planks')craftedData.planks=(craftedData.planks||0)+4;else craftedData.torches=(craftedData.torches||0)+1;
+  saveStructures();renderCrafted();showGatherToast(type==='planks'?'Изготовлено: доски ×4':'Изготовлен факел');
+ }
+ $('grid-workbench-close').onclick=()=>$('grid-workbench').classList.remove('open');
+ $('grid-craft-planks').onclick=()=>craftItem('planks');
+ $('grid-craft-torch').onclick=()=>craftItem('torch');
+
  $('grid-deposit').onclick=()=>{if(!activeStorage||activeStorage.type!=='chest')return;const d=chestData[activeStorage.id];for(const k of ['wood','stone','ore']){const free=Math.max(0,40-storageSlotCount(d)),room=Math.max(0,Math.ceil((d[k]||0)/20)*20-(d[k]||0))+free*20,move=Math.min(gridInventory[k]||0,room);d[k]+=move;gridInventory[k]-=move}saveStructures();saveGridProgress();renderGridInventory();renderStorage()};
  $('grid-withdraw').onclick=()=>{if(!activeStorage||activeStorage.type!=='chest')return;const d=chestData[activeStorage.id];for(const k of ['wood','stone','ore']){const free=Math.max(0,20-inventorySlotCount()),room=Math.max(0,Math.ceil((gridInventory[k]||0)/20)*20-(gridInventory[k]||0))+free*20,move=Math.min(d[k]||0,room);d[k]-=move;gridInventory[k]+=move}saveStructures();saveGridProgress();renderGridInventory();renderStorage()};
 let mode='third',cy=0,pitch=0,el=1.5,dist=400,jx=0,jz=0,jmp=false,last=performance.now(),tw=null,mapDrag=null;const keys={};
