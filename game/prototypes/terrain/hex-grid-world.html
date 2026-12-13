@@ -248,39 +248,44 @@ setTimeout(()=>{
  const mk=new THREE.MeshBasicMaterial({color:0xffe14d,side:THREE.DoubleSide,depthTest:false}),mark=new THREE.Group();
  const rg=new THREE.Mesh(new THREE.RingGeometry(1.4,1.9,24).rotateX(-Math.PI/2),mk),ar=new THREE.Mesh(new THREE.ConeGeometry(.7,1.6,10).rotateX(Math.PI),mk);
  rg.position.y=.15;ar.position.y=3.6;rg.renderOrder=ar.renderOrder=5;mark.add(rg,ar);pl.add(hero,mark);scene.add(pl);
- // Готовый персонаж Prince из Gobkit. GLB, скелет и Idle/Walk/Run.
- // Лицензия модели: CC0 1.0 — https://gobkit.com/api/free
- let heroMixer=null,heroActions={},activeHeroAction=null,playerEyeHeight=.72;
- const heroLoader=new THREE.GLTFLoader();
- heroLoader.load('https://gobkit.com/freebies/human013/Prince.glb',gltf=>{
-  const model=gltf.scene;
+ // Игровой персонаж: X Bot (Mixamo FBX) из локальных файлов проекта.
+ // Модель нормализуется по высоте, ноги ставятся на поверхность, камера — на уровень глаз.
+ let heroMixer=null,heroActions={},activeHeroAction=null,playerEyeHeight=1.5;
+ const heroLoader=new THREE.FBXLoader();
+ heroLoader.load('../../assets/characters/X%20Bot.fbx',model=>{
   const bounds=new THREE.Box3().setFromObject(model);
   const size=bounds.getSize(new THREE.Vector3());
   const center=bounds.getCenter(new THREE.Vector3());
-  const targetHeight=1.7;
+  const targetHeight=1.7,scale=targetHeight/Math.max(size.y,.001);
   playerEyeHeight=targetHeight*.88;
-  model.scale.setScalar(targetHeight/Math.max(size.y,.001));
-  model.position.set(-center.x*model.scale.x,-bounds.min.y*model.scale.y,-center.z*model.scale.z);
+  model.scale.setScalar(scale);
+  model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
   model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=true}});
   hero.add(model);
-  heroMixer=new THREE.AnimationMixer(model);
-  for(const clip of gltf.animations){
-   const key=clip.name.toLowerCase();
-   if(key==='idle'||key==='walk'||key==='run')heroActions[key]=heroMixer.clipAction(clip);
+  if(model.animations&&model.animations.length){
+   heroMixer=new THREE.AnimationMixer(model);
+   for(const clip of model.animations){
+    const key=clip.name.toLowerCase();
+    if(key.includes('idle'))heroActions.idle=heroMixer.clipAction(clip);
+    else if(key.includes('walk'))heroActions.walk=heroMixer.clipAction(clip);
+    else if(key.includes('run'))heroActions.run=heroMixer.clipAction(clip);
+   }
+   if(!heroActions.idle)heroActions.idle=heroMixer.clipAction(model.animations[0]);
+   const playHeroAction=name=>{
+    const next=heroActions[name]||heroActions.idle;
+    if(!next||next===activeHeroAction)return;
+    next.reset().fadeIn(.18).play();
+    if(activeHeroAction)activeHeroAction.fadeOut(.18);
+    activeHeroAction=next;
+   };
+   hero.userData.playAction=playHeroAction;
+   playHeroAction('idle');
   }
-  const playHeroAction=name=>{
-   const next=heroActions[name]||heroActions.idle;
-   if(!next||next===activeHeroAction)return;
-   next.reset().fadeIn(.18).play();
-   if(activeHeroAction)activeHeroAction.fadeOut(.18);
-   activeHeroAction=next;
-  };
-  hero.userData.playAction=playHeroAction;
   hero.visible=mode!=='fp';
-  playHeroAction('idle');
+  console.info('X Bot loaded; height:',size.y,'animations:',(model.animations||[]).map(a=>a.name));
  },undefined,error=>{
-  console.error('Не удалось загрузить 3D-персонажа Gobkit:',error);
-  const info=$('info');if(info)info.textContent='Не удалось загрузить модель персонажа. Проверьте подключение к интернету.';
+  console.error('Не удалось загрузить X Bot FBX:',error);
+  const info=$('info');if(info)info.textContent='Не удалось загрузить X Bot. Проверьте файл и подключение к интернету.';
  });
  hero.visible=false;
 
