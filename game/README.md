@@ -18,3 +18,6 @@ For a quick browser preview, use a static host (GitHub Pages can be configured l
 
 ## Important
 This is a visual blockout, not the final world simulation or multiplayer server. Spawn markers are illustrative only; they do not prove how many players a server can support. Performance and player capacity require separate profiling and network architecture.
+
+## Preview
+The GitHub Pages preview is published from this `game/` directory by the `Game prototype preview` workflow.
