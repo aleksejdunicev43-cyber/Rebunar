@@ -180,7 +180,7 @@ setTimeout(()=>{
    activeHeroAction=next;
   };
   hero.userData.playAction=playHeroAction;
-  hero.visible=true;
+  hero.visible=mode!=='fp';
   playHeroAction('idle');
  },undefined,error=>{
   console.error('Не удалось загрузить 3D-персонажа Gobkit:',error);
