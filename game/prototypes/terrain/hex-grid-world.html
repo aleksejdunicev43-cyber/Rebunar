@@ -314,7 +314,7 @@ setTimeout(()=>{
  function createStructure(type){
   const cost=type==='chest'?{wood:8,stone:4}:{wood:12,stone:8};
   if(!payMaterials(cost)){showGatherToast('Не хватает материалов');return}
-  const p=freeBuildPosition();if(hexD(p.x,p.z)>1.03){for(const k of Object.keys(cost))gridInventory[k]+=cost[k];saveGridProgress();renderGridInventory();showGatherToast('За пределами участка');return}
+  const p=freeBuildPosition(),river=rq(p.x,p.z),tooSteep=Math.abs(Hf(p.x+6,p.z)-Hf(p.x-6,p.z))+Math.abs(Hf(p.x,p.z+6)-Hf(p.x,p.z-6))>24,occupied=gridStructures.some(v=>Math.hypot(p.x-v.data.x,p.z-v.data.z)<14);if(hexD(p.x,p.z)>1.03||tooSteep||occupied||(river&&river[0]<river[1]+15)){for(const k of Object.keys(cost))gridInventory[k]+=cost[k];saveGridProgress();renderGridInventory();showGatherToast('Здесь строить нельзя — выбери ровное свободное место');return}
   const item={id:'structure-'+Date.now(),type,x:p.x,z:p.z,rotation:P.h};structureData.push(item);buildStructureMesh(item);
   if(type==='chest')chestData[item.id]={wood:0,stone:0,ore:0};else workbenchData[item.id]=true;
   saveStructures();$('grid-build-menu').classList.remove('open');showGatherToast(type==='chest'?'Сундук построен':'Верстак построен');
