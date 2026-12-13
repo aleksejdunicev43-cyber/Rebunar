@@ -68,7 +68,7 @@ button.on{background:var(--ac);color:#06201c}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/FBXLoader.js"></script>
+<script src="../../assets/characters/mannequin/mannequin.js?v=1"></script>
 <script>
 const $=id=>document.getElementById(id);
 const R=600,A=R*Math.sqrt(3)/2,N=100,BG=0x16222c;
@@ -243,51 +243,15 @@ setTimeout(()=>{
   cx.strokeStyle='#ffd45a';cx.beginPath();V.forEach((v,i)=>cx[i?'lineTo':'moveTo'](104+v[0]*k,104+v[1]*k));cx.closePath();cx.stroke()}
  const me=$('me');$('fs').onclick=()=>{if(window.parent&&window.parent!==window&&window.parent.rebunarToggleFullscreen)window.parent.rebunarToggleFullscreen();};
 
- // ---------- Процедурный анатомический персонаж ----------
+ // ---------- Управляемый процедурный манекен Rebunar ----------
  const pl = new THREE.Group();
  const hero = new THREE.Group();
  const mk=new THREE.MeshBasicMaterial({color:0xffe14d,side:THREE.DoubleSide,depthTest:false}),mark=new THREE.Group();
  const rg=new THREE.Mesh(new THREE.RingGeometry(1.4,1.9,24).rotateX(-Math.PI/2),mk),ar=new THREE.Mesh(new THREE.ConeGeometry(.7,1.6,10).rotateX(Math.PI),mk);
  rg.position.y=.15;ar.position.y=3.6;rg.renderOrder=ar.renderOrder=5;mark.add(rg,ar);pl.add(hero,mark);scene.add(pl);
- // Игровой персонаж: X Bot (Mixamo FBX) из локальных файлов проекта.
- // Модель нормализуется по высоте, ноги ставятся на поверхность, камера — на уровень глаз.
- let heroMixer=null,heroActions={},activeHeroAction=null,playerEyeHeight=1.5;
- const heroLoader=new THREE.FBXLoader();
- heroLoader.load('../../assets/characters/X%20Bot.fbx',model=>{
-  const bounds=new THREE.Box3().setFromObject(model);
-  const size=bounds.getSize(new THREE.Vector3());
-  const center=bounds.getCenter(new THREE.Vector3());
-  const targetHeight=1.7,scale=targetHeight/Math.max(size.y,.001);
-  playerEyeHeight=targetHeight*.88;
-  model.scale.setScalar(scale);
-  model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
-  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=true}});
-  hero.add(model);
-  if(model.animations&&model.animations.length){
-   heroMixer=new THREE.AnimationMixer(model);
-   for(const clip of model.animations){
-    const key=clip.name.toLowerCase();
-    if(key.includes('idle'))heroActions.idle=heroMixer.clipAction(clip);
-    else if(key.includes('walk'))heroActions.walk=heroMixer.clipAction(clip);
-    else if(key.includes('run'))heroActions.run=heroMixer.clipAction(clip);
-   }
-   if(!heroActions.idle)heroActions.idle=heroMixer.clipAction(model.animations[0]);
-   const playHeroAction=name=>{
-    const next=heroActions[name]||heroActions.idle;
-    if(!next||next===activeHeroAction)return;
-    next.reset().fadeIn(.18).play();
-    if(activeHeroAction)activeHeroAction.fadeOut(.18);
-    activeHeroAction=next;
-   };
-   hero.userData.playAction=playHeroAction;
-   playHeroAction('idle');
-  }
-  hero.visible=mode!=='fp';
-  console.info('X Bot loaded; height:',size.y,'animations:',(model.animations||[]).map(a=>a.name));
- },undefined,error=>{
-  console.error('Не удалось загрузить X Bot FBX:',error);
-  const info=$('info');if(info)info.textContent='Не удалось загрузить X Bot. Проверьте файл и подключение к интернету.';
- });
+ const mannequin = new THREE.RebunarProceduralMannequin({height:1.82});
+ hero.add(mannequin.getMesh());
+ const playerEyeHeight=1.58;
  hero.visible=false;
 
  const P={x:0,y:0,z:0,vy:0,h:0,g:true,ph:0};
@@ -421,7 +385,7 @@ let mode='third',cy=0,pitch=0,el=1.5,dist=400,jx=0,jz=0,jmp=false,last=performan
    collectedResourceIds.add(node.id);world.remove(node.group);resourceNodes.splice(i,1);saveGridProgress();renderGridInventory();
    const label=node.type==='wood'?'🪵 +'+added+' дерева':node.type==='stone'?'🪨 +'+added+' камня':'💎 +'+added+' руды';showGatherToast(label);
   }me.style.transform='translate('+P.x*.0929+'px,'+P.z*.0929+'px) rotate('+(-cy)+'rad)';
-  if(heroMixer)heroMixer.update(dt);if(hero.userData.playAction)hero.userData.playAction(moving?(mag>.72?'run':'walk'):'idle');
+  mannequin.updateAnimation(P.ph,moving);
   if(mode==='fp'){cam.position.set(P.x,Y+playerEyeHeight,P.z);cam.rotation.set(pitch,cy,0,'YXZ')}
   else if(mode==='top'){const ce=Math.cos(el);cam.position.set(P.x+Math.sin(cy)*ce*dist,Y+Math.sin(el)*dist+1,P.z+Math.cos(cy)*ce*dist);cam.position.y=Math.max(cam.position.y,Hf(cam.position.x,cam.position.z)*vs+2);cam.lookAt(P.x,Y+1,P.z)}
   else if(mode==='third'){const bx=Math.sin(cy),bz=Math.cos(cy);cam.position.set(P.x+bx*2.9,Y+2.0,P.z+bz*2.9);cam.lookAt(P.x,Y+.98,P.z)}}
