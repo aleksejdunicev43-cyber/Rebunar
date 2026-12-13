@@ -153,7 +153,7 @@ body.profile-open #world{pointer-events:none;filter:brightness(.72) saturate(.82
  </div>
 </div>
 <div id="map-tools"><button id="map-zoom-in" aria-label="Приблизить">＋</button><button id="map-zoom-out" aria-label="Отдалить">－</button></div>
-<iframe id="world" title="Игровой мир Rebunar" src="../terrain/hex-grid-world.html?v=chest-controls-avatar-final-3"></iframe>
+<iframe id="world" title="Игровой мир Rebunar" src="../terrain/hex-grid-world.html?v=solid-terrain-large-joystick-1"></iframe>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
@@ -282,12 +282,12 @@ frame.addEventListener('load',()=>{
   body.map-mode #joy,body.map-mode #jump,body.map-mode #grid-build-open,body.map-mode #grid-interact-open{display:none!important}
   @media(max-width:760px){#joy{left:12px!important;bottom:12px!important;width:156px!important;height:156px!important}#knob{left:44px!important;top:44px!important;width:68px!important;height:68px!important}#jump{right:12px!important;bottom:12px!important;width:98px!important;height:98px!important}#grid-build-open,#grid-interact-open{right:12px!important;width:108px!important;height:44px!important}#grid-build-open{bottom:174px!important}#grid-interact-open{bottom:122px!important}#grid-inventory-open{right:6px!important;top:108px!important}#mm{right:6px!important;width:94px!important;height:94px!important}}
   /* Final mobile control positions: joystick safely inset from browser/system edges. */
-  #joy{left:112px!important;bottom:78px!important;width:168px!important;height:168px!important}
-  #knob{left:48px!important;top:48px!important;width:72px!important;height:72px!important}
+  #joy{left:112px!important;bottom:78px!important;width:208px!important;height:208px!important}
+  #knob{left:60px!important;top:60px!important;width:88px!important;height:88px!important}
   #jump{right:32px!important;bottom:78px!important;width:144px!important;height:144px!important;font-size:48px!important}
   @media(max-width:760px){
-   #joy{left:112px!important;bottom:78px!important;width:168px!important;height:168px!important}
-   #knob{left:48px!important;top:48px!important;width:72px!important;height:72px!important}
+   #joy{left:112px!important;bottom:78px!important;width:208px!important;height:208px!important}
+   #knob{left:60px!important;top:60px!important;width:88px!important;height:88px!important}
    #jump{right:32px!important;bottom:78px!important;width:144px!important;height:144px!important;font-size:48px!important}
   }
 
