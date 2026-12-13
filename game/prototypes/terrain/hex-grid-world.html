@@ -15,10 +15,10 @@ button{font:inherit;color:var(--tx);background:rgba(60,90,110,.35);border:1px so
 button.on{background:var(--ac);color:#06201c}
 #info{opacity:.75;font-size:11px}
 #ld,#rot{position:fixed;inset:0;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;background:var(--bg);text-align:center;padding:14px;font-size:15px}
-#ld{z-index:10}#rot{z-index:20;display:none;font-size:18px}#ldt{font-size:clamp(25px,4vw,34px);font-weight:800;letter-spacing:.02em}#hint{font-size:clamp(15px,2vw,18px);line-height:1.55;max-width:680px;opacity:.88}
+#ld{z-index:10}#rot{z-index:20;display:none;font-size:18px}#ldt{font-size:clamp(25px,4vw,34px);font-weight:800;letter-spacing:.02em}
 @media (pointer:coarse) and (orientation:portrait){#rot{display:flex}}
 #play{font-size:18px;padding:12px 22px;background:var(--ac);color:#06201c}
-#hint{opacity:.7;font-size:12px;max-width:520px}
+
 #joy{position:fixed;left:calc(env(safe-area-inset-left,0px) + 32px);bottom:calc(env(safe-area-inset-bottom,0px) + 26px);width:150px;height:150px;border-radius:50%;background:radial-gradient(circle at 50% 44%,rgba(78,78,78,.72) 0%,rgba(38,38,38,.82) 62%,rgba(7,7,7,.94) 100%);border:2px solid rgba(112,112,112,.58);touch-action:none;z-index:4;display:none}
 #knob{position:absolute;left:43px;top:43px;width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#777 0%,#444 48%,#171717 100%);border:1px solid rgba(150,150,150,.35);opacity:.92;pointer-events:none}
 #jump{position:fixed;right:calc(env(safe-area-inset-right,0px) + 40px);bottom:calc(env(safe-area-inset-bottom,0px) + 40px);width:96px;height:96px;border-radius:50%;z-index:4;display:none;touch-action:none;font-size:34px;background:rgba(150,190,210,.15)}
@@ -53,7 +53,7 @@ button.on{background:var(--ac);color:#06201c}
 #grid-workbench{position:fixed;z-index:32;inset:0;display:none;align-items:center;justify-content:center;padding:14px;background:#03090ec9;backdrop-filter:blur(8px)}#grid-workbench.open{display:flex}.grid-recipe{display:flex;align-items:center;gap:12px;width:100%;margin:7px 0;padding:12px;text-align:left;background:#20323a;border-color:#766342}.grid-recipe span{font-size:27px}.grid-recipe small{display:block;color:#b9c3c0;font-size:11px;margin-top:3px}
 </style></head><body>
 <canvas id="c"></canvas>
-<div id="ld"><div id="ldt">Генерация мира…</div><button id="play" hidden>▶ Войти в мир (на весь экран)</button><div id="hint">Горы на севере, ручьи стекают на юг, сливаются и становятся шире. Зоны появления A, B, C подобраны автоматически: ровные места, не в горах и не у воды, на удалении друг от друга. Только горизонтальный режим.</div></div>
+<div id="ld"><div id="ldt">Генерация мира…</div><button id="play" hidden>▶ Войти в мир (на весь экран)</button></div>
 <div id="rot"><div style="font-size:56px">📱↻</div><div>Поверните телефон горизонтально</div></div>
 <div id="ui"><b>КАРКАС МИРА</b>
  <div class="r"><button data-m="orbit">Обзор</button><button data-m="top">Сверху</button><button data-m="fp">От 1-го лица</button><button data-m="third">От 3-го лица</button></div>
