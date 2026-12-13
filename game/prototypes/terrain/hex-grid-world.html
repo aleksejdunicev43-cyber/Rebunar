@@ -68,7 +68,7 @@ button.on{background:var(--ac);color:#06201c}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script src="../../assets/characters/mannequin/mannequin.js?v=dec14-constructor-fix"></script>
+<script src="../../assets/characters/mannequin/mannequin.js?v=dec14-global-class-v1"></script>
 <script>
 window.addEventListener('error',e=>{const el=document.getElementById('ldt');if(el)el.textContent='Ошибка запуска: '+(e.message||'неизвестная ошибка')});
 window.addEventListener('unhandledrejection',e=>{const el=document.getElementById('ldt');if(el)el.textContent='Ошибка запуска: '+(e.reason&&e.reason.message||String(e.reason||'неизвестная ошибка'))});
@@ -253,7 +253,7 @@ setTimeout(()=>{
  const mk=new THREE.MeshBasicMaterial({color:0xffe14d,side:THREE.DoubleSide,depthTest:false}),mark=new THREE.Group();
  const rg=new THREE.Mesh(new THREE.RingGeometry(1.4,1.9,24).rotateX(-Math.PI/2),mk),ar=new THREE.Mesh(new THREE.ConeGeometry(.7,1.6,10).rotateX(Math.PI),mk);
  rg.position.y=.15;ar.position.y=3.6;rg.renderOrder=ar.renderOrder=5;mark.add(rg,ar);pl.add(hero,mark);scene.add(pl);
- const mannequin = new window.RebunarProceduralMannequin({height:1.82});
+ const mannequin = new window.RebunarMannequinConstructorV1({height:1.82});
  hero.add(mannequin.getMesh());
  const playerEyeHeight=1.58;
  hero.visible=true;
