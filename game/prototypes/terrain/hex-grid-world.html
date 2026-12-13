@@ -70,6 +70,8 @@ button.on{background:var(--ac);color:#06201c}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="../../assets/characters/mannequin/mannequin.js?v=1"></script>
 <script>
+window.addEventListener('error',e=>{const el=document.getElementById('ldt');if(el)el.textContent='Ошибка запуска: '+(e.message||'неизвестная ошибка')});
+window.addEventListener('unhandledrejection',e=>{const el=document.getElementById('ldt');if(el)el.textContent='Ошибка запуска: '+(e.reason&&e.reason.message||String(e.reason||'неизвестная ошибка'))});
 const $=id=>document.getElementById(id);
 const R=600,A=R*Math.sqrt(3)/2,N=100,BG=0x16222c;
 const sm=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)},mix=(a,b,t)=>a+(b-a)*t;
@@ -115,6 +117,7 @@ const zones=[];{const c=[];for(let x=-R*.8;x<=R*.8;x+=25)for(let z=-R*.8;z<=R*.8
  let mn=h,mx=h;for(let k=0;k<8;k++){const hh=H0(x+Math.cos(k*.785)*50,z+Math.sin(k*.785)*50);mn=Math.min(mn,hh);mx=Math.max(mx,hh)}
  const q=rq(x,z),dr=q?q[0]-q[1]:999;if(dr<100)continue;c.push([x,z,mx-mn+Math.abs(dr-170)*.03+(z<-150?(-z-150)*.05:0),h])}
  c.sort((a,b)=>a[2]-b[2]).forEach(p=>{if(zones.length<3&&zones.every(Z=>Math.hypot(Z.x-p[0],Z.z-p[1])>300))zones.push({x:p[0],z:p[1],r:48,h:p[3],n:'ABC'[zones.length],col:[0x39e6ff,0xff5de0,0xffe14d][zones.length]})})}
+if(!zones.length){const h=H0(0,0);zones.push({x:0,z:0,r:48,h,n:'A',col:0x39e6ff})}
 function Hf(x,z){let h=H0(x,z);const q=rq(x,z);
  if(q){
   // Река прорезает широкую долину: пологие склоны переходят в глубокое русло.
@@ -148,6 +151,7 @@ const label=(t,c)=>{const k=document.createElement('canvas');k.width=k.height=64
  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(k),depthTest:false}));s.scale.set(22,22,1);return s};
 
 setTimeout(()=>{
+ try{
  const world=new THREE.Group();scene.add(world);let vs=8;world.scale.y=vs;
  const terrain=hexMesh(0,0,N,1);world.add(terrain);
  for(let k=0;k<6;k++)world.add(hexMesh(2*A*Math.cos(k*Math.PI/3),2*A*Math.sin(k*Math.PI/3),36,.45)); // соседние гексы
@@ -393,6 +397,7 @@ let mode='third',cy=0,pitch=0,el=1.5,dist=400,jx=0,jz=0,jmp=false,last=performan
  (function loop(now){requestAnimationFrame(loop);
   if(tw){const k=Math.min(1,(now-tw.t0)/900),e=k*k*(3-2*k);cam.position.lerpVectors(tw.p0,tw.p1,e);ctl.target.lerpVectors(tw.q0,tw.q1,e);if(k>=1)tw=null}
   tick(now);ren.render(scene,cam)})(performance.now());
+ }catch(error){console.error('Rebunar world startup failed',error);const el=$('ldt');if(el)el.textContent='Ошибка запуска: '+(error&&error.message||String(error));}
 },40);
 addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight)});
 </script></body></html>
