@@ -33,13 +33,14 @@ button.on{background:var(--ac);color:#06201c}
 <div id="ld"><div id="ldt">Генерация мира…</div><button id="play" hidden>▶ Войти в мир (на весь экран)</button><div id="hint">Горы на севере, ручьи стекают на юг, сливаются и становятся шире. Зоны появления A, B, C подобраны автоматически: ровные места, не в горах и не у воды, на удалении друг от друга. Только горизонтальный режим.</div></div>
 <div id="rot"><div style="font-size:56px">📱↻</div><div>Поверните телефон горизонтально</div></div>
 <div id="ui"><b>КАРКАС МИРА</b>
- <div class="r"><button data-m="orbit">Обзор</button><button data-m="top">Сверху</button><button data-m="fp">От 1-го лица</button></div>
+ <div class="r"><button data-m="orbit">Обзор</button><button data-m="top">Сверху</button><button data-m="fp">От 1-го лица</button><button data-m="third">От 3-го лица</button></div>
  <div class="r"><button data-z="0">Зона A</button><button data-z="1">Зона B</button><button data-z="2">Зона C</button><button id="hu">＋ Высота</button><button id="hd">－ Высота</button><button id="zi">＋</button><button id="zo">－</button></div>
  <div id="info">Синее — реки, жёлтое — зоны появления (кольца A/B/C). Гекс R = 600 м, 1 ед. = 1 м</div></div>
 <div id="joy"><div id="knob"></div></div><button id="jump">⬆</button>
 <div id="mm"><canvas id="mmc" width="208" height="208"></canvas><div id="me">▲</div><div id="mn">N</div></div><button id="fs">⛶</button>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="./mannequin.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const R=600,A=R*Math.sqrt(3)/2,N=100,BG=0x16222c;
@@ -145,17 +146,15 @@ setTimeout(()=>{
   cx.strokeStyle='#ffd45a';cx.beginPath();V.forEach((v,i)=>cx[i?'lineTo':'moveTo'](104+v[0]*k,104+v[1]*k));cx.closePath();cx.stroke()}
  const me=$('me');$('fs').onclick=()=>{if(window.parent&&window.parent!==window&&window.parent.rebunarToggleFullscreen)window.parent.rebunarToggleFullscreen();};
 
- // ---------- Персонаж ----------
- const mat=c=>new THREE.MeshLambertMaterial({color:c}),pl=new THREE.Group(),hero=new THREE.Group();
- const limb=(w,h,d,c,x,y)=>{const g=new THREE.Group();g.position.set(x,y,0);const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.y=-h/2;g.add(m);hero.add(g);return g};
- const legL=limb(.24,.85,.26,0x2b3a67,-.15,.85),legR=limb(.24,.85,.26,0x2b3a67,.15,.85),armL=limb(.18,.7,.2,0xd9602b,-.4,1.55),armR=limb(.18,.7,.2,0xd9602b,.4,1.55);
- const torso=new THREE.Mesh(new THREE.BoxGeometry(.6,.7,.32),mat(0xd9602b));torso.position.y=1.2;const head=new THREE.Mesh(new THREE.SphereGeometry(.2,12,10),mat(0xf0c8a0));head.position.y=1.75;
- hero.add(torso,head,...[-.07,.07].map(x=>{const e=new THREE.Mesh(new THREE.BoxGeometry(.04,.04,.02),mat(0x111111));e.position.set(x,1.78,-.18);return e}));
- scene.add(new THREE.HemisphereLight(0xffffff,0x445566,1));
+ // ---------- Процедурный анатомический персонаж ----------
+ const character = new THREE.RebunarProceduralMannequin({ height: 1.82, skinColor: 0xd8b597 });
+ const pl = new THREE.Group();
+ const hero = character.getMesh();
+ const legL = character.joints.leftLeg, legR = character.joints.rightLeg;
+ const armL = character.joints.leftArm, armR = character.joints.rightArm;
  const mk=new THREE.MeshBasicMaterial({color:0xffe14d,side:THREE.DoubleSide,depthTest:false}),mark=new THREE.Group();
  const rg=new THREE.Mesh(new THREE.RingGeometry(1.4,1.9,24).rotateX(-Math.PI/2),mk),ar=new THREE.Mesh(new THREE.ConeGeometry(.7,1.6,10).rotateX(Math.PI),mk);
  rg.position.y=.15;ar.position.y=3.6;rg.renderOrder=ar.renderOrder=5;mark.add(rg,ar);pl.add(hero,mark);scene.add(pl);
-
  const P={x:0,y:0,z:0,vy:0,h:0,g:true,ph:0};let mode='fp',cy=0,pitch=0,el=1.5,dist=400,jx=0,jz=0,jmp=false,last=performance.now(),tw=null,mapDrag=null;const keys={};
  const tp=(x,z)=>{P.x=x;P.z=z;P.y=Hf(x,z);P.vy=0};
  const toZone=i=>{const Z=zones[i%zones.length],p=Z.pts[Math.floor(Math.random()*12)];tp(p[0],p[1]);cy=0};toZone(0);
@@ -175,7 +174,7 @@ setTimeout(()=>{
  $('hu').onclick=()=>{vs=Math.min(8,vs*1.25);world.scale.y=vs};$('hd').onclick=()=>{vs=Math.max(.4,vs/1.25);world.scale.y=vs};
  document.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>toZone(+b.dataset.z));
  const mb=[...document.querySelectorAll('[data-m]')];
- function setMode(m){mode=m;hero.visible=mark.visible=m!=='fp';cam.fov=m==='fp'?72:50;cam.updateProjectionMatrix();mb.forEach(b=>b.classList.toggle('on',b.dataset.m===m));tw=null;mapDrag=null;if(m==='orbit'){ctl.enabled=false;ctl.target.set(0,180,0);cam.up.set(0,0,-1);cam.position.set(0,3000,0.01);cam.lookAt(ctl.target)}else{ctl.enabled=false;if(m==='fp'){pitch=0;cam.up.set(0,1,0)}}}
+ function setMode(m){mode=m;hero.visible=mark.visible=m!=='fp';cam.fov=m==='fp'?72:(m==='third'?62:50);cam.updateProjectionMatrix();mb.forEach(b=>b.classList.toggle('on',b.dataset.m===m));tw=null;mapDrag=null;ctl.enabled=false;if(m==='orbit'){ctl.target.set(0,180,0);cam.up.set(0,0,-1);cam.position.set(0,3000,0.01);cam.lookAt(ctl.target)}else{cam.up.set(0,1,0);if(m==='fp'){pitch=0}else if(m==='third'){pitch=0;dist=4.8}}}
  mb.forEach(b=>b.onclick=()=>setMode(b.dataset.m));window.rebunarSetMode=setMode;window.rebunarZoom=f=>{if(mode==='orbit'){cam.position.y=Math.max(1000,Math.min(5200,cam.position.y*f));cam.lookAt(ctl.target)}else{dist=Math.max(15,Math.min(400,dist*f))}};
  $('play').onclick=async()=>{try{if(window.parent!==window&&window.parent.rebunarToggleFullscreen)await window.parent.rebunarToggleFullscreen();else await document.documentElement.requestFullscreen()}catch(e){}try{await screen.orientation.lock('landscape')}catch(e){}$('ld').remove()};
 
@@ -192,7 +191,8 @@ setTimeout(()=>{
   const Y=P.y*vs;pl.position.set(P.x,Y,P.z);hero.rotation.y=P.h;me.style.transform='translate('+P.x*.0929+'px,'+P.z*.0929+'px) rotate('+(-cy)+'rad)';
   const sw=moving?Math.sin(P.ph)*.7:0;legL.rotation.x=sw;legR.rotation.x=-sw;armL.rotation.x=-sw;armR.rotation.x=sw;
   if(mode==='fp'){cam.position.set(P.x,Y+1.65,P.z);cam.rotation.set(pitch,cy,0,'YXZ')}
-  else if(mode==='top'){const ce=Math.cos(el);cam.position.set(P.x+Math.sin(cy)*ce*dist,Y+Math.sin(el)*dist+1,P.z+Math.cos(cy)*ce*dist);cam.position.y=Math.max(cam.position.y,Hf(cam.position.x,cam.position.z)*vs+2);cam.lookAt(P.x,Y+1,P.z)}}
+  else if(mode==='top'){const ce=Math.cos(el);cam.position.set(P.x+Math.sin(cy)*ce*dist,Y+Math.sin(el)*dist+1,P.z+Math.cos(cy)*ce*dist);cam.position.y=Math.max(cam.position.y,Hf(cam.position.x,cam.position.z)*vs+2);cam.lookAt(P.x,Y+1,P.z)}
+  else if(mode==='third'){const bx=Math.sin(cy),bz=Math.cos(cy);cam.position.set(P.x+bx*4.8,Y+2.25,P.z+bz*4.8);cam.lookAt(P.x,Y+1.02,P.z)}}
  setMode('fp');$('ldt').textContent='Мир готов';$('ld').remove();if(window.parent!==window){const avatar=window.parent.document.getElementById('avatar-entry');if(avatar)avatar.style.display='grid'}
  (function loop(now){requestAnimationFrame(loop);
   if(tw){const k=Math.min(1,(now-tw.t0)/900),e=k*k*(3-2*k);cam.position.lerpVectors(tw.p0,tw.p1,e);ctl.target.lerpVectors(tw.q0,tw.q1,e);if(k>=1)tw=null}
