@@ -249,7 +249,7 @@ setTimeout(()=>{
  const mk=new THREE.MeshBasicMaterial({color:0xffe14d,side:THREE.DoubleSide,depthTest:false}),mark=new THREE.Group();
  const rg=new THREE.Mesh(new THREE.RingGeometry(1.4,1.9,24).rotateX(-Math.PI/2),mk),ar=new THREE.Mesh(new THREE.ConeGeometry(.7,1.6,10).rotateX(Math.PI),mk);
  rg.position.y=.15;ar.position.y=3.6;rg.renderOrder=ar.renderOrder=5;mark.add(rg,ar);pl.add(hero,mark);scene.add(pl);
- const mannequin = new THREE.RebunarProceduralMannequin({height:1.82});
+ const mannequin = new window.RebunarProceduralMannequin({height:1.82});
  hero.add(mannequin.getMesh());
  const playerEyeHeight=1.58;
  hero.visible=true;
