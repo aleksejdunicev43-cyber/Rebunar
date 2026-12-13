@@ -177,6 +177,16 @@
       });
     }
 
+    updateAnimation(phase = 0, moving = false) {
+      const swing = moving ? Math.sin(phase) * 0.48 : Math.sin(phase * 0.55) * 0.018;
+      if (this.joints.leftLeg) this.joints.leftLeg.rotation.x = swing;
+      if (this.joints.rightLeg) this.joints.rightLeg.rotation.x = -swing;
+      if (this.joints.leftArm) this.joints.leftArm.rotation.x = -swing * 0.72;
+      if (this.joints.rightArm) this.joints.rightArm.rotation.x = swing * 0.72;
+      if (this.joints.torso) this.joints.torso.rotation.x = moving ? -0.035 : 0;
+      if (this.joints.head) this.joints.head.rotation.x = moving ? 0.025 : 0;
+    }
+
     getMesh() { return this.root; }
   }
 
