@@ -28,6 +28,19 @@ button.on{background:var(--ac);color:#06201c}
 #me{position:absolute;left:50%;top:50%;margin:-8px 0 0 -8px;width:16px;font-size:16px;line-height:16px;text-align:center;color:#fff;text-shadow:0 0 3px #000}
 #mn{position:absolute;top:1px;left:0;right:0;text-align:center;font-weight:700;font-size:11px;color:#fff}
 #fs{position:fixed;right:calc(env(safe-area-inset-right,0px) + 8px);top:calc(env(safe-area-inset-top,0px) + 8px);width:44px;height:44px;z-index:5;font-size:22px;padding:0;background:var(--panel)}
+
+#grid-inventory-open{position:fixed;right:calc(env(safe-area-inset-right,0px) + 60px);top:calc(env(safe-area-inset-top,0px) + 8px);z-index:6;min-width:76px;height:44px;background:rgba(14,24,32,.92);border-color:rgba(201,173,105,.65);font-weight:800}
+#grid-inventory{position:fixed;z-index:30;inset:0;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(3,9,14,.78);backdrop-filter:blur(8px)}
+#grid-inventory.open{display:flex}
+#grid-inventory-panel{width:min(520px,96vw);max-height:88dvh;overflow:auto;border:1px solid #b89a56;border-radius:16px;background:linear-gradient(145deg,#172832,#0b141c);box-shadow:0 20px 70px #000b;padding:16px;color:#e8edf0}
+.grid-inventory-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.grid-inventory-head strong{font:700 20px Georgia,serif;color:#e6d39e}
+#grid-inventory-slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.grid-slot{aspect-ratio:1;border:1px solid #796746;border-radius:9px;background:linear-gradient(145deg,#2b3030,#172127);display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;font-size:clamp(20px,5vw,27px)}
+.grid-slot small{font-size:10px;color:#d9c58f}.grid-slot em{position:absolute;right:5px;bottom:3px;font:700 10px system-ui;color:#fff;font-style:normal}
+#grid-inventory-note{margin-top:12px;color:#aebdc3;font-size:11px;line-height:1.5}
+#grid-gather-toast{position:fixed;z-index:8;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 190px);transform:translateX(-50%);padding:8px 13px;border:1px solid #b89a56;border-radius:20px;background:#10202bef;color:#f1dfb1;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s}
+#grid-gather-toast.show{opacity:1}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="ld"><div id="ldt">Генерация мира…</div><button id="play" hidden>▶ Войти в мир (на весь экран)</button><div id="hint">Горы на севере, ручьи стекают на юг, сливаются и становятся шире. Зоны появления A, B, C подобраны автоматически: ровные места, не в горах и не у воды, на удалении друг от друга. Только горизонтальный режим.</div></div>
@@ -38,6 +51,8 @@ button.on{background:var(--ac);color:#06201c}
  <div id="info">Синее — реки, жёлтое — зоны появления (кольца A/B/C). Гекс R = 600 м, 1 ед. = 1 м</div></div>
 <div id="joy"><div id="knob"></div></div><button id="jump">⬆</button>
 <div id="mm"><canvas id="mmc" width="208" height="208"></canvas><div id="me">▲</div><div id="mn">N</div></div><button id="fs">⛶</button>
+<button id="grid-inventory-open">🎒 0/20</button>
+<div id="grid-inventory"><section id="grid-inventory-panel"><div class="grid-inventory-head"><strong>Рюкзак путешественника</strong><button id="grid-inventory-close" type="button">✕</button></div><div id="grid-inventory-slots"></div><div id="grid-inventory-note">Ресурсы собираются автоматически, когда ты проходишь рядом. Вместимость — 20 ячеек, до 20 единиц одного ресурса в ячейке.</div></section></div><div id="grid-gather-toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
@@ -131,6 +146,74 @@ setTimeout(()=>{
  paths.forEach(p=>{const pp=[],ind=[],n=p.P.length;for(let i=0;i<n;i++){const a=Math.max(0,i-1),b=Math.min(n-1,i+1);let tx=p.P[b][0]-p.P[a][0],tz=p.P[b][1]-p.P[a][1];const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;const w=p.W[i]+1.5,y=p.Y[i]+.4;
   pp.push(p.P[i][0]-tz*w,y,p.P[i][1]+tx*w,p.P[i][0]+tz*w,y,p.P[i][1]-tx*w);if(i<n-1){const q=i*2;ind.push(q,q+1,q+2,q+2,q+1,q+3)}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pp,3));g.setIndex(ind);world.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0x2a8fdd,transparent:true,opacity:.75,side:THREE.DoubleSide})))});
+
+ // ---------- Ресурсы сеточного мира: постоянные точки сбора ----------
+ const resourceNodes=[];
+ let gridSaved={};try{gridSaved=JSON.parse(localStorage.getItem('rebunar-grid-progress-v1')||'{}')||{}}catch(e){}
+ const gridInventory=Object.assign({wood:0,stone:0,ore:0},gridSaved.inventory||{});
+ const collectedResourceIds=new Set(Array.isArray(gridSaved.collected)?gridSaved.collected:[]);
+ const resourceRand=rng(7312026);
+ const resourceMaterials={
+  trunk:new THREE.MeshStandardMaterial({color:0x65412b,roughness:1}),
+  leaves:new THREE.MeshStandardMaterial({color:0x315b42,roughness:1}),
+  leaves2:new THREE.MeshStandardMaterial({color:0x47724b,roughness:1}),
+  stone:new THREE.MeshStandardMaterial({color:0x77838a,roughness:1}),
+  ore:new THREE.MeshStandardMaterial({color:0x344c55,roughness:.8}),
+  crystal:new THREE.MeshStandardMaterial({color:0x55d6c5,emissive:0x164d49,roughness:.3})
+ };
+ function addResourceNode(id,type,x,z){
+  const group=new THREE.Group(),y=Hf(x,z);group.position.set(x,y,z);
+  if(type==='wood'){
+   const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.42,.58,4.2,6),resourceMaterials.trunk);trunk.position.y=2.1;group.add(trunk);
+   const crown=new THREE.Mesh(new THREE.ConeGeometry(2.7,7.2,7),resourceMaterials.leaves);crown.position.y=6.4;group.add(crown);
+   const crown2=new THREE.Mesh(new THREE.ConeGeometry(2.05,5.4,7),resourceMaterials.leaves2);crown2.position.y=9.2;group.add(crown2);
+  }else if(type==='stone'){
+   const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(2.5,0),resourceMaterials.stone);rock.position.y=1.8;rock.rotation.set(.2,resourceRand()*3,.15);rock.scale.set(1.25,.85,1);group.add(rock);
+  }else{
+   const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(2.4,0),resourceMaterials.ore);rock.position.y=1.8;rock.scale.set(1.2,.9,1);group.add(rock);
+   for(let k=0;k<3;k++){const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(.8,0),resourceMaterials.crystal);crystal.position.set((k-1)*1.1,2.4+(k%2)*.7,.3);group.add(crystal)}
+  }
+  group.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true}});
+  world.add(group);resourceNodes.push({id,type,x,z,group,amount:type==='wood'?3:type==='stone'?2:1});
+ }
+ let resourceIndex=0,resourceAttempts=0;
+ while(resourceIndex<100&&resourceAttempts<1800){
+  resourceAttempts++;const x=(resourceRand()*2-1)*R*.88,z=(resourceRand()*2-1)*R*.88;
+  if(hexD(x,z)>.88)continue;
+  const h=Hf(x,z);if(h<4||h>135)continue;
+  const river=rq(x,z);if(river&&river[0]<river[1]+18)continue;
+  if(zones.some(Z=>Math.hypot(x-Z.x,z-Z.z)<42))continue;
+  if(resourceNodes.some(n=>Math.hypot(x-n.x,z-n.z)<24))continue;
+  const roll=resourceRand(),type=roll<.61?'wood':roll<.91?'stone':'ore',id='node-'+resourceIndex;
+  if(!collectedResourceIds.has(id))addResourceNode(id,type,x,z);
+  resourceIndex++;
+ }
+ function inventorySlotCount(){return ['wood','stone','ore'].reduce((n,k)=>n+Math.ceil((gridInventory[k]||0)/20),0)}
+ function renderGridInventory(){
+  const entries=[];for(const [key,icon,name] of [['wood','🪵','Дерево'],['stone','🪨','Камень'],['ore','💎','Руда']]){
+   let left=Math.max(0,Number(gridInventory[key])||0);while(left>0){const count=Math.min(20,left);entries.push({icon,name,count});left-=count}
+  }
+  const slots=$('grid-inventory-slots');if(!slots)return;
+  slots.innerHTML=Array.from({length:20},(_,i)=>{const item=entries[i];return item?'<div class="grid-slot"><span>'+item.icon+'</span><small>'+item.name+'</small><em>'+item.count+'</em></div>':'<div class="grid-slot" style="opacity:.35"><small>Пусто</small></div>'}).join('');
+  $('grid-inventory-open').textContent='🎒 '+inventorySlotCount()+'/20';
+ }
+ function saveGridProgress(){
+  try{localStorage.setItem('rebunar-grid-progress-v1',JSON.stringify({version:1,inventory:gridInventory,collected:[...collectedResourceIds]}))}catch(e){}
+ }
+ function addGridResource(type,amount){
+  const used=inventorySlotCount(),have=gridInventory[type]||0,free=20-used;
+  const room=Math.max(0,Math.ceil(have/20)*20-have)+free*20,added=Math.min(amount,room);
+  gridInventory[type]=have+added;return added;
+ }
+ let gatherToastTimer=0;
+ function showGatherToast(text){
+  const el=$('grid-gather-toast');if(!el)return;el.textContent=text;el.classList.add('show');
+  clearTimeout(gatherToastTimer);gatherToastTimer=setTimeout(()=>el.classList.remove('show'),1250);
+ }
+ $('grid-inventory-open').onclick=()=>{$('grid-inventory').classList.add('open');renderGridInventory()};
+ $('grid-inventory-close').onclick=()=>$('grid-inventory').classList.remove('open');
+ $('grid-inventory').addEventListener('click',e=>{if(e.target===$('grid-inventory'))$('grid-inventory').classList.remove('open')});
+ renderGridInventory();
  // Зоны появления: кольцо, луч, буква и 12 точек
  zones.forEach(Z=>{const ring=[];for(let i=0;i<=64;i++){const a=i/64*6.2832,x=Z.x+Z.r*Math.cos(a),z=Z.z+Z.r*Math.sin(a);ring.push(new THREE.Vector3(x,Hf(x,z)+.6,z))}
   world.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(ring),new THREE.LineBasicMaterial({color:Z.col})));
@@ -220,7 +303,15 @@ setTimeout(()=>{
   if((jmp||keys.Space)&&P.g){P.vy=8.5;P.g=false}jmp=false;
   P.vy-=24*dt;P.y+=P.vy*dt;const g=Hf(P.x,P.z);
   if(P.y<=g||(P.g&&P.y-g<.6&&P.vy<=0)){P.y=g;P.vy=0;P.g=true}else if(P.y-g>.6)P.g=false;
-  const Y=P.y*vs;pl.position.set(P.x,Y,P.z);hero.rotation.y=P.h;me.style.transform='translate('+P.x*.0929+'px,'+P.z*.0929+'px) rotate('+(-cy)+'rad)';
+  const Y=P.y*vs;pl.position.set(P.x,Y,P.z);hero.rotation.y=P.h;
+  // Автоматический сбор: ресурсы подбираются при проходе рядом, без отдельной кнопки.
+  for(let i=resourceNodes.length-1;i>=0;i--){
+   const node=resourceNodes[i];if(Math.hypot(P.x-node.x,P.z-node.z)>10)continue;
+   const added=addGridResource(node.type,node.amount);
+   if(added<=0){showGatherToast('Рюкзак заполнен');continue}
+   collectedResourceIds.add(node.id);world.remove(node.group);resourceNodes.splice(i,1);saveGridProgress();renderGridInventory();
+   const label=node.type==='wood'?'🪵 +'+added+' дерева':node.type==='stone'?'🪨 +'+added+' камня':'💎 +'+added+' руды';showGatherToast(label);
+  }me.style.transform='translate('+P.x*.0929+'px,'+P.z*.0929+'px) rotate('+(-cy)+'rad)';
   if(heroMixer)heroMixer.update(dt);if(hero.userData.playAction)hero.userData.playAction(moving?(mag>.72?'run':'walk'):'idle');
   if(mode==='fp'){cam.position.set(P.x,Y+playerEyeHeight,P.z);cam.rotation.set(pitch,cy,0,'YXZ')}
   else if(mode==='top'){const ce=Math.cos(el);cam.position.set(P.x+Math.sin(cy)*ce*dist,Y+Math.sin(el)*dist+1,P.z+Math.cos(cy)*ce*dist);cam.position.y=Math.max(cam.position.y,Hf(cam.position.x,cam.position.z)*vs+2);cam.lookAt(P.x,Y+1,P.z)}
