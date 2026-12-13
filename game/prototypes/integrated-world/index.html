@@ -166,7 +166,7 @@ body.profile-open #world{pointer-events:none;filter:brightness(.72) saturate(.82
 <div id="map-tools"><button id="map-zoom-in" aria-label="Приблизить">＋</button><button id="map-zoom-out" aria-label="Отдалить">－</button></div>
 <iframe id="world" title="Игровой мир Rebunar" src="../terrain/hex-grid-world.html?v=dec14-diagnostics-2"></iframe>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
-<script src="../../assets/characters/mannequin/mannequin.js?v=dec14-constructor-fix"></script>
+<script src="../../assets/characters/mannequin/mannequin.js?v=dec14-global-class-v1"></script>
 <script>
 const frame=document.getElementById('world');
 window.rebunarToggleFullscreen=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.body.requestFullscreen();}catch(e){}};
@@ -214,7 +214,7 @@ function resizeProfileRenderer(){
  profileCamera.aspect=w/h;profileCamera.updateProjectionMatrix();
 }
 function initProfileViewer(){
- if(!window.THREE||!window.RebunarProceduralMannequin){modelStatus.textContent='Не удалось запустить 3D-просмотр';return}
+ if(!window.THREE||!window.RebunarMannequinConstructorV1){modelStatus.textContent='Не удалось запустить 3D-просмотр';return}
  profileScene=new THREE.Scene();
  profileCamera=new THREE.PerspectiveCamera(34,1,.1,100);
  profileCamera.position.set(0,1.15,modelDistance);
@@ -227,7 +227,7 @@ function initProfileViewer(){
  const floor=new THREE.Mesh(new THREE.CircleGeometry(.00186,48),new THREE.MeshBasicMaterial({color:0x9ab8bd,transparent:true,opacity:.10,depthWrite:false}));
  floor.rotation.x=-Math.PI/2;floor.position.y=-.00036;profileScene.add(floor);
  resizeProfileRenderer();
- profileModel=new window.RebunarProceduralMannequin({height:1.82}).getMesh();
+ profileModel=new window.RebunarMannequinConstructorV1({height:1.82}).getMesh();
  profileScene.add(profileModel);
  modelCenterY=.91;modelDistance=3.35;
  modelStatus.textContent='Проведите пальцем влево или вправо, чтобы вращать персонажа';
