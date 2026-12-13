@@ -227,7 +227,7 @@ function initProfileViewer(){
  const floor=new THREE.Mesh(new THREE.CircleGeometry(.00186,48),new THREE.MeshBasicMaterial({color:0x9ab8bd,transparent:true,opacity:.10,depthWrite:false}));
  floor.rotation.x=-Math.PI/2;floor.position.y=-.00036;profileScene.add(floor);
  resizeProfileRenderer();
- profileModel=new THREE.RebunarProceduralMannequin({height:1.82}).getMesh();
+ profileModel=new window.RebunarProceduralMannequin({height:1.82}).getMesh();
  profileScene.add(profileModel);
  modelCenterY=.91;modelDistance=3.35;
  modelStatus.textContent='Проведите пальцем влево или вправо, чтобы вращать персонажа';
