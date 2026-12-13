@@ -336,7 +336,7 @@ setTimeout(()=>{
  $('grid-withdraw').onclick=()=>{if(!activeStorage||activeStorage.type!=='chest')return;const d=chestData[activeStorage.id];for(const k of ['wood','stone','ore']){const free=Math.max(0,20-inventorySlotCount()),room=Math.max(0,Math.ceil((gridInventory[k]||0)/20)*20-(gridInventory[k]||0))+free*20,move=Math.min(d[k]||0,room);d[k]-=move;gridInventory[k]+=move}saveStructures();saveGridProgress();renderGridInventory();renderStorage()};
 let mode='third',cy=0,pitch=0,el=1.5,dist=400,jx=0,jz=0,jmp=false,last=performance.now(),tw=null,mapDrag=null;const keys={};
  const tp=(x,z)=>{P.x=x;P.z=z;P.y=Hf(x,z);P.vy=0};
- const toZone=i=>{const Z=zones[i%zones.length],p=Z.pts[Math.floor(Math.random()*12)];tp(p[0],p[1]);cy=0};toZone(0);
+ const toZone=i=>{const Z=zones[i%zones.length];tp(Z.x,Z.z);cy=0};toZone(0);
  const go=(p,t)=>{tw={t0:performance.now(),p0:cam.position.clone(),q0:ctl.target.clone(),p1:new THREE.Vector3(...p),q1:new THREE.Vector3(...t)}};
  addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='KeyV')setMode(mode==='fp'?'top':'fp');if(e.code==='Space')e.preventDefault()});addEventListener('keyup',e=>keys[e.code]=0);
  const joy=$('joy'),knob=$('knob');let jid=null;
