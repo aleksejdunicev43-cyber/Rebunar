@@ -396,7 +396,7 @@ let mode='third',cy=0,pitch=0,el=1.5,dist=400,jx=0,jz=0,jmp=false,last=performan
    const st=Math.max(spd*dt,.001);moving=true;
    const tryMove=(nx,nz)=>{if(hexD(nx,nz)>1.1)return false;if(P.g&&(Hf(nx,nz)-P.y)/st>1.3)return false;P.x=nx;P.z=nz;return true};
    if(!tryMove(P.x+mx*st,P.z+mz*st))if(!tryMove(P.x+mx*st,P.z))tryMove(P.x,P.z+mz*st);
-   let dh=Math.atan2(-mx,-mz)-P.h;dh=Math.atan2(Math.sin(dh),Math.cos(dh));P.h+=dh*Math.min(1,dt*12);P.ph+=dt*spd*1.6}
+   let dh=Math.atan2(mx,mz)-P.h;dh=Math.atan2(Math.sin(dh),Math.cos(dh));P.h+=dh*Math.min(1,dt*12);P.ph+=dt*spd*1.6}
   if((jmp||keys.Space)&&P.g){P.vy=8.5;P.g=false}jmp=false;
   P.vy-=24*dt;P.y+=P.vy*dt;const g=Hf(P.x,P.z);
   if(P.y<=g||(P.g&&P.y-g<.6&&P.vy<=0)){P.y=g;P.vy=0;P.g=true}else if(P.y-g>.6)P.g=false;
