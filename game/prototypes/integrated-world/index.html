@@ -207,19 +207,38 @@ function initProfileViewer(){
  const keyLight=new THREE.DirectionalLight(0xffe4b2,2.2);keyLight.position.set(-3,6,5);profileScene.add(keyLight);
  const fillLight=new THREE.DirectionalLight(0x72b9c5,1.1);fillLight.position.set(4,2,-3);profileScene.add(fillLight);
  const rimLight=new THREE.DirectionalLight(0xd8c28d,1.4);rimLight.position.set(0,3,-5);profileScene.add(rimLight);
- const floor=new THREE.Mesh(new THREE.CircleGeometry(.00186,48),new THREE.MeshBasicMaterial({color:0x9ab8bd,transparent:true,opacity:.10,depthWrite:false}));
- floor.rotation.x=-Math.PI/2;floor.position.y=-.00036;profileScene.add(floor);
+ const platformMat=new THREE.MeshStandardMaterial({color:0x202a30,roughness:.72,metalness:.38});
+ const platformEdgeMat=new THREE.MeshStandardMaterial({color:0x8c7848,roughness:.42,metalness:.68});
+ const platform=new THREE.Mesh(new THREE.CylinderGeometry(1.02,1.12,.13,56),platformMat);platform.position.y=.065;profileScene.add(platform);
+ const platformRing=new THREE.Mesh(new THREE.TorusGeometry(1.04,.025,8,64),platformEdgeMat);platformRing.rotation.x=Math.PI/2;platformRing.position.y=.13;profileScene.add(platformRing);
+ const platformInner=new THREE.Mesh(new THREE.TorusGeometry(.88,.008,6,64),new THREE.MeshBasicMaterial({color:0x6daeb0,transparent:true,opacity:.62}));platformInner.rotation.x=Math.PI/2;platformInner.position.y=.137;profileScene.add(platformInner);
  resizeProfileRenderer();
  modelStatus.textContent='Загрузка X Bot.fbx…';
- new THREE.FBXLoader().load('../assets/characters/X%20Bot.fbx?v=dec14-xbot-profile-v2',model=>{
-  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material)o.material.side=THREE.DoubleSide}});
+ new THREE.FBXLoader().load('../assets/characters/X%20Bot.fbx?v=dec14-xbot-profile-v3',model=>{
+  model.traverse(o=>{if(o.isMesh){
+   o.castShadow=true;o.receiveShadow=true;
+   const g=o.geometry,pos=g&&g.attributes&&g.attributes.position;
+   if(pos){
+    g.computeBoundingBox();const minY=g.boundingBox.min.y,maxY=g.boundingBox.max.y,span=Math.max(.001,maxY-minY),colors=[];
+    for(let i=0;i<pos.count;i++){
+     const t=Math.max(0,Math.min(1,(pos.getY(i)-minY)/span));
+     const shade=t<.48?(.22+t*.28):(.354+(t-.48)*.55);
+     const side=(Math.abs(pos.getX(i))+Math.abs(pos.getZ(i)))*.012;
+     const color=Math.max(.16,Math.min(.82,shade-side));
+     colors.push(color,color,color);
+    }
+    g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+    const mat=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.78,metalness:.16,side:THREE.DoubleSide});
+    o.material=Array.isArray(o.material)?o.material.map(()=>mat):mat;
+   }else if(o.material){const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>m.side=THREE.DoubleSide)}
+  }});
   const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());
   if(!Number.isFinite(size.y)||size.y<=0){modelStatus.textContent='У файла X Bot.fbx неверные размеры';return}
   model.scale.setScalar(1.82/size.y);
   const scaled=new THREE.Box3().setFromObject(model),center=scaled.getCenter(new THREE.Vector3());
   model.position.x-=center.x;model.position.z-=center.z;model.position.y-=scaled.min.y;
   profileModel=model;profileScene.add(profileModel);
-  modelCenterY=.91;modelDistance=3.35;
+  modelCenterY=1.02;modelDistance=4.05;
   modelStatus.textContent='Проведите пальцем влево или вправо, чтобы вращать персонажа';
  },undefined,error=>{console.error('Не удалось загрузить X Bot.fbx в профиле',error);modelStatus.textContent='Не удалось загрузить X Bot.fbx. Проверьте подключение к интернету.'});
  const animate=()=>{
