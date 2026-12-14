@@ -18,6 +18,7 @@ button.on{background:var(--ac);color:#06201c}
 #ld{z-index:10}#rot{z-index:20;display:none;font-size:18px}#ldt{font-size:clamp(25px,4vw,34px);font-weight:800;letter-spacing:.02em}
 @media (pointer:coarse) and (orientation:portrait){#rot{display:flex}}
 #play{font-size:18px;padding:12px 22px;background:var(--ac);color:#06201c}
+#xbot-status{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);transform:translateX(-50%);z-index:8;max-width:min(88vw,520px);padding:7px 11px;border:1px solid rgba(201,173,105,.7);border-radius:9px;background:rgba(10,20,27,.94);color:#f2dca6;font-size:12px;text-align:center;pointer-events:none;display:none}
 
 #joy{position:fixed;left:calc(env(safe-area-inset-left,0px) + 32px);bottom:calc(env(safe-area-inset-bottom,0px) + 26px);width:150px;height:150px;border-radius:50%;background:radial-gradient(circle at 50% 44%,rgba(78,78,78,.72) 0%,rgba(38,38,38,.82) 62%,rgba(7,7,7,.94) 100%);border:2px solid rgba(112,112,112,.58);touch-action:none;z-index:4;display:none}
 #knob{position:absolute;left:43px;top:43px;width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#777 0%,#444 48%,#171717 100%);border:1px solid rgba(150,150,150,.35);opacity:.92;pointer-events:none}
@@ -53,6 +54,7 @@ button.on{background:var(--ac);color:#06201c}
 #grid-workbench{position:fixed;z-index:32;inset:0;display:none;align-items:center;justify-content:center;padding:14px;background:#03090ec9;backdrop-filter:blur(8px)}#grid-workbench.open{display:flex}.grid-recipe{display:flex;align-items:center;gap:12px;width:100%;margin:7px 0;padding:12px;text-align:left;background:#20323a;border-color:#766342}.grid-recipe span{font-size:27px}.grid-recipe small{display:block;color:#b9c3c0;font-size:11px;margin-top:3px}
 </style></head><body>
 <canvas id="c"></canvas>
+<div id="xbot-status" role="status" aria-live="polite"></div>
 <div id="ld"><div id="ldt">Генерация мира…</div><button id="play" hidden>▶ Войти в мир (на весь экран)</button></div>
 <div id="rot"><div style="font-size:56px">📱↻</div><div>Поверните телефон горизонтально</div></div>
 <div id="ui"><b>КАРКАС МИРА</b>
@@ -67,6 +69,7 @@ button.on{background:var(--ac);color:#06201c}
 <div id="grid-workbench"><section class="grid-panel"><div class="grid-inventory-head"><strong>🛠 Верстак</strong><button id="grid-workbench-close" type="button">✕</button></div><div style="font-size:12px;color:#b9c3c0;margin-bottom:10px">Изготовление предметов из собранных ресурсов</div><button class="grid-recipe" id="grid-craft-planks"><span>🪵</span><div><b>Доски ×4</b><small>2 дерева</small></div></button><button class="grid-recipe" id="grid-craft-torch"><span>🔥</span><div><b>Факел ×1</b><small>1 дерево · 1 руда</small></div></button><div id="grid-crafted-note" style="font-size:11px;color:#d8c58f;margin-top:10px"></div></section></div><div id="grid-storage"><section class="grid-panel"><div class="grid-inventory-head"><strong id="grid-storage-title">Сундук</strong><button id="grid-storage-close" type="button">✕</button></div><div id="grid-storage-count" style="color:#cbb783;font-size:12px"></div><div id="grid-storage-slots"></div><div class="grid-actions"><button id="grid-deposit">Положить всё</button><button id="grid-withdraw">Забрать всё</button></div></section></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/fflate.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/FBXLoader.js"></script>
 
 <script>
@@ -256,6 +259,10 @@ setTimeout(()=>{
  let playerMixer=null;
  const playerEyeHeight=1.58;
  hero.visible=true;
+ const xbotStatus=$("xbot-status");
+ const setXBotStatus=message=>{if(xbotStatus){xbotStatus.textContent=message;xbotStatus.style.display=message?"block":"none"}};
+ if(typeof window.fflate==="undefined"){setXBotStatus("Ошибка: не загружена библиотека fflate для X Bot.fbx");console.error("fflate is missing before FBXLoader")}
+ else setXBotStatus("Загрузка персонажа X Bot…");
  const playerLoader=new THREE.FBXLoader();
  playerLoader.load('../assets/characters/X%20Bot.fbx?v=dec14-xbot-world-v5',model=>{
   model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material)o.material.side=THREE.DoubleSide}});
@@ -269,7 +276,8 @@ setTimeout(()=>{
   hero.add(model);
   if(model.animations&&model.animations.length){playerMixer=new THREE.AnimationMixer(model);const clip=model.animations.find(a=>/idle|stand/i.test(a.name))||model.animations[0];playerMixer.clipAction(clip).play()}
   console.info('Rebunar X Bot loaded',{height:1.82,animations:model.animations?.length||0});
- },undefined,error=>{console.error('Не удалось загрузить X Bot.fbx',error);const el=$('ldt');if(el)el.textContent='Не удалось загрузить X Bot.fbx — проверь интернет-соединение';});
+  setXBotStatus("");
+ },undefined,error=>{console.error('Не удалось загрузить X Bot.fbx',error);setXBotStatus('Не удалось загрузить X Bot.fbx: '+(error&&error.message?error.message:String(error)));const el=$('ldt');if(el)el.textContent='Не удалось загрузить X Bot.fbx';});
  const P={x:0,y:0,z:0,vy:0,h:0,g:true,ph:0};
  // Постройки и хранилища привязаны к координатам текущего сеточного мира.
  const gridStructures=[];let activeStorage=null;
