@@ -209,15 +209,17 @@ const nameInput=document.getElementById('player-name');
 const profileStage=document.getElementById('profile-stage');
 const profileCanvas=document.getElementById('profile-view');
 const modelStatus=document.getElementById('model-status');
-let profileRenderer=null,profileScene=null,profileCamera=null,profileModel=null,profileFrame=0;
+let profileRenderer=null,profileScene=null,profileCamera=null,profileModel=null,profileFrame=0,profileOpenState=false;
 const profileFrontYaw=Math.PI;let modelYaw=profileFrontYaw,modelDistance=3.35,modelCenterY=.91,dragPointer=null,lastPointerX=0;
 function applyAvatar(src){const entryImage=document.getElementById('avatar-entry-image'),entryPlaceholder=document.getElementById('avatar-entry-placeholder'),profileImage=document.getElementById('profile-avatar-image'),profilePlaceholder=document.getElementById('profile-avatar-placeholder');[entryImage,profileImage].forEach(img=>{img.src=src||'';img.style.display=src?'block':'none'});[entryPlaceholder,profilePlaceholder].forEach(el=>{el.style.display=src?'none':'grid'});}function loadProfile(){try{const p=JSON.parse(localStorage.getItem('rebunar-profile')||'{}');nameInput.value=p.name||'';applyAvatar(p.avatar||'');}catch(e){applyAvatar('');}}
 function openProfile(){
- loadProfile();profile.classList.add('open');profile.setAttribute('aria-hidden','false');document.body.classList.add('profile-open');
- requestAnimationFrame(()=>{resizeProfileRenderer();if(profileRenderer)profileRenderer.render(profileScene,profileCamera)});
+ loadProfile();profile.classList.add('open');profile.setAttribute('aria-hidden','false');document.body.classList.add('profile-open');profileOpenState=true;
+ if(!profileRenderer)initProfileViewer();
+ requestAnimationFrame(()=>{resizeProfileRenderer();startProfileRendering();if(profileRenderer&&profileScene)profileRenderer.render(profileScene,profileCamera)});
 }
 function closeProfile(){
- profile.classList.remove('open');profile.setAttribute('aria-hidden','true');document.body.classList.remove('profile-open');
+ profile.classList.remove('open');profile.setAttribute('aria-hidden','true');document.body.classList.remove('profile-open');profileOpenState=false;
+ if(profileFrame){cancelAnimationFrame(profileFrame);profileFrame=0;}
 }
 avatarButton.onclick=openProfile;
 document.getElementById('close-profile').onclick=closeProfile;
@@ -227,16 +229,25 @@ document.getElementById('profile-reset-view').onclick=()=>{modelYaw=profileFront
 function resizeProfileRenderer(){
  if(!profileRenderer||!profileStage)return;
  const w=Math.max(1,profileStage.clientWidth),h=Math.max(1,profileStage.clientHeight);
- profileRenderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));profileRenderer.setSize(w,h,false);
+ profileRenderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.25));profileRenderer.setSize(w,h,false);
  profileCamera.aspect=w/h;profileCamera.updateProjectionMatrix();
 }
+function renderProfileFrame(){
+ if(!profileOpenState||!profileRenderer||!profileScene||!profileCamera){profileFrame=0;return;}
+ profileFrame=requestAnimationFrame(renderProfileFrame);
+ if(profileModel){profileModel.rotation.y=modelYaw;profileModel.rotation.x=0;}
+ profileCamera.position.set(0,modelCenterY,-modelDistance);profileCamera.lookAt(0,modelCenterY,0);
+ profileRenderer.render(profileScene,profileCamera);
+}
+function startProfileRendering(){if(profileOpenState&&profileRenderer&&profileScene&&!profileFrame)profileFrame=requestAnimationFrame(renderProfileFrame);}
 function initProfileViewer(){
+ if(profileRenderer||profileScene)return;
  if(!window.THREE||!THREE.FBXLoader){modelStatus.textContent='Не удалось запустить загрузчик 3D-модели';return}
  if(typeof window.fflate==='undefined'){modelStatus.textContent='Не загружена библиотека fflate для X Bot.fbx';console.error('fflate is missing before profile FBXLoader');return}
  profileScene=new THREE.Scene();
  profileCamera=new THREE.PerspectiveCamera(34,1,.1,100);
  profileCamera.position.set(0,1.15,modelDistance);
- profileRenderer=new THREE.WebGLRenderer({canvas:profileCanvas,alpha:true,antialias:true,powerPreference:'low-power'});
+ profileRenderer=new THREE.WebGLRenderer({canvas:profileCanvas,alpha:true,antialias:window.innerWidth>=900,powerPreference:'low-power'});
  profileRenderer.setClearColor(0x000000,0);profileRenderer.outputEncoding=THREE.sRGBEncoding;
  // Свет профиля намеренно близок к освещению игрового мира: не выбеливает графитовый материал.
  profileScene.add(new THREE.HemisphereLight(0xc9e6f0,0x26323b,.38));
@@ -278,13 +289,6 @@ function initProfileViewer(){
   modelCenterY=1.02;modelDistance=4.05;
   modelStatus.textContent='Проведите пальцем влево или вправо, чтобы вращать персонажа';
  },undefined,error=>{console.error('Не удалось загрузить X Bot.fbx в профиле',error);modelStatus.textContent='Не удалось загрузить X Bot.fbx. Проверьте подключение к интернету.'});
- const animate=()=>{
-  profileFrame=requestAnimationFrame(animate);
-  if(profileModel){profileModel.rotation.y=modelYaw;profileModel.rotation.x=0}
-  profileCamera.position.set(0,modelCenterY,-modelDistance);profileCamera.lookAt(0,modelCenterY,0);
-  if(profileRenderer&&profileScene)profileRenderer.render(profileScene,profileCamera);
- };
- animate();
 }
 profileCanvas.addEventListener('pointerdown',e=>{dragPointer=e.pointerId;lastPointerX=e.clientX;profileCanvas.setPointerCapture(e.pointerId)});
 profileCanvas.addEventListener('pointermove',e=>{if(dragPointer!==e.pointerId)return;modelYaw+=(e.clientX-lastPointerX)*.009;lastPointerX=e.clientX});
@@ -292,7 +296,6 @@ profileCanvas.addEventListener('pointerup',e=>{if(dragPointer===e.pointerId)drag
 profileCanvas.addEventListener('pointercancel',()=>dragPointer=null);
 window.addEventListener('resize',resizeProfileRenderer);
 loadProfile();
-initProfileViewer();
 frame.addEventListener('load',()=>{
  const doc=frame.contentDocument;
  const style=doc.createElement('style');
