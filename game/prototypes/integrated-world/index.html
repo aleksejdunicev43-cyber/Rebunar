@@ -9,8 +9,7 @@
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#16222c;font:14px system-ui,sans-serif}
 iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
 #loading{position:fixed;inset:0;display:grid;place-items:center;color:#dbe7ee;background:#16222c;font:14px system-ui;z-index:20;pointer-events:none}
-#avatar-entry{position:fixed;z-index:12;left:0;top:0;width:120px;height:120px;box-sizing:border-box;border-radius:0;border:2px solid #d5bd79;background:#172832;color:#fff;font-size:48px;padding:0;display:none;place-items:center;overflow:hidden;box-shadow:0 6px 24px #0008}
-#avatar-entry img{width:100%;height:100%;object-fit:cover}
+#avatar-entry{position:fixed;z-index:12;left:calc(env(safe-area-inset-left,0px) + 10px);top:calc(env(safe-area-inset-top,0px) + 10px);width:48px;height:48px;box-sizing:border-box;border-radius:12px;border:1px solid #b89a56;background:linear-gradient(145deg,#263943,#0b171e);color:#e6d39e;font-size:22px;padding:0;display:grid;place-items:center;overflow:hidden;box-shadow:0 5px 18px #0008}
 #profile{position:fixed;z-index:30;inset:0;background:#07121ddd;display:none;align-items:center;justify-content:center;padding:18px}
 #profile.open{display:flex}
 #profile-card{width:min(360px,100%);background:#142630;border:1px solid #b89a56;border-radius:18px;padding:20px;color:#e8edf0;box-shadow:0 16px 50px #0009}
@@ -130,6 +129,19 @@ body.profile-open #world{pointer-events:none;filter:brightness(.72) saturate(.82
  .profile-stage-hint{bottom:8px}
  .profile-view-tools{right:10px;bottom:8px}
 }
+/* Profile UI trim */
+#profile-resources{position:absolute;z-index:6;left:94px;right:min(638px,57vw);top:14px;display:flex;justify-content:center;gap:8px;pointer-events:none}
+.resource-chip{display:flex;align-items:center;gap:7px;padding:8px 11px;border:1px solid rgba(201,173,105,.48);border-radius:10px;background:linear-gradient(145deg,rgba(20,37,46,.9),rgba(7,17,24,.82));box-shadow:inset 0 1px rgba(255,255,255,.07),0 5px 16px #0005;color:#e8edf0;font-size:11px}.resource-chip b{font-weight:600;color:#cbd6d9}.resource-chip strong{color:#f0d99b;font-variant-numeric:tabular-nums}
+#profile-nav{position:absolute;z-index:7;left:12px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;width:68px}
+#profile-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:62px;padding:7px 3px;border:1px solid rgba(201,173,105,.28);border-radius:11px;background:linear-gradient(145deg,rgba(18,34,43,.9),rgba(5,14,20,.88));color:#aebdc2;box-shadow:0 5px 16px #0005}#profile-nav button span{font-size:21px;color:#c9ad69;line-height:1}#profile-nav button small{font-size:9px;white-space:nowrap}#profile-nav button.active{border-color:#d5bd79;background:linear-gradient(145deg,rgba(87,75,48,.9),rgba(18,32,39,.94));color:#fff}
+#profile-card .profile-stage{left:88px}#profile-reset-view{position:absolute;z-index:4;right:18px;bottom:18px;width:42px;height:42px;padding:0;border:1px solid rgba(201,173,105,.55);border-radius:50%;background:rgba(9,22,30,.82);color:#e7d49e;font-size:25px}
+#profile-side{gap:13px;border-left:1px solid rgba(201,173,105,.48);box-shadow:-12px 0 34px #0003}.profile-panel-section{display:flex;flex-direction:column;gap:10px;padding:12px;border:1px solid rgba(201,173,105,.25);border-radius:13px;background:linear-gradient(145deg,rgba(28,47,56,.48),rgba(7,17,24,.36));box-shadow:inset 0 1px rgba(255,255,255,.035)}
+.profile-player{border:0;padding:0;background:transparent}.profile-emblem{flex:0 0 58px;width:58px;height:58px;display:grid;place-items:center;border:1px solid rgba(201,173,105,.65);border-radius:13px;background:radial-gradient(circle at 50% 35%,#53616a,#17262f 70%);color:#e0c77f;font-size:31px;box-shadow:inset 0 0 18px #d4bd7922,0 4px 12px #0005}
+.profile-meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.profile-meta{display:flex;flex-direction:column;gap:5px;padding:10px;border:1px solid rgba(201,173,105,.2);border-radius:9px;background:rgba(4,14,20,.32)}.profile-meta small{color:#c9ad69;font-size:9px;letter-spacing:.14em}.profile-meta strong{font-size:12px;color:#dce5e7;font-weight:600}
+.profile-level,.profile-stat{border-color:rgba(201,173,105,.25)!important;background:rgba(8,19,26,.42)!important}
+.profile-achievement-empty{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid rgba(201,173,105,.2);border-radius:10px;background:rgba(4,14,20,.32)}.profile-achievement-empty>span{display:grid;place-items:center;width:38px;height:38px;border:1px solid #b89a5666;border-radius:9px;color:#d7c18a;font-size:22px}.profile-achievement-empty div{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}.profile-achievement-empty strong{font-size:12px;color:#e5d7b4}.profile-achievement-empty small{font-size:10px;color:#aebdc2;line-height:1.35}.profile-achievement-empty>b{color:#c9ad69}
+@media(max-width:700px){#profile-resources{left:76px;right:calc(min(560px,58vw) + 8px);gap:5px;top:9px}.resource-chip{padding:7px;gap:4px;font-size:9px}.resource-chip b{display:none}#profile-nav{left:7px;width:56px;gap:6px}#profile-nav button{min-height:54px}.profile-panel-section{padding:9px}}
+@media(max-width:520px){#profile-nav{left:7px;top:72px;transform:none;width:48px;gap:5px}#profile-nav button{min-height:48px;padding:4px 1px}#profile-resources{left:62px;right:8px;top:8px;justify-content:flex-end;gap:4px}.resource-chip{padding:6px;min-width:34px;justify-content:center}.resource-chip strong{font-size:10px}#profile-card .profile-stage{left:0;right:0;top:0;bottom:46dvh;width:100%;height:54dvh}#profile-side{max-height:46dvh}#profile-reset-view{right:10px;bottom:10px;width:36px;height:36px;font-size:21px}.profile-emblem{flex-basis:44px;width:44px;height:44px;font-size:24px}.profile-meta{padding:7px}}
 </style>
 </head>
 <body>
@@ -137,30 +149,15 @@ body.profile-open #world{pointer-events:none;filter:brightness(.72) saturate(.82
 <button id="avatar-entry" aria-label="Открыть профиль">👤</button>
 <div id="profile" aria-hidden="true">
  <div id="profile-card" role="dialog" aria-modal="true" aria-label="Игровой профиль">
-  <div class="profile-stage" id="profile-stage">
-   <div class="profile-stage-heading">REBUNAR / CHARACTER VIEW</div>
-   <canvas id="profile-view" aria-label="3D-модель персонажа. Проведите пальцем, чтобы вращать."></canvas>
-   <div class="profile-stage-hint" id="model-status">Проведите пальцем, чтобы осмотреть персонажа</div>
-   
-  </div>
-  <section id="profile-side">
-   <div class="profile-side-top"><div><div class="profile-section-kicker">ПРОФИЛЬ ИГРОКА</div><h2>Персонаж</h2></div><button id="close-profile" type="button" aria-label="Закрыть профиль">×</button></div>
-   <div class="profile-player">
-    <div class="avatar-large" id="avatar-preview">👤</div>
-    <div class="profile-player-info"><label for="player-name">ИМЯ ИГРОКА</label><input id="player-name" type="text" maxlength="24" placeholder="Введите имя"><div class="profile-id">Локальный профиль · ID ожидает подключения</div><button class="profile-photo-button" id="choose-photo" type="button">Изменить аватар</button><input id="avatar-file" type="file" accept="image/jpeg,image/png,image/webp">
-    </div>
-   </div>
-   <div class="profile-level"><div class="profile-level-line"><span>Уровень 1</span><span>0 / 100 XP</span></div><div class="profile-xp-track"><span></span></div></div>
-   <div class="profile-section-kicker">ПОКАЗАТЕЛИ ИГРОКА</div>
-   <div class="profile-stat-grid">
-    <div class="profile-stat"><strong>0</strong><small>Постройки</small></div>
-    <div class="profile-stat"><strong>0</strong><small>Технологии</small></div>
-    <div class="profile-stat"><strong>0</strong><small>Исследования</small></div>
-    <div class="profile-stat"><strong>0</strong><small>Производство</small></div>
-   </div>
-   <div class="profile-note">Показатели будут заполняться по мере появления игровых систем. Сейчас это предварительный игровой профиль на устройстве.</div>
-   <button class="profile-save" id="save-profile" type="button">Сохранить профиль</button>
-  </section>
+  <div id="profile-resources"><div class="resource-chip">◆ <b>Кристаллы</b><strong>0</strong></div><div class="resource-chip">◈ <b>Монеты</b><strong>0</strong></div><div class="resource-chip">▰ <b>Дерево</b><strong>0</strong></div><div class="resource-chip">⬡ <b>Камень</b><strong>0</strong></div></div>
+  <nav id="profile-nav" aria-label="Разделы профиля"><button class="active" data-profile-target="profile-overview"><span>⌂</span><small>Основное</small></button><button data-profile-target="profile-achievements"><span>✧</span><small>Достижения</small></button><button data-profile-target="profile-alliance"><span>⚑</span><small>Альянс</small></button><button data-profile-target="profile-statistics"><span>▥</span><small>Статистика</small></button><button data-profile-target="profile-settings"><span>⚙</span><small>Настройки</small></button></nav>
+  <div class="profile-stage" id="profile-stage"><div class="profile-stage-heading">REBUNAR / CHARACTER VIEW</div><canvas id="profile-view" aria-label="3D-модель персонажа. Проведите пальцем, чтобы вращать."></canvas><div class="profile-stage-hint" id="model-status">Проведите пальцем, чтобы осмотреть персонажа</div><button id="profile-reset-view" type="button" aria-label="Вернуть исходный ракурс">⟳</button></div>
+  <section id="profile-side"><div class="profile-side-top"><div><div class="profile-section-kicker">ПРОФИЛЬ ИГРОКА</div><h2>Персонаж</h2></div><button id="close-profile" type="button" aria-label="Закрыть профиль">×</button></div>
+   <section class="profile-panel-section" id="profile-overview"><div class="profile-player"><div class="profile-emblem">✦</div><div class="profile-player-info"><label for="player-name">ИМЯ ИГРОКА</label><input id="player-name" type="text" maxlength="24" placeholder="Введите имя"><div class="profile-id">Локальный профиль · ID появится после подключения аккаунта</div></div></div><div class="profile-meta-grid"><div class="profile-meta"><small>СЕРВЕР</small><strong>Не выбран</strong></div><div class="profile-meta"><small>АЛЬЯНС</small><strong>Без альянса</strong></div></div><div class="profile-level"><div class="profile-level-line"><span>Уровень 1</span><span>0 / 100 XP</span></div><div class="profile-xp-track"><span></span></div></div></section>
+   <section class="profile-panel-section" id="profile-statistics"><div class="profile-section-kicker">ПОКАЗАТЕЛИ ИГРОКА</div><div class="profile-stat-grid"><div class="profile-stat"><strong>0</strong><small>Строительство</small></div><div class="profile-stat"><strong>0</strong><small>Технологии</small></div><div class="profile-stat"><strong>0</strong><small>Исследования</small></div><div class="profile-stat"><strong>0</strong><small>Производство</small></div></div></section>
+   <section class="profile-panel-section" id="profile-achievements"><div class="profile-section-kicker">ДОСТИЖЕНИЯ</div><div class="profile-achievement-empty"><span>✧</span><div><strong>Первые шаги</strong><small>Достижения появятся по мере развития поселения.</small></div><b>—</b></div></section>
+   <section class="profile-panel-section" id="profile-alliance"><div class="profile-section-kicker">АЛЬЯНС И СЕРВЕР</div><div class="profile-note">Игрок пока не состоит в альянсе. Данные сервера появятся после подключения игровых аккаунтов.</div></section>
+   <section class="profile-panel-section" id="profile-settings"><div class="profile-section-kicker">НАСТРОЙКИ ПРОФИЛЯ</div><div class="profile-note">Имя сохраняется на этом устройстве. Синхронизация будет подключена отдельно.</div></section><button class="profile-save" id="save-profile" type="button">Сохранить имя</button></section>
  </div>
 </div>
 <div id="map-tools"><button id="map-zoom-in" aria-label="Приблизить">＋</button><button id="map-zoom-out" aria-label="Отдалить">－</button></div>
@@ -173,22 +170,13 @@ const frame=document.getElementById('world');
 window.rebunarToggleFullscreen=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.body.requestFullscreen();}catch(e){}};
 const avatarButton=document.getElementById('avatar-entry');
 const profile=document.getElementById('profile');
-const preview=document.getElementById('avatar-preview');
-const fileInput=document.getElementById('avatar-file');
 const nameInput=document.getElementById('player-name');
 const profileStage=document.getElementById('profile-stage');
 const profileCanvas=document.getElementById('profile-view');
 const modelStatus=document.getElementById('model-status');
-let pendingPhoto='',profileRenderer=null,profileScene=null,profileCamera=null,profileModel=null,profileFrame=0;
-let modelYaw=0,modelDistance=5.2,modelCenterY=.04,dragPointer=null,lastPointerX=0;
-function loadProfile(){
- try{const p=JSON.parse(localStorage.getItem('rebunar-profile')||'{}');nameInput.value=p.name||'';pendingPhoto=p.photo||'';}catch(e){}
- renderAvatar();
-}
-function renderAvatar(){
- const html=pendingPhoto?'<img alt="Аватар игрока" src="'+pendingPhoto+'">':'👤';
- avatarButton.innerHTML=html;preview.innerHTML=html;
-}
+let profileRenderer=null,profileScene=null,profileCamera=null,profileModel=null,profileFrame=0;
+let modelYaw=0,modelDistance=3.35,modelCenterY=.91,dragPointer=null,lastPointerX=0;
+function loadProfile(){try{const p=JSON.parse(localStorage.getItem('rebunar-profile')||'{}');nameInput.value=p.name||'';}catch(e){}avatarButton.textContent='✦';}
 function openProfile(){
  loadProfile();profile.classList.add('open');profile.setAttribute('aria-hidden','false');document.body.classList.add('profile-open');
  requestAnimationFrame(()=>{resizeProfileRenderer();if(profileRenderer)profileRenderer.render(profileScene,profileCamera)});
@@ -198,16 +186,9 @@ function closeProfile(){
 }
 avatarButton.onclick=openProfile;
 document.getElementById('close-profile').onclick=closeProfile;
-document.getElementById('save-profile').onclick=()=>{
- try{localStorage.setItem('rebunar-profile',JSON.stringify({name:nameInput.value.trim(),photo:pendingPhoto}));renderAvatar();closeProfile();}catch(e){alert('Не удалось сохранить фотографию. Попробуйте выбрать изображение меньшего размера.')}
-};
-document.getElementById('choose-photo').onclick=()=>fileInput.click();
-fileInput.onchange=()=>{
- const f=fileInput.files&&fileInput.files[0];if(!f)return;
- if(!['image/jpeg','image/png','image/webp'].includes(f.type)){alert('Выберите JPG, PNG или WebP.');fileInput.value='';return}
- if(f.size>1500000){alert('Выберите фотографию размером до 1,5 МБ.');fileInput.value='';return}
- const r=new FileReader();r.onload=()=>{pendingPhoto=String(r.result);renderAvatar()};r.readAsDataURL(f);
-};
+document.getElementById('save-profile').onclick=()=>{try{localStorage.setItem('rebunar-profile',JSON.stringify({name:nameInput.value.trim()}));closeProfile();}catch(e){alert('Не удалось сохранить имя профиля.')}};
+document.querySelectorAll('#profile-nav button').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('#profile-nav button').forEach(item=>item.classList.toggle('active',item===button));const target=document.getElementById(button.dataset.profileTarget);if(target)target.scrollIntoView({behavior:'smooth',block:'start'});}));
+document.getElementById('profile-reset-view').onclick=()=>{modelYaw=0;};
 function resizeProfileRenderer(){
  if(!profileRenderer||!profileStage)return;
  const w=Math.max(1,profileStage.clientWidth),h=Math.max(1,profileStage.clientHeight);
