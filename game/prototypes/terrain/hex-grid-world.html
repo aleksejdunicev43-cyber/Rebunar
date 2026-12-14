@@ -163,7 +163,7 @@ function vcol(x,z,h){const q=rq(x,z);if(q&&q[0]<q[1]+2)return[.2,.65,1];
 // ---------- Сцена ----------
 const cv=$('c'),scene=new THREE.Scene();scene.background=new THREE.Color(BG);scene.fog=new THREE.Fog(BG,2500,6500);
 const cam=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.3,8000);cam.position.set(700,560,760);
-const ren=new THREE.WebGLRenderer({canvas:cv,antialias:true});ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.setSize(innerWidth,innerHeight);
+const mobileRender=innerWidth<900;const ren=new THREE.WebGLRenderer({canvas:cv,antialias:!mobileRender,powerPreference:'high-performance'});ren.setPixelRatio(Math.min(devicePixelRatio||1,mobileRender?1.35:1.75));ren.setSize(innerWidth,innerHeight);
 const ctl=new THREE.OrbitControls(cam,cv);ctl.target.set(0,180,0);ctl.enableDamping=true;ctl.minDistance=20;ctl.maxDistance=3500;ctl.maxPolarAngle=Math.PI*.495;
 scene.add(new THREE.AmbientLight(0xffffff,.9));
 
@@ -485,5 +485,5 @@ let mode='third',cy=0,pitch=0,el=1.5,dist=400,jx=0,jz=0,jmp=false,last=performan
   tick(now);ren.render(scene,cam)})(performance.now());
  }catch(error){console.error('Rebunar world startup failed',error);const el=$('ldt');if(el)el.textContent='Ошибка запуска: '+(error&&error.message||String(error));}
 },40);
-addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight)});
+addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setPixelRatio(Math.min(devicePixelRatio||1,innerWidth<900?1.35:1.75));ren.setSize(innerWidth,innerHeight)});
 </script></body></html>
