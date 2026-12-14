@@ -257,12 +257,15 @@ setTimeout(()=>{
  const playerEyeHeight=1.58;
  hero.visible=true;
  const playerLoader=new THREE.FBXLoader();
- playerLoader.load('../assets/characters/X%20Bot.fbx?v=dec14-xbot-restore-v1',model=>{
+ playerLoader.load('../assets/characters/X%20Bot.fbx?v=dec14-xbot-world-v4',model=>{
   model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material)o.material.side=THREE.DoubleSide}});
   const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());
   if(!Number.isFinite(size.y)||size.y<=0){console.error('X Bot.fbx: некорректная высота модели');return}
   model.scale.setScalar(1.82/size.y);
-  const scaledBounds=new THREE.Box3().setFromObject(model);model.position.y-=scaledBounds.min.y;
+  // FBX может иметь смещённый pivot: центрируем геометрию над меткой игрока.
+  const scaledBounds=new THREE.Box3().setFromObject(model),center=scaledBounds.getCenter(new THREE.Vector3());
+  model.position.x-=center.x;model.position.z-=center.z;model.position.y-=scaledBounds.min.y;
+  model.traverse(o=>{if(o.isMesh){o.visible=true;if(o.material){const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{m.visible=true;m.side=THREE.DoubleSide})}}});
   hero.add(model);
   if(model.animations&&model.animations.length){playerMixer=new THREE.AnimationMixer(model);const clip=model.animations.find(a=>/idle|stand/i.test(a.name))||model.animations[0];playerMixer.clipAction(clip).play()}
   console.info('Rebunar X Bot loaded',{height:1.82,animations:model.animations?.length||0});
