@@ -320,15 +320,18 @@ setTimeout(()=>{
   model.traverse(o=>{
    if(!o.isBone)return;
    const n=(o.name||'').toLowerCase().replace(/[^a-z0-9]/g,'');
-   let role='';
-   if((n.includes('leftarm')&&!n.includes('fore'))||(n.includes('rightarm')&&!n.includes('fore')))role=n.includes('left')?'leftArm':'rightArm';
+   let role='',restZ=0;
+   // В Mixamo T-pose верхние руки разведены в стороны. Сразу опускаем их вдоль корпуса.
+   if(n.includes('leftarm')&&!n.includes('fore')){role='leftArm';restZ=-1.18;}
+   else if(n.includes('rightarm')&&!n.includes('fore')){role='rightArm';restZ=1.18;}
    else if(n.includes('leftupleg')||n.includes('leftthigh'))role='leftLeg';
    else if(n.includes('rightupleg')||n.includes('rightthigh'))role='rightLeg';
    else if(n==='spine'||n.endsWith('spine1'))role='spine';
-   if(role)playerRigBones.push({bone:o,base:o.rotation.clone(),role});
+   if(role)playerRigBones.push({bone:o,base:o.rotation.clone(),role,restZ});
   });
-  if(model.animations&&model.animations.length){playerMixer=new THREE.AnimationMixer(model);const clip=model.animations.find(a=>/idle|stand/i.test(a.name))||model.animations[0];playerMixer.clipAction(clip).play()}
-  console.info('Rebunar X Bot loaded',{height:1.82,bones:playerRigBones.length,animations:model.animations?.length||0});
+  // Используем управляемую походку по костям: случайный FBX-клип может вернуть руки в T-pose.
+  playerMixer=null;
+  console.info('Rebunar X Bot loaded',{height:1.82,bones:playerRigBones.length,animations:model.animations?.length||0,proceduralWalk:true});
   setXBotStatus("");
  },undefined,error=>{console.error('Не удалось загрузить X Bot.fbx',error);setXBotStatus('Не удалось загрузить X Bot.fbx: '+(error&&error.message?error.message:String(error)));const el=$('ldt');if(el)el.textContent='Не удалось загрузить X Bot.fbx';});
  const P={x:0,y:0,z:0,vy:0,h:0,g:true,ph:0};
@@ -465,15 +468,16 @@ let mode='third',cy=0,pitch=0,el=1.5,dist=400,jx=0,jz=0,jmp=false,last=performan
   }me.style.transform='translate('+P.x*.0929+'px,'+P.z*.0929+'px) rotate('+(-cy)+'rad)';
   if(playerMixer)playerMixer.update(dt);
   else if(playerRigBones.length){
-   const gait=moving?Math.sin(P.ph*1.1):Math.sin(now*.0016)*.035;
-   playerRigBones.forEach(({bone,base,role})=>{
+   const gait=moving?Math.sin(P.ph*1.25):0;
+   const idleBreath=Math.sin(now*.0017)*.012;
+   playerRigBones.forEach(({bone,base,role,restZ})=>{
     let swing=0;
-    if(role==='leftArm')swing=-gait*.42;
-    else if(role==='rightArm')swing=gait*.42;
-    else if(role==='leftLeg')swing=gait*.62;
-    else if(role==='rightLeg')swing=-gait*.62;
-    else if(role==='spine')swing=moving?Math.sin(P.ph*2.2)*.025:Math.sin(now*.0016)*.012;
-    bone.rotation.set(base.x+swing,base.y,base.z);
+    if(role==='leftArm')swing=-gait*.34;
+    else if(role==='rightArm')swing=gait*.34;
+    else if(role==='leftLeg')swing=gait*.46;
+    else if(role==='rightLeg')swing=-gait*.46;
+    else if(role==='spine')swing=moving?Math.sin(P.ph*2.5)*.018:idleBreath;
+    bone.rotation.set(base.x+swing,base.y,base.z+(restZ||0));
    });
   }
   if(mode==='fp'){cam.position.set(P.x,Y+playerEyeHeight,P.z);cam.rotation.set(pitch,cy,0,'YXZ')}
