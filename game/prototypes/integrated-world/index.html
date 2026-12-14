@@ -166,7 +166,7 @@ body.profile-open #world{pointer-events:none;filter:brightness(.72) saturate(.82
 <div id="map-tools"><button id="map-zoom-in" aria-label="Приблизить">＋</button><button id="map-zoom-out" aria-label="Отдалить">－</button></div>
 <iframe id="world" title="Игровой мир Rebunar" src="../terrain/hex-grid-world.html?v=dec14-pages-assets-v1"></iframe>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
-<script src="../assets/characters/mannequin/mannequin.js?v=dec14-pages-assets-v1"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/FBXLoader.js"></script>
 <script>
 const frame=document.getElementById('world');
 window.rebunarToggleFullscreen=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.body.requestFullscreen();}catch(e){}};
@@ -214,7 +214,7 @@ function resizeProfileRenderer(){
  profileCamera.aspect=w/h;profileCamera.updateProjectionMatrix();
 }
 function initProfileViewer(){
- if(!window.THREE||!window.RebunarMannequinConstructorV1){modelStatus.textContent='Не удалось запустить 3D-просмотр';return}
+ if(!window.THREE||!THREE.FBXLoader){modelStatus.textContent='Не удалось запустить загрузчик 3D-модели';return}
  profileScene=new THREE.Scene();
  profileCamera=new THREE.PerspectiveCamera(34,1,.1,100);
  profileCamera.position.set(0,1.15,modelDistance);
@@ -227,10 +227,18 @@ function initProfileViewer(){
  const floor=new THREE.Mesh(new THREE.CircleGeometry(.00186,48),new THREE.MeshBasicMaterial({color:0x9ab8bd,transparent:true,opacity:.10,depthWrite:false}));
  floor.rotation.x=-Math.PI/2;floor.position.y=-.00036;profileScene.add(floor);
  resizeProfileRenderer();
- profileModel=new window.RebunarMannequinConstructorV1({height:1.82}).getMesh();
- profileScene.add(profileModel);
- modelCenterY=.91;modelDistance=3.35;
- modelStatus.textContent='Проведите пальцем влево или вправо, чтобы вращать персонажа';
+ modelStatus.textContent='Загрузка X Bot.fbx…';
+ new THREE.FBXLoader().load('../assets/characters/X%20Bot.fbx?v=dec14-xbot-profile-v2',model=>{
+  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material)o.material.side=THREE.DoubleSide}});
+  const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());
+  if(!Number.isFinite(size.y)||size.y<=0){modelStatus.textContent='У файла X Bot.fbx неверные размеры';return}
+  model.scale.setScalar(1.82/size.y);
+  const scaled=new THREE.Box3().setFromObject(model),center=scaled.getCenter(new THREE.Vector3());
+  model.position.x-=center.x;model.position.z-=center.z;model.position.y-=scaled.min.y;
+  profileModel=model;profileScene.add(profileModel);
+  modelCenterY=.91;modelDistance=3.35;
+  modelStatus.textContent='Проведите пальцем влево или вправо, чтобы вращать персонажа';
+ },undefined,error=>{console.error('Не удалось загрузить X Bot.fbx в профиле',error);modelStatus.textContent='Не удалось загрузить X Bot.fbx. Проверьте подключение к интернету.'});
  const animate=()=>{
   profileFrame=requestAnimationFrame(animate);
   if(profileModel){profileModel.rotation.y=modelYaw;profileModel.rotation.x=0}
