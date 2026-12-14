@@ -164,7 +164,7 @@ body.profile-open #world{pointer-events:none;filter:brightness(.72) saturate(.82
  </div>
 </div>
 <div id="map-tools"><button id="map-zoom-in" aria-label="Приблизить">＋</button><button id="map-zoom-out" aria-label="Отдалить">－</button></div>
-<iframe id="world" title="Игровой мир Rebunar" src="../terrain/hex-grid-world.html?v=dec14-xbot-live-v7"></iframe>
+<iframe id="world" title="Игровой мир Rebunar" src="../terrain/hex-grid-world.html?v=dec14-map-controls-v8"></iframe>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/fflate.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/FBXLoader.js"></script>
@@ -313,7 +313,7 @@ frame.addEventListener('load',()=>{
  let mapOpen=false;
  const setMapMode=open=>{
   mapOpen=open;document.body.classList.toggle('map-mode',open);doc.body.classList.toggle('map-mode',open);
-  if(doc.defaultView.rebunarSetMode)doc.defaultView.rebunarSetMode(open?'orbit':'fp');
+  if(doc.defaultView.rebunarResetControls)doc.defaultView.rebunarResetControls();if(doc.defaultView.rebunarSetMode)doc.defaultView.rebunarSetMode(open?'orbit':'third');
  };
  mm.addEventListener('click',()=>setMapMode(!mapOpen));
  document.getElementById('map-zoom-in').onclick=()=>doc.defaultView.rebunarZoom&&doc.defaultView.rebunarZoom(.78);
