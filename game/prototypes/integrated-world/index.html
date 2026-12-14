@@ -280,6 +280,13 @@ function initProfileViewer(){
     o.material=Array.isArray(o.material)?o.material.map(()=>mat):mat;
    }else if(o.material){const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>m.side=THREE.DoubleSide)}
   }});
+  // Та же нейтральная поза, что и в игровом мире: руки опущены вдоль корпуса.
+  model.traverse(o=>{
+   if(!o.isBone)return;
+   const n=(o.name||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+   if(n.includes('leftarm')&&!n.includes('fore'))o.rotation.z-=1.18;
+   else if(n.includes('rightarm')&&!n.includes('fore'))o.rotation.z+=1.18;
+  });
   const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());
   if(!Number.isFinite(size.y)||size.y<=0){modelStatus.textContent='У файла X Bot.fbx неверные размеры';return}
   model.scale.setScalar(1.82/size.y);
