@@ -279,7 +279,7 @@ setTimeout(()=>{
  const mk=new THREE.MeshBasicMaterial({color:0xffe14d,side:THREE.DoubleSide,depthTest:false}),mark=new THREE.Group();
  const rg=new THREE.Mesh(new THREE.RingGeometry(1.4,1.9,24).rotateX(-Math.PI/2),mk),ar=new THREE.Mesh(new THREE.ConeGeometry(.7,1.6,10).rotateX(Math.PI),mk);
  rg.position.y=.15;ar.position.y=3.6;rg.renderOrder=ar.renderOrder=5;mark.add(rg,ar);pl.add(hero,mark);scene.add(pl);
- let playerMixer=null;
+ let playerMixer=null,playerRigBones=[];
  const playerEyeHeight=1.58;
  hero.visible=true;
  const xbotStatus=$("xbot-status");
@@ -288,7 +288,26 @@ setTimeout(()=>{
  else setXBotStatus("Загрузка персонажа X Bot…");
  const playerLoader=new THREE.FBXLoader();
  playerLoader.load('../assets/characters/X%20Bot.fbx?v=dec14-xbot-world-v5',model=>{
-  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material)o.material.side=THREE.DoubleSide}});
+  // Графитовая палитра джойстика: градиент из нескольких серых оттенков по высоте модели.
+  let meshIndex=0;
+  model.traverse(o=>{if(o.isMesh){
+   o.castShadow=true;o.receiveShadow=true;
+   const g=o.geometry,pos=g&&g.attributes&&g.attributes.position;
+   if(pos){
+    g.computeBoundingBox();const minY=g.boundingBox.min.y,maxY=g.boundingBox.max.y,span=Math.max(.001,maxY-minY),colors=[];
+    for(let i=0;i<pos.count;i++){
+     const t=Math.max(0,Math.min(1,(pos.getY(i)-minY)/span));
+     const shade=t<.48?(.22+t*.28):(.354+(t-.48)*.55);
+     const side=(Math.abs(pos.getX(i))+Math.abs(pos.getZ(i)))*.012;
+     const c=Math.max(.16,Math.min(.82,shade-side));
+     colors.push(c,c,c);
+    }
+    g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+    const mat=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.78,metalness:.16,side:THREE.DoubleSide});
+    o.material=Array.isArray(o.material)?o.material.map(()=>mat):mat;
+   }else if(o.material){o.material.side=THREE.DoubleSide}
+   meshIndex++;
+  }});
   const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());
   if(!Number.isFinite(size.y)||size.y<=0){console.error('X Bot.fbx: некорректная высота модели');return}
   model.scale.setScalar(1.82/size.y);
@@ -297,8 +316,19 @@ setTimeout(()=>{
   model.position.x-=center.x;model.position.z-=center.z;model.position.y-=scaledBounds.min.y;
   model.traverse(o=>{if(o.isMesh){o.visible=true;if(o.material){const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{m.visible=true;m.side=THREE.DoubleSide})}}});
   hero.add(model);
+  // Сохраняем кости рига: если в FBX нет готового клипа ходьбы, оживляем конечности процедурно.
+  model.traverse(o=>{
+   if(!o.isBone)return;
+   const n=(o.name||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+   let role='';
+   if((n.includes('leftarm')&&!n.includes('fore'))||(n.includes('rightarm')&&!n.includes('fore')))role=n.includes('left')?'leftArm':'rightArm';
+   else if(n.includes('leftupleg')||n.includes('leftthigh'))role='leftLeg';
+   else if(n.includes('rightupleg')||n.includes('rightthigh'))role='rightLeg';
+   else if(n==='spine'||n.endsWith('spine1'))role='spine';
+   if(role)playerRigBones.push({bone:o,base:o.rotation.clone(),role});
+  });
   if(model.animations&&model.animations.length){playerMixer=new THREE.AnimationMixer(model);const clip=model.animations.find(a=>/idle|stand/i.test(a.name))||model.animations[0];playerMixer.clipAction(clip).play()}
-  console.info('Rebunar X Bot loaded',{height:1.82,animations:model.animations?.length||0});
+  console.info('Rebunar X Bot loaded',{height:1.82,bones:playerRigBones.length,animations:model.animations?.length||0});
   setXBotStatus("");
  },undefined,error=>{console.error('Не удалось загрузить X Bot.fbx',error);setXBotStatus('Не удалось загрузить X Bot.fbx: '+(error&&error.message?error.message:String(error)));const el=$('ldt');if(el)el.textContent='Не удалось загрузить X Bot.fbx';});
  const P={x:0,y:0,z:0,vy:0,h:0,g:true,ph:0};
@@ -434,9 +464,21 @@ let mode='third',cy=0,pitch=0,el=1.5,dist=400,jx=0,jz=0,jmp=false,last=performan
    const label=node.type==='wood'?'🪵 +'+added+' дерева':node.type==='stone'?'🪨 +'+added+' камня':'💎 +'+added+' руды';showGatherToast(label);
   }me.style.transform='translate('+P.x*.0929+'px,'+P.z*.0929+'px) rotate('+(-cy)+'rad)';
   if(playerMixer)playerMixer.update(dt);
+  else if(playerRigBones.length){
+   const gait=moving?Math.sin(P.ph*1.1):Math.sin(now*.0016)*.035;
+   playerRigBones.forEach(({bone,base,role})=>{
+    let swing=0;
+    if(role==='leftArm')swing=-gait*.42;
+    else if(role==='rightArm')swing=gait*.42;
+    else if(role==='leftLeg')swing=gait*.62;
+    else if(role==='rightLeg')swing=-gait*.62;
+    else if(role==='spine')swing=moving?Math.sin(P.ph*2.2)*.025:Math.sin(now*.0016)*.012;
+    bone.rotation.set(base.x+swing,base.y,base.z);
+   });
+  }
   if(mode==='fp'){cam.position.set(P.x,Y+playerEyeHeight,P.z);cam.rotation.set(pitch,cy,0,'YXZ')}
   else if(mode==='top'){const ce=Math.cos(el);cam.position.set(P.x+Math.sin(cy)*ce*dist,Y+Math.sin(el)*dist+1,P.z+Math.cos(cy)*ce*dist);cam.position.y=Math.max(cam.position.y,Hf(cam.position.x,cam.position.z)*vs+2);cam.lookAt(P.x,Y+1,P.z)}
-  else if(mode==='third'){const bx=Math.sin(cy),bz=Math.cos(cy);cam.position.set(P.x-bx*3.35,Y+1.15,P.z-bz*3.35);cam.lookAt(P.x,Y+.91,P.z)}}
+  else if(mode==='third'){const bx=Math.sin(cy),bz=Math.cos(cy);cam.position.set(P.x-bx*4.6,Y+3.05,P.z-bz*4.6);cam.lookAt(P.x,Y+1.02,P.z)}}
  setMode('third');$('ldt').textContent='Мир готов';$('ld').remove();if(window.parent!==window){const avatar=window.parent.document.getElementById('avatar-entry');if(avatar)avatar.style.display='grid'}
  (function loop(now){requestAnimationFrame(loop);
   if(tw){const k=Math.min(1,(now-tw.t0)/900),e=k*k*(3-2*k);cam.position.lerpVectors(tw.p0,tw.p1,e);ctl.target.lerpVectors(tw.q0,tw.q1,e);if(k>=1)tw=null}
