@@ -392,7 +392,7 @@ let mode='third',cy=0,pitch=0,el=1.5,dist=400,jx=0,jz=0,jmp=false,last=performan
 
  function tick(now){const dt=Math.min(.05,(now-last)/1000);last=now;
   const fw=-jz+((keys.KeyW||keys.ArrowUp)?1:0)-((keys.KeyS||keys.ArrowDown)?1:0),rt=jx+((keys.KeyD||keys.ArrowRight)?1:0)-((keys.KeyA||keys.ArrowLeft)?1:0),l=Math.hypot(fw,rt),mag=Math.min(1,l);let moving=false;
-  if(mag>.05){const sy=Math.sin(cy),co=Math.cos(cy),mx=(-sy*fw+co*rt)/l,mz=(-co*fw-sy*rt)/l;let spd=(keys.ShiftLeft||mag>.92)?12:6*mag;const q=rq(P.x,P.z);if(q&&q[0]<q[1])spd*=.5;
+  if(mag>.05){const sy=Math.sin(cy),co=Math.cos(cy),mx=(sy*fw-co*rt)/l,mz=(co*fw+sy*rt)/l;let spd=(keys.ShiftLeft||mag>.92)?12:6*mag;const q=rq(P.x,P.z);if(q&&q[0]<q[1])spd*=.5;
    const st=Math.max(spd*dt,.001);moving=true;
    const tryMove=(nx,nz)=>{if(hexD(nx,nz)>1.1)return false;if(P.g&&(Hf(nx,nz)-P.y)/st>1.3)return false;P.x=nx;P.z=nz;return true};
    if(!tryMove(P.x+mx*st,P.z+mz*st))if(!tryMove(P.x+mx*st,P.z))tryMove(P.x,P.z+mz*st);
