@@ -305,6 +305,9 @@ frame.addEventListener('load',()=>{
    #jump{right:32px!important;bottom:78px!important;width:144px!important;height:144px!important;font-size:48px!important}
   }
 
+  /* Кнопка строительства: чуть выше и в графитовом стиле джойстика. */
+  #grid-build-open{bottom:calc(env(safe-area-inset-bottom,0px) + 198px)!important;background:radial-gradient(circle at 50% 35%,rgba(78,78,78,.88) 0%,rgba(38,38,38,.94) 64%,rgba(7,7,7,.98) 100%)!important;color:#f1f1f1!important;border:2px solid rgba(112,112,112,.68)!important;box-shadow:inset 0 1px 5px rgba(255,255,255,.12),0 3px 10px rgba(0,0,0,.38)!important;text-shadow:0 1px 2px #000!important}
+  @media(max-width:760px){#grid-build-open{bottom:190px!important}}
  `;
  doc.head.appendChild(style);
  const title=doc.querySelector('#ui b');if(title)title.textContent='КАРТА МИРА';
