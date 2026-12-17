@@ -3,7 +3,7 @@
  * Каталог новелл и вебтунов + открытая студия автора.
  */
 import { api } from '../../shared/api/client.js';
-import { node, chapterDisplayTitle, message } from './dom.js';
+import { node, chapterDisplayTitle, message, button } from './dom.js';
 import { categories, loadCatalog, loadLibrary } from './catalog.js';
 
 
