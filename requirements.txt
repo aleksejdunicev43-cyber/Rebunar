@@ -1,0 +1,5 @@
+# Python dependencies used by the Rebunar app and GitHub Actions build scripts.
+Flask>=3.0,<4.0
+Pillow>=10.0,<13.0
+numpy>=1.26,<3.0
+requests>=2.31,<3.0
