@@ -3,6 +3,7 @@ import { createCameraController } from './camera.js';
 import { createVoiceInputController } from './voice-input.js';
 import { createVoiceRecorderController } from './voice-recorder.js';
 import { createLocationSharingController } from './location-sharing.js';
+import { createReactionController } from './reaction-controller.js';
 import { openImageViewer } from './image-viewer.js';
 import { escapeHTML, renderReactionChips, renderTextWithLinks, pollMarkup, renderReplyQuote, renderChatListMarkup, renderMessageMarkup, renderFavoriteNoteMarkup } from './markup.js';
 import { getUser } from '../auth/session.js';
@@ -75,6 +76,16 @@ const voiceRecorder = createVoiceRecorderController({
   loadChats
 });
 
+const reactionController = createReactionController({
+  getOutlet: () => outletRef,
+  getActiveChat: () => activeChat,
+  toggleMessageReaction,
+  closeMessageSelection: exitMessageSelection,
+  fetchVisibleChatHistory,
+  renderMessages,
+  showStatus
+});
+
 const locationSharing = createLocationSharingController({
   getOutlet: () => outletRef,
   getActiveChat: () => activeChat,
@@ -91,45 +102,7 @@ const locationSharing = createLocationSharingController({
 });
 
 
-let activeReactionPicker = null;
 
-function closeReactionPicker() {
-  activeReactionPicker?.remove();
-  activeReactionPicker = null;
-}
-
-function openReactionPicker(row) {
-  if (!row || activeChat?.kind === 'favorite') return;
-  closeReactionPicker();
-  const messageId = Number(row.dataset.messageId);
-  if (!messageId) return;
-  const picker = document.createElement('div');
-  picker.className = 'messages-reaction-picker';
-  picker.setAttribute('role', 'group');
-  picker.setAttribute('aria-label', 'Реакция на сообщение');
-  picker.innerHTML = ['👍','❤️','😂','😮','😢','🔥'].map(emoji => '<button type="button" data-reaction-select="' + emoji + '" data-message-id="' + messageId + '">' + emoji + '</button>').join('');
-  outletRef?.append(picker);
-  const rect = row.getBoundingClientRect();
-  const width = Math.min(330, window.innerWidth - 20);
-  picker.style.width = width + 'px';
-  picker.style.left = Math.max(10, Math.min(window.innerWidth - width - 10, rect.left + rect.width / 2 - width / 2)) + 'px';
-  picker.style.top = Math.max(10, Math.min(window.innerHeight - 64, rect.top - 58)) + 'px';
-  activeReactionPicker = picker;
-}
-
-async function toggleReaction(messageId, emoji, button) {
-  if (!activeChat?.user_id || activeChat.kind === 'favorite') return;
-  if (button) button.disabled = true;
-  try {
-    await toggleMessageReaction(messageId, emoji);
-    closeReactionPicker();
-    exitMessageSelection();
-    renderMessages(await fetchVisibleChatHistory(activeChat.user_id), { preserveScroll: true });
-  } catch (error) {
-    showStatus(outletRef?.querySelector('[data-message-list]'), error.message || 'Не удалось поставить реакцию.');
-    if (button) button.disabled = false;
-  }
-}
 
 
 function updateComposerAction(form) {
@@ -352,7 +325,7 @@ async function loadOlderMessages(button) {
 }
 
 function renderMessages(messages, { preserveScroll = false, preservePosition = false, preserveHeight = false } = {}) {
-  closeReactionPicker();
+  reactionController.close();
   const list = outletRef?.querySelector('[data-message-list]');
   if (!list) return;
 
@@ -699,7 +672,7 @@ export function renderMessagesScreen(outlet, params = {}) {
       state.opened = true;
       suppressMessageClickFor = row;
       enterMessageSelection(row);
-      if (activeChat?.kind !== 'favorite') openReactionPicker(row);
+      if (activeChat?.kind !== 'favorite') reactionController.open(row);
     }, 520);
   }, listenerOptions);
   outlet.addEventListener('pointermove', event => {
@@ -718,11 +691,11 @@ export function renderMessagesScreen(outlet, params = {}) {
     if (reactionButton) {
       event.preventDefault();
       event.stopPropagation();
-      await toggleReaction(Number(reactionButton.dataset.messageId), reactionButton.dataset.reactionSelect || reactionButton.dataset.messageReaction, reactionButton);
+      await reactionController.toggle(Number(reactionButton.dataset.messageId), reactionButton.dataset.reactionSelect || reactionButton.dataset.messageReaction, reactionButton);
       return;
     }
     if (event.target.closest('[data-camera-screen]') && !event.target.closest('[data-camera-close], [data-camera-switch], [data-camera-shutter], [data-camera-mode-photo], [data-camera-mode-video]')) return;
-    if (activeReactionPicker && !event.target.closest('.messages-reaction-picker') && !event.target.closest('[data-message-pressable]')) closeReactionPicker();
+    if (reactionController.isOpen() && !event.target.closest('.messages-reaction-picker') && !event.target.closest('[data-message-pressable]')) reactionController.close();
     const voiceMic = event.target.closest('[data-voice-input]');
     if (voiceMic && activeChat && activeChat.kind !== 'favorite') {
       if (voiceRecorder.isRecording()) await voiceRecorder.finish();
@@ -745,7 +718,7 @@ export function renderMessagesScreen(outlet, params = {}) {
     }
     if (messageSelectionActive && selectedRowTap && !event.target.closest('a,button,audio,input,textarea')) {
       // Reactions are only available while exactly one message is selected.
-      closeReactionPicker();
+      reactionController.close();
       toggleMessageSelection(selectedRowTap);
       const selectedRows = selectedMessageRows();
       if (selectedRows.length === 1 && activeChat?.kind !== 'favorite') {
