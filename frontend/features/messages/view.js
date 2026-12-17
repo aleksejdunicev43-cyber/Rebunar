@@ -1,6 +1,6 @@
 import './native-gallery.js';
 import { openImageViewer } from './image-viewer.js';
-import { escapeHTML, renderReactionChips, renderTextWithLinks, pollMarkup, renderReplyQuote, renderChatListMarkup } from './markup.js';
+import { escapeHTML, renderReactionChips, renderTextWithLinks, pollMarkup, renderReplyQuote, renderChatListMarkup, renderMessageMarkup, renderFavoriteNoteMarkup } from './markup.js';
 import { getUser } from '../auth/session.js';
 import { avatarMarkup } from '../../shared/avatar.js?v=avatar-system-20261104-1';
 import {
@@ -726,32 +726,9 @@ function renderMessages(messages, { preserveScroll = false, preservePosition = f
   const olderButton = messages.hasMore
     ? '<button type="button" class="messages-load-older" data-load-older>Загрузить предыдущие сообщения</button>'
     : '';
-  list.innerHTML = messages.length ? olderButton + messages.map(message => {
-    const isOwn = Number(message.sender_id) === myId;
-    // Для своих сообщений используем актуальную сессию: серверная история
-    // может содержать старый снимок профиля, если аватар/рамка менялись позже.
-    const currentUser = isOwn ? getUser() : null;
-    const profile = currentUser || message;
-    const avatar = avatarMarkup(profile, { size: 'message' });
-
-    return `
-      <div class="message-row ${isOwn ? 'is-own' : 'is-incoming'}" data-message-pressable data-message-id="${Number(message.id)}">
-        ${avatar}
-        <div class="message-content">
-          <div class="messages-bubble">
-            ${renderReplyQuote(message.reply_to)}
-            ${message.image_url ? `<a class="message-image-link" href="${escapeHTML(message.image_url)}" target="_blank" rel="noopener"><img class="message-image" src="${escapeHTML(message.image_url)}" alt="Фотография" loading="lazy"></a>` : ''}
-            ${message.audio_url ? `<audio class="message-audio" controls preload="metadata" src="${escapeHTML(message.audio_url)}"></audio>` : ''}
-            ${message.video_url ? `<video class="message-video" controls playsinline preload="metadata" src="${escapeHTML(message.video_url)}"></video>` : ''}
-            ${message.poll ? pollMarkup(message.poll) : ''}
-            ${message.text && message.text !== '[Фото]' && message.text !== '[Видео]' ? `<div class="message-text">${renderTextWithLinks(message.text)}</div>` : ''}
-            ${renderReactionChips(message)}
-          </div>
-          <time class="message-time">${escapeHTML(message.created_at || '')}</time>
-        </div>
-      </div>
-    `;
-  }).join('') : '<div class="messages-status">Пока нет сообщений. Напиши первым!</div>';
+  list.innerHTML = messages.length
+    ? olderButton + messages.map(message => renderMessageMarkup({ message, myId, getUser, avatarMarkup })).join('')
+    : '<div class="messages-status">Пока нет сообщений. Напиши первым!</div>';
 
   list.querySelector('[data-load-older]')?.addEventListener('click', event => {
     loadOlderMessages(event.currentTarget);
@@ -776,17 +753,9 @@ function renderFavoriteNotes({ preserveScroll = false } = {}) {
   const previousScrollTop = list.scrollTop;
   const wasNearBottom = list.scrollHeight - list.clientHeight - list.scrollTop < 80;
 
-  list.innerHTML = notes.length ? notes.map(note => `
-    <div class="messages-favorite-row" data-note-pressable data-message-id="${Number(note.id)}">
-      <article class="messages-favorite-note">
-        ${note.image_url ? `<img class="messages-favorite-image" src="${escapeHTML(note.image_url)}" alt="Сохранённое фото" loading="lazy">` : ''}
-        ${note.text && note.text !== '[Фото]' ? `<p>${renderTextWithLinks(note.text)}</p>` : ''}
-        <div class="messages-favorite-note-footer">
-          <time>${escapeHTML(note.created_at || '')}</time>
-        </div>
-      </article>
-    </div>
-  `).join('') : '<div class="messages-status">Здесь будут твои личные заметки и фото</div>';
+  list.innerHTML = notes.length
+    ? notes.map(renderFavoriteNoteMarkup).join('')
+    : '<div class="messages-status">Здесь будут твои личные заметки и фото</div>';
 
   if (preserveScroll) {
     // При удалении или фоновом обновлении сохраняем позицию,
