@@ -1,7 +1,7 @@
 import { api } from '../../shared/api/client.js';
 import { node, button } from './dom.js';
 
-const categories = {
+export const categories = {
   novels: { title: 'Новеллы', description: 'Текстовые истории, которые читают глава за главой.', type: 'novel' },
   webtoons: { title: 'Вебтуны', description: 'Вертикальные истории в картинках — удобно читать с телефона.', type: 'webtoon' }
 };
