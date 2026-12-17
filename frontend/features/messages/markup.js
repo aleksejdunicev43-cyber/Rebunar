@@ -1,4 +1,4 @@
-function renderReactionChips(message) {
+export function renderReactionChips(message) {
   const groups = Array.isArray(message.reactions) ? message.reactions : [];
   if (!groups.length) return '';
   return '<div class="messages-reaction-list">' + groups.map(group => {
@@ -7,17 +7,17 @@ function renderReactionChips(message) {
   }).join('') + '</div>';
 }
 
-const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+export const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 })[char]);
 
-function renderTextWithLinks(value) {
+export function renderTextWithLinks(value) {
   return escapeHTML(value).replace(/(https?:\/\/[^\s<]+)/g, url =>
     `<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`
   );
 }
 
-function pollMarkup(poll) {
+export function pollMarkup(poll) {
   if (!poll) return '';
   const total = Number(poll.total_votes || 0);
   const multiple = Boolean(poll.multiple_answers);
@@ -46,7 +46,7 @@ function pollMarkup(poll) {
   `;
 }
 
-function renderReplyQuote(reply) {
+export function renderReplyQuote(reply) {
   if (!reply?.id) return '';
   const preview = reply.image_url
     ? '<span class="message-reply-quote-media"><img src="' + escapeHTML(reply.image_url) + '" alt=""></span>'
