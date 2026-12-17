@@ -2,7 +2,7 @@ const DB_NAME = 'rebunar-home-workspace';
 const STORE_NAME = 'wallpapers';
 const WALLPAPER_KEY = 'home';
 
-export function openWallpaperDB() {
+function openWallpaperDB() {
   return new Promise((resolve, reject) => {
     if (!('indexedDB' in window)) {
       reject(new Error('Хранилище обоев недоступно в этом браузере.'));
