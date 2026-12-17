@@ -30,9 +30,10 @@ if not secret_key:
     except OSError:
         app.logger.warning("Could not restrict permissions on .secret_key")
 app.secret_key = secret_key
+cookie_secure_default = "0" if __name__ == "__main__" else "1"
 app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
-    SESSION_COOKIE_SECURE=os.environ.get("REBUNAR_COOKIE_SECURE", "1") != "0",
+    SESSION_COOKIE_SECURE=os.environ.get("REBUNAR_COOKIE_SECURE", cookie_secure_default) != "0",
     SESSION_COOKIE_SAMESITE="Lax",
     PERMANENT_SESSION_LIFETIME=timedelta(days=7),
 )
