@@ -3,6 +3,7 @@
  */
 
 import { uploadProfileCover } from './api.js';
+import { navigate } from '../../app/router.js';
 import { getUser, setUser } from '../auth/session.js';
 import { avatarMarkup } from '../../shared/avatar.js?v=avatar-outline-20261105-1';
 import { enhanceProfileScreen } from './enhancements.js';
