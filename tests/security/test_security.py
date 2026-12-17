@@ -39,6 +39,15 @@ class SecurityTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         return response.get_json()["csrf_token"]
 
+    def test_security_response_headers_are_present(self):
+        response = self.client.get("/api/auth/csrf")
+        self.assertEqual(response.headers.get("X-Content-Type-Options"), "nosniff")
+        self.assertEqual(response.headers.get("X-Frame-Options"), "SAMEORIGIN")
+        self.assertEqual(
+            response.headers.get("Referrer-Policy"),
+            "strict-origin-when-cross-origin",
+        )
+
     def test_unsafe_api_request_requires_csrf_token(self):
         response = self.client.post("/api/write", json={})
         self.assertEqual(response.status_code, 400)
