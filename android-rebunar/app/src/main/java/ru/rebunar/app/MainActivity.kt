@@ -288,7 +288,7 @@ class MainActivity : Activity() {
             @JavascriptInterface
             fun open(url: String, title: String?) {
                 if (!trustedAppPageLoaded) return
-                runOnUiThread { openInternalBrowser(url, title.orEmpty()) }
+                runOnUiThread { if (trustedAppPageLoaded) openInternalBrowser(url, title.orEmpty()) }
             }
         }, "AndroidBrowser")
 
@@ -297,6 +297,7 @@ class MainActivity : Activity() {
             fun pickContact() {
                 if (!trustedAppPageLoaded) return
                 runOnUiThread {
+                    if (!trustedAppPageLoaded) return@runOnUiThread
                     val intent = Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI)
                     try {
                         startActivityForResult(intent, CONTACT_PICKER_REQUEST)
@@ -312,6 +313,7 @@ class MainActivity : Activity() {
             fun loadRecentPhotos() {
                 if (!trustedAppPageLoaded) return
                 runOnUiThread {
+                    if (!trustedAppPageLoaded) return@runOnUiThread
                     if (!hasGalleryPermission()) {
                         requestGalleryPermission()
                     } else {
