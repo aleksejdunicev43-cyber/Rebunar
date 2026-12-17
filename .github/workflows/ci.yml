@@ -409,6 +409,9 @@ jobs:
           test -s android-rebunar/app/src/main/assets/build/index.html
           grep -q 'serveBundledFrontend' android-rebunar/app/src/main/java/ru/rebunar/app/MainActivity.kt
 
+      - name: Test Android security configuration
+        run: python3 -m unittest discover -s tests/android -v
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
