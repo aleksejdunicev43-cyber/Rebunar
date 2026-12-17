@@ -39,13 +39,16 @@ jobs:
         run: python -m pip install -r requirements.txt
 
       - name: Check Python backend syntax
-        run: python3 -m py_compile server.py metrics_routes.py community_routes.py static_routes.py matrix_routes.py frontend_routes.py reader_media_routes.py home_settings_routes.py reader_helpers.py reader_public_routes.py reader_progress_routes.py reader_studio_list_routes.py reader_library_routes.py reader_studio_edit_routes.py
+        run: python3 -m py_compile server.py security.py metrics_routes.py community_routes.py static_routes.py matrix_routes.py frontend_routes.py reader_media_routes.py home_settings_routes.py reader_helpers.py reader_public_routes.py reader_progress_routes.py reader_studio_list_routes.py reader_library_routes.py reader_studio_edit_routes.py
 
       - name: Test Reader routes
         run: python -m unittest discover -s tests/reader -v
 
       - name: Test Community routes
         run: python3 -m unittest discover -s tests/communities -v
+
+      - name: Test Security protections
+        run: python3 -m unittest discover -s tests/security -v
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -284,7 +287,7 @@ jobs:
               upload_with_retry(file, relative, url, index, len(files) + 1)
               time.sleep(2.5)
 
-          backend_files = [Path("metrics_routes.py"), Path("community_routes.py"), Path("static_routes.py"), Path("matrix_routes.py"), Path("frontend_routes.py"), Path("home_settings_routes.py"), Path("reader_media_routes.py"), Path("reader_helpers.py"), Path("reader_public_routes.py"), Path("reader_progress_routes.py"), Path("reader_studio_list_routes.py"), Path("reader_library_routes.py"), Path("reader_studio_edit_routes.py"), Path("reader_studio_pages_routes.py"), Path("server.py")]
+          backend_files = [Path("metrics_routes.py"), Path("community_routes.py"), Path("static_routes.py"), Path("matrix_routes.py"), Path("frontend_routes.py"), Path("home_settings_routes.py"), Path("reader_media_routes.py"), Path("reader_helpers.py"), Path("reader_public_routes.py"), Path("reader_progress_routes.py"), Path("reader_studio_list_routes.py"), Path("reader_library_routes.py"), Path("reader_studio_edit_routes.py"), Path("reader_studio_pages_routes.py"), Path("security.py"), Path("server.py")]
           total_uploads = len(files) + len(backend_files)
           for index, backend_file in enumerate(backend_files, len(files) + 1):
               relative = backend_file.as_posix()
