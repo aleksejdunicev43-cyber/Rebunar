@@ -2,7 +2,7 @@
  * REBUNAR — PROFILE VIEW
  */
 
-import { uploadProfileCover, updateProfile } from './api.js';
+import { uploadProfileCover } from './api.js';
 import { getUser, setUser } from '../auth/session.js';
 import { avatarMarkup } from '../../shared/avatar.js?v=avatar-outline-20261105-1';
 import { navigate } from '../../app/router.js';
@@ -11,6 +11,7 @@ import { escapeHTML, showProfileToast } from './dom.js';
 import { openProfileInfo } from './info.js';
 import { openAvatarEditor } from './avatar-editor.js';
 import { openProfileCustomization } from './customization.js';
+import { openProfileEditorModule } from './editor.js';
 
 
 export function renderProfileScreen(container, user, onLogout) {
@@ -178,8 +179,6 @@ export function openCreatorChoice(container) {
   overlay.addEventListener('click',event=>{if(event.target===overlay)close();});
   overlay.querySelector('[data-creator-role="author"]').addEventListener('click',()=>{close();navigate('reader',{mode:'studio'});});
 }
-
-import { openProfileEditorModule } from './editor.js';
 
 export function openProfileEditor(container, user, onLogout) {
   return openProfileEditorModule(container, user, onLogout, renderProfileScreen);
