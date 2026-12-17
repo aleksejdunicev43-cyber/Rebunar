@@ -256,7 +256,7 @@ async function toggleReaction(messageId, emoji, button) {
     await toggleMessageReaction(messageId, emoji);
     closeReactionPicker();
     exitMessageSelection();
-    renderMessages(await getChatHistory(activeChat.user_id), { preserveScroll: true });
+    renderMessages(await fetchVisibleChatHistory(activeChat.user_id), { preserveScroll: true });
   } catch (error) {
     showStatus(outletRef?.querySelector('[data-message-list]'), error.message || 'Не удалось поставить реакцию.');
     if (button) button.disabled = false;
@@ -601,7 +601,7 @@ async function sendVoicePreview(button) {
   try {
     await uploadMessageAudio(receiverId, new File([blob], 'voice.' + ext, { type: mime }));
     clearVoicePreview();
-    renderMessages(await getChatHistory(receiverId));
+    renderMessages(await fetchVisibleChatHistory(receiverId));
     await loadChats();
   } catch (error) {
     showStatus(outletRef?.querySelector('[data-message-list]'), error.message);
@@ -645,7 +645,7 @@ async function shareCurrentLocation(button) {
       renderChatList(outletRef?.querySelector('[data-chat-search]')?.value || '');
     } else {
       await sendMessage(target.user_id, message);
-      if (activeChat?.user_id === target.user_id) renderMessages(await getChatHistory(target.user_id));
+      if (activeChat?.user_id === target.user_id) renderMessages(await fetchVisibleChatHistory(target.user_id));
       await loadChats();
     }
   } catch (error) {
@@ -910,17 +910,65 @@ function jumpToMessage(messageId) {
   setTimeout(() => row.classList.remove('is-reply-highlight'), 1800);
 }
 
-function renderMessages(messages, { preserveScroll = false, preservePosition = false } = {}) {
+async function fetchVisibleChatHistory(userId) {
+  const targetCount = Math.max(50, currentMessagesById.size);
+  let page = await getChatHistory(userId, { limit: Math.min(100, targetCount) });
+  let messages = [...page];
+
+  while (page.hasMore && messages.length < targetCount && messages.length) {
+    page = await getChatHistory(userId, {
+      beforeId: messages[0].id,
+      limit: Math.min(100, targetCount - messages.length)
+    });
+    if (!page.length) break;
+    messages = [...page, ...messages];
+  }
+
+  messages.hasMore = Boolean(page.hasMore);
+  return messages;
+}
+
+async function loadOlderMessages(button) {
+  const chatId = Number(activeChat?.user_id);
+  const viewToken = conversationToken;
+  const list = outletRef?.querySelector('[data-message-list]');
+  const current = Array.from(currentMessagesById.values());
+  const beforeId = Number(current[0]?.id || 0);
+  if (!chatId || !beforeId || !list || button.disabled) return;
+
+  button.disabled = true;
+  button.textContent = 'Загрузка…';
+  try {
+    const older = await getChatHistory(chatId, { beforeId, limit: 50 });
+    if (viewToken !== conversationToken || Number(activeChat?.user_id) !== chatId) return;
+
+    const combined = [...older, ...current];
+    combined.hasMore = Boolean(older.hasMore);
+    renderMessages(combined, { preserveHeight: true });
+  } catch (error) {
+    if (viewToken === conversationToken && Number(activeChat?.user_id) === chatId) {
+      button.disabled = false;
+      button.textContent = 'Загрузить предыдущие сообщения';
+      showStatus(list, error.message || 'Не удалось загрузить предыдущие сообщения.');
+    }
+  }
+}
+
+function renderMessages(messages, { preserveScroll = false, preservePosition = false, preserveHeight = false } = {}) {
   closeReactionPicker();
   const list = outletRef?.querySelector('[data-message-list]');
   if (!list) return;
 
   currentMessagesById = new Map((messages || []).map(message => [Number(message.id), message]));
   const previousScrollTop = list.scrollTop;
+  const previousScrollHeight = list.scrollHeight;
   const wasNearBottom = list.scrollHeight - list.clientHeight - list.scrollTop < 100;
   const myId = Number(getUser()?.id);
 
-  list.innerHTML = messages.length ? messages.map(message => {
+  const olderButton = messages.hasMore
+    ? '<button type="button" class="messages-load-older" data-load-older>Загрузить предыдущие сообщения</button>'
+    : '';
+  list.innerHTML = messages.length ? olderButton + messages.map(message => {
     const isOwn = Number(message.sender_id) === myId;
     // Для своих сообщений используем актуальную сессию: серверная история
     // может содержать старый снимок профиля, если аватар/рамка менялись позже.
@@ -947,7 +995,13 @@ function renderMessages(messages, { preserveScroll = false, preservePosition = f
     `;
   }).join('') : '<div class="messages-status">Пока нет сообщений. Напиши первым!</div>';
 
-  if (preservePosition) {
+  list.querySelector('[data-load-older]')?.addEventListener('click', event => {
+    loadOlderMessages(event.currentTarget);
+  });
+
+  if (preserveHeight) {
+    list.scrollTop = previousScrollTop + (list.scrollHeight - previousScrollHeight);
+  } else if (preservePosition) {
     // Голосование обновляет карточку опроса, но не должно менять место чтения.
     list.scrollTop = previousScrollTop;
   } else if (preserveScroll && !wasNearBottom) {
@@ -1065,7 +1119,7 @@ async function openChat(user) {
   refreshChatPresence(user.user_id);
 
   try {
-    const history = await getChatHistory(targetUserId);
+    const history = await fetchVisibleChatHistory(targetUserId);
     if (viewToken !== conversationToken || Number(activeChat?.user_id) !== targetUserId) return;
     renderMessages(history);
   } catch (error) {
@@ -1378,7 +1432,7 @@ export function renderMessagesScreen(outlet, params = {}) {
           const scope = deleteScopeButton.hasAttribute('data-selection-delete-everyone') ? 'everyone' : 'me';
           await deleteSelectedMessages(activeChat.user_id, selectedIds, scope);
           exitMessageSelection();
-          renderMessages(await getChatHistory(activeChat.user_id), { preserveScroll: true });
+          renderMessages(await fetchVisibleChatHistory(activeChat.user_id), { preserveScroll: true });
           await loadChats();
         }
       } catch (error) {
@@ -1519,7 +1573,7 @@ export function renderMessagesScreen(outlet, params = {}) {
       voteButton.disabled = true;
       try {
         await voteMessagePoll(voteButton.dataset.pollVote, optionIds);
-        renderMessages(await getChatHistory(activeChat.user_id));
+        renderMessages(await fetchVisibleChatHistory(activeChat.user_id));
       } catch (error) {
         showStatus(outlet.querySelector('[data-message-list]'), error.message);
         voteButton.disabled = false;
@@ -1531,7 +1585,7 @@ export function renderMessagesScreen(outlet, params = {}) {
       const card = changePoll.closest('[data-poll-card]');
       const pollId = Number(card?.dataset.pollCard);
       try {
-        const history = await getChatHistory(activeChat.user_id);
+        const history = await fetchVisibleChatHistory(activeChat.user_id);
         const message = history.find(item => Number(item.poll?.id) === pollId);
         if (message?.poll) { message.poll.my_votes = []; card.outerHTML = pollMarkup(message.poll); }
       } catch (error) { showStatus(outlet.querySelector('[data-message-list]'), error.message); }
@@ -1581,7 +1635,7 @@ export function renderMessagesScreen(outlet, params = {}) {
         } else {
           await uploadMessageImage(activeChat.user_id, file, replyTarget?.id || null);
           clearReplyTarget();
-          renderMessages(await getChatHistory(activeChat.user_id));
+          renderMessages(await fetchVisibleChatHistory(activeChat.user_id));
           await loadChats();
         }
       } catch (error) {
@@ -1628,7 +1682,7 @@ export function renderMessagesScreen(outlet, params = {}) {
         input.value = '';
         clearReplyTarget();
         updateComposerAction(event.target);
-        renderMessages(await getChatHistory(activeChat.user_id));
+        renderMessages(await fetchVisibleChatHistory(activeChat.user_id));
         await loadChats();
       } catch (error) {
         showStatus(outlet.querySelector('[data-message-list]'), error.message);
@@ -1657,7 +1711,7 @@ export function renderMessagesScreen(outlet, params = {}) {
       try {
         await createMessagePoll(activeChat.user_id, question, options, form.elements.multiple_answers.checked);
         closePollCreator();
-        renderMessages(await getChatHistory(activeChat.user_id));
+        renderMessages(await fetchVisibleChatHistory(activeChat.user_id));
         await loadChats();
       } catch (error) {
         showStatus(outlet.querySelector('[data-message-list]'), error.message);
@@ -1699,10 +1753,10 @@ export function renderMessagesScreen(outlet, params = {}) {
       inputs.forEach(input => { input.disabled = true; });
       try {
         await voteMessagePoll(pollId, optionIds);
-        renderMessages(await getChatHistory(activeChat.user_id), { preservePosition: true });
+        renderMessages(await fetchVisibleChatHistory(activeChat.user_id), { preservePosition: true });
       } catch (error) {
         showStatus(outlet.querySelector('[data-message-list]'), error.message);
-        renderMessages(await getChatHistory(activeChat.user_id), { preservePosition: true });
+        renderMessages(await fetchVisibleChatHistory(activeChat.user_id), { preservePosition: true });
       }
       return;
     }
@@ -1719,7 +1773,7 @@ export function renderMessagesScreen(outlet, params = {}) {
       try {
         await uploadMessageVideo(activeChat.user_id, file, replyTarget?.id || null);
         clearReplyTarget();
-        renderMessages(await getChatHistory(activeChat.user_id));
+        renderMessages(await fetchVisibleChatHistory(activeChat.user_id));
         await loadChats();
       } catch (error) {
         showStatus(outlet.querySelector('[data-message-list]'), error.message || 'Не удалось отправить видео.');
@@ -1759,7 +1813,7 @@ export function renderMessagesScreen(outlet, params = {}) {
             renderFavoriteNotes();
             renderChatList(search.value);
           } else {
-            renderMessages(await getChatHistory(activeChat.user_id));
+            renderMessages(await fetchVisibleChatHistory(activeChat.user_id));
             await loadChats();
           }
         }
@@ -1816,7 +1870,7 @@ export function renderMessagesScreen(outlet, params = {}) {
       } else if (currentChat?.user_id && Number(activeChat?.user_id) === Number(currentChat.user_id)) {
         refreshChatPresence(currentChat.user_id);
         if (!messageSelectionActive) {
-          const history = await getChatHistory(currentChat.user_id);
+          const history = await fetchVisibleChatHistory(currentChat.user_id);
           if (token === screenToken && viewToken === conversationToken && Number(activeChat?.user_id) === Number(currentChat.user_id) && !messageSelectionActive) {
             renderMessages(history, { preserveScroll: true });
           }
