@@ -129,6 +129,9 @@ jobs:
           logo.save("android-rebunar/app/src/main/res/drawable/rebunar_logo.png", optimize=True)
           PY
 
+      - name: Test Android security configuration
+        run: python3 -m unittest discover -s tests/android -v
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
