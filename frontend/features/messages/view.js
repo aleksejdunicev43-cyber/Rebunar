@@ -700,7 +700,7 @@ async function openFavorite() {
   clearReplyTarget();
   currentMessagesById = new Map();
   exitMessageSelection();
-  stopVoiceInput();
+  voiceInputController.stop();
   stopVoiceRecording(false);
   activeChat = { kind: 'favorite' };
   renderChatList(outletRef?.querySelector('[data-chat-search]')?.value || '');
@@ -801,7 +801,7 @@ function renderShell() {
 }
 
 export function renderMessagesScreen(outlet, params = {}) {
-  stopVoiceInput();
+  voiceInputController.stop();
   outletRef = outlet;
   messageSelectionActive = false;
   activeChat = null;
