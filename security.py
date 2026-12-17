@@ -1,3 +1,4 @@
+import hashlib
 import hmac
 import secrets
 import time
@@ -20,13 +21,13 @@ def init_security_tables(connect):
             CREATE TABLE IF NOT EXISTS security_rate_limit_events (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 action TEXT NOT NULL,
-                client_ip TEXT NOT NULL,
+                client_key TEXT NOT NULL,
                 created_at INTEGER NOT NULL
             )
         """)
         con.execute("""
             CREATE INDEX IF NOT EXISTS idx_security_rate_limit_lookup
-            ON security_rate_limit_events(action, client_ip, created_at)
+            ON security_rate_limit_events(action, client_key, created_at)
         """)
 
 
@@ -53,23 +54,28 @@ def register_security(app, connect):
         limit_config = limits.get(request.path)
         if request.method not in SAFE_METHODS and limit_config:
             maximum, window_seconds = limit_config
-            client_ip = request.remote_addr or "unknown"
+            remote_address = request.remote_addr or "unknown"
+            client_key = hmac.new(
+                str(app.secret_key).encode("utf-8"),
+                remote_address.encode("utf-8"),
+                hashlib.sha256,
+            ).hexdigest()
             now = int(time.time())
             cutoff = now - int(window_seconds)
 
             with connect() as con:
                 con.execute("BEGIN IMMEDIATE")
                 con.execute(
-                    "DELETE FROM security_rate_limit_events WHERE action = ? AND created_at <= ?",
-                    (request.path, cutoff),
+                    "DELETE FROM security_rate_limit_events WHERE created_at <= ?",
+                    (now - 86400,),
                 )
                 count = con.execute(
                     """
                     SELECT COUNT(*)
                     FROM security_rate_limit_events
-                    WHERE action = ? AND client_ip = ? AND created_at > ?
+                    WHERE action = ? AND client_key = ? AND created_at > ?
                     """,
-                    (request.path, client_ip, cutoff),
+                    (request.path, client_key, cutoff),
                 ).fetchone()[0]
 
                 if count >= int(maximum):
@@ -77,9 +83,9 @@ def register_security(app, connect):
                         """
                         SELECT MIN(created_at)
                         FROM security_rate_limit_events
-                        WHERE action = ? AND client_ip = ? AND created_at > ?
+                        WHERE action = ? AND client_key = ? AND created_at > ?
                         """,
-                        (request.path, client_ip, cutoff),
+                        (request.path, client_key, cutoff),
                     ).fetchone()[0]
                     retry_after = max(1, int(window_seconds) - (now - oldest))
                     response = jsonify({"error": "Слишком много попыток. Попробуй позже."})
@@ -89,10 +95,10 @@ def register_security(app, connect):
 
                 con.execute(
                     """
-                    INSERT INTO security_rate_limit_events(action, client_ip, created_at)
+                    INSERT INTO security_rate_limit_events(action, client_key, created_at)
                     VALUES (?, ?, ?)
                     """,
-                    (request.path, client_ip, now),
+                    (request.path, client_key, now),
                 )
 
         return None
