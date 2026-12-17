@@ -179,4 +179,8 @@ export function openCreatorChoice(container) {
   overlay.querySelector('[data-creator-role="author"]').addEventListener('click',()=>{close();navigate('reader',{mode:'studio'});});
 }
 
-export { openProfileEditor } from './editor.js';
+import { openProfileEditorModule } from './editor.js';
+
+export function openProfileEditor(container, user, onLogout) {
+  return openProfileEditorModule(container, user, onLogout, renderProfileScreen);
+}
