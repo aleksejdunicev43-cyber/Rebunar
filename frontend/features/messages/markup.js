@@ -56,3 +56,59 @@ export function renderReplyQuote(reply) {
     '<strong>' + escapeHTML(reply.display_name || 'Пользователь') + '</strong>' + preview +
     '</span></button>';
 }
+
+
+export function renderChatListMarkup({ chats, notes, activeChat, filter, getChatName, avatarMarkup }) {
+  const query = filter.trim().toLowerCase();
+  const filtered = chats.filter(chat =>
+    `${chat.display_name || ''} ${chat.username || ''}`.toLowerCase().includes(query)
+  );
+
+  const favoritePreview = notes.length
+    ? notes[0].text
+    : 'Личные заметки и сохранённые записи';
+
+  const favorite = `
+    <button class="messages-room-item messages-favorite-item ${activeChat?.kind === 'favorite' ? 'is-active' : ''}"
+      data-open-favorite>
+      <span class="messages-favorite-avatar">
+        <span class="messages-favorite-symbol">★</span>
+      </span>
+      <span class="chat-preview-block">
+        <span class="chat-row-top">
+          <span class="messages-room-name">Избранное</span>
+          <time class="chat-time">Личное</time>
+        </span>
+        <span class="messages-room-preview">${escapeHTML(favoritePreview)}</span>
+      </span>
+    </button>
+  `;
+
+  const rows = filtered.map(chat => {
+    const name = getChatName(chat);
+    const avatar = avatarMarkup(chat, { size: 'chat' });
+
+    return `
+      <div class="messages-chat-row">
+        <button type="button" class="messages-chat-delete" data-delete-chat="${Number(chat.user_id)}"
+          aria-label="Удалить переписку" title="Удалить переписку">🗑</button>
+        <button type="button" class="messages-room-item ${activeChat?.user_id === chat.user_id ? 'is-active' : ''}"
+          data-open-chat="${Number(chat.user_id)}">
+          ${avatar}
+          <span class="chat-preview-block">
+            <span class="chat-row-top">
+              <span class="messages-room-name">${escapeHTML(name)}</span>
+              <time class="chat-time">${escapeHTML(chat.created_at || '')}</time>
+            </span>
+            <span class="messages-room-preview">${escapeHTML(chat.last_message || 'Начните переписку')}</span>
+          </span>
+        </button>
+      </div>
+    `;
+  }).join('');
+
+  return favorite + (rows || (
+    query ? '<div class="messages-status">Ничего не найдено</div>' :
+    '<div class="messages-status">Пока нет переписок</div>'
+  ));
+}
