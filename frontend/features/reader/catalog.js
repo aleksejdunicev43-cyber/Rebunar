@@ -6,7 +6,7 @@ export const categories = {
   webtoons: { title: 'Вебтуны', description: 'Вертикальные истории в картинках — удобно читать с телефона.', type: 'webtoon' }
 };
 
-async function loadCatalog(panel, key, openWork) {
+export async function loadCatalog(panel, key, openWork) {
   panel.replaceChildren(node('p', 'reader-loading', 'Загружаем каталог…'));
   try {
     const works = await api.get('/reader/works?category=' + categories[key].type);
@@ -59,7 +59,7 @@ async function loadCatalog(panel, key, openWork) {
   }
 }
 
-async function loadLibrary(panel, openWork) {
+export async function loadLibrary(panel, openWork) {
   panel.replaceChildren(node('p', 'reader-loading', 'Загружаем библиотеку…'));
   try {
     const works = await api.get('/reader/library');
