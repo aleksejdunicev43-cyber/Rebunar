@@ -948,8 +948,8 @@ async function loadOlderMessages(button) {
   } catch (error) {
     if (viewToken === conversationToken && Number(activeChat?.user_id) === chatId) {
       button.disabled = false;
-      button.textContent = 'Загрузить предыдущие сообщения';
-      showStatus(list, error.message || 'Не удалось загрузить предыдущие сообщения.');
+      button.textContent = 'Повторить загрузку предыдущих сообщений';
+      button.title = error.message || 'Не удалось загрузить предыдущие сообщения.';
     }
   }
 }
