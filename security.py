@@ -104,7 +104,11 @@ def register_security(app, connect):
         return None
 
     @app.after_request
-    def expose_csrf_token(response):
+    def apply_security_headers(response):
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+
         if request.path.startswith("/api/"):
             token = session.get("_csrf_token")
             if token:
