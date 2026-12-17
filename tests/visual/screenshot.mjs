@@ -27,9 +27,28 @@ const context = await browser.newContext({
 });
 const page = await context.newPage();
 
-page.on('pageerror', error => report.pageErrors.push(error.message));
-page.on('response', response => {
-  if (response.status() >= 400) report.httpErrors.push({ status: response.status(), url: response.url() });
+page.on('pageerror', error => report.pageErrors.push({ message: error.message, stack: error.stack || null }));
+page.on('response', async response => {
+  if (response.status() >= 400) {
+    let body = '';
+    try { body = await response.text(); } catch { body = '[не удалось прочитать тело ответа]'; }
+    // Keep diagnostics useful without recording request headers, cookies, or CSRF tokens.
+    report.httpErrors.push({
+      status: response.status(),
+      url: response.url(),
+      method: response.request().method(),
+      contentType: response.headers()['content-type'] || null,
+      body: body.slice(0, 1200),
+    });
+  }
+});
+page.on('requestfailed', request => {
+  report.failedRequests ||= [];
+  report.failedRequests.push({
+    method: request.method(),
+    url: request.url(),
+    error: request.failure()?.errorText || 'unknown',
+  });
 });
 page.on('console', message => {
   if (message.type() === 'error') report.consoleErrors.push(message.text());
