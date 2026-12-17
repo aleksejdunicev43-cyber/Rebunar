@@ -771,7 +771,6 @@ class MainActivity : Activity() {
             val currentVersion = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
             val apkUrl = release.optJSONArray("assets")?.let { assets ->
                 (0 until assets.length()).map { assets.getJSONObject(it) }
-                    .firstOrNull { it.optString("name") == "app-debug.apk" }
                     .firstOrNull { it.optString("name") == "app-release.apk" }
                     ?.optString("browser_download_url")
             }.orEmpty()
