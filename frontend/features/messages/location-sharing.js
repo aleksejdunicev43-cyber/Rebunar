@@ -30,7 +30,7 @@ export function createLocationSharingController({
       const longitude = Number(position.coords.longitude.toFixed(6));
       const mapUrl = 'https://www.google.com/maps/search/?api=1&query=' + latitude + '%2C' + longitude;
       const accuracy = Math.max(1, Math.round(position.coords.accuracy || 0));
-      const message = '📍 Моё местоположение\\n' + mapUrl + '\\nТочность: примерно ' + accuracy + ' м';
+      const message = '📍 Моё местоположение\n' + mapUrl + '\nТочность: примерно ' + accuracy + ' м';
       if (target.kind === 'favorite') {
         await createSelfNote(message);
         setNotes(await getSelfNotes());
