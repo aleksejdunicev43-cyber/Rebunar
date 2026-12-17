@@ -5,7 +5,6 @@
 import { uploadProfileCover } from './api.js';
 import { getUser, setUser } from '../auth/session.js';
 import { avatarMarkup } from '../../shared/avatar.js?v=avatar-outline-20261105-1';
-import { navigate } from '../../app/router.js';
 import { enhanceProfileScreen } from './enhancements.js';
 import { escapeHTML, showProfileToast } from './dom.js';
 import { openProfileInfo } from './info.js';
@@ -161,23 +160,6 @@ function renderProfileQuickActions(items) {
     const image = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + icon + '</svg>';
     return `<button class="profile-quick-action${isSoon ? ' is-coming' : ''}" type="button" data-profile-action="${action}" ${isSoon ? 'disabled aria-disabled="true" title="Скоро"' : ''}><span class="profile-quick-icon">${image}</span><span>${label}</span></button>`;
   }).join('');
-}
-
-export function openCreatorChoice(container) {
-  const overlay=document.createElement('div');
-  overlay.className='profile-creator-overlay';
-  overlay.innerHTML=[
-    '<section class="profile-creator-dialog" role="dialog" aria-modal="true" aria-labelledby="profile-creator-title">',
-    '<div class="profile-creator-heading"><div><span class="profile-creator-kicker">REBUNAR / CREATOR</span><h2 id="profile-creator-title">Кем хочешь стать?</h2></div><button class="profile-creator-close" type="button" aria-label="Закрыть">×</button></div>',
-    '<button class="profile-creator-option" type="button" data-creator-role="author"><span class="profile-creator-option-icon" aria-hidden="true">✍</span><span><strong>Автор</strong><small>Новеллы, вебтуны и другие истории</small></span><span class="profile-creator-arrow" aria-hidden="true">›</span></button>',
-    '<div class="profile-creator-option is-coming"><span class="profile-creator-option-icon" aria-hidden="true">⌘</span><span><strong>Разработчик</strong><small>Игры, приложения и цифровые проекты</small></span><span class="profile-creator-soon">СКОРО</span></div>',
-    '</section>'
-  ].join('');
-  container.appendChild(overlay);
-  const close=()=>overlay.remove();
-  overlay.querySelector('.profile-creator-close').addEventListener('click',close);
-  overlay.addEventListener('click',event=>{if(event.target===overlay)close();});
-  overlay.querySelector('[data-creator-role="author"]').addEventListener('click',()=>{close();navigate('reader',{mode:'studio'});});
 }
 
 export function openProfileEditor(container, user, onLogout) {
