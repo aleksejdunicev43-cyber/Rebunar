@@ -8,8 +8,26 @@ export function searchUsers(query) {
   return api.get(`/users/search?q=${encodeURIComponent(query)}`);
 }
 
-export function getChatHistory(userId) {
-  return api.get(`/messages/history?chat_with_id=${encodeURIComponent(userId)}`);
+export async function getChatHistory(userId, { beforeId = null, limit = 50 } = {}) {
+  const params = new URLSearchParams({
+    chat_with_id: String(userId),
+    limit: String(limit)
+  });
+  if (beforeId !== null && beforeId !== undefined) {
+    params.set('before_id', String(beforeId));
+  }
+
+  const result = await api.get(`/messages/history?${params.toString()}`);
+  // Accept the legacy array response during a rolling deployment.
+  if (Array.isArray(result)) {
+    result.hasMore = false;
+    return result;
+  }
+
+  const messages = Array.isArray(result?.messages) ? result.messages : [];
+  messages.hasMore = Boolean(result?.has_more);
+  messages.nextBeforeId = result?.next_before_id ?? messages[0]?.id ?? null;
+  return messages;
 }
 
 export function getChatPresence(userId) {

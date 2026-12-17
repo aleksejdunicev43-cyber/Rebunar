@@ -158,6 +158,15 @@ def init_db():
         """)
 
         con.execute("""
+            CREATE INDEX IF NOT EXISTS idx_messages_sender_receiver_id
+            ON messages(sender_id, receiver_id, id)
+        """)
+        con.execute("""
+            CREATE INDEX IF NOT EXISTS idx_messages_receiver_sender_id
+            ON messages(receiver_id, sender_id, id)
+        """)
+
+        con.execute("""
             CREATE TABLE IF NOT EXISTS hidden_chats (
                 user_id INTEGER NOT NULL,
                 other_user_id INTEGER NOT NULL,
@@ -1173,6 +1182,42 @@ def update_profile():
     }), 200
 
 
+def remove_replaced_profile_media(stored_url, media_kind):
+    """Delete an old profile image only when it is a local, unreferenced upload."""
+    config = {
+        "avatar": ("avatar", "/uploads/avatars/", "avatars"),
+        "cover": ("profile_cover", "/uploads/profile-covers/", "profile_covers"),
+    }
+    if media_kind not in config or not isinstance(stored_url, str):
+        return False
+
+    column, url_prefix, folder_name = config[media_kind]
+    if not stored_url.startswith(url_prefix):
+        return False
+
+    filename = stored_url[len(url_prefix):]
+    if not filename or Path(filename).name != filename:
+        return False
+
+    folder = (BASE / "uploads" / folder_name).resolve()
+    media_file = (folder / filename).resolve()
+    if media_file.parent != folder:
+        return False
+
+    with connect() as con:
+        still_used = con.execute(
+            f"SELECT 1 FROM users WHERE {column} = ? LIMIT 1",
+            (stored_url,),
+        ).fetchone()
+    if still_used:
+        return False
+
+    if media_file.is_file():
+        media_file.unlink()
+        return True
+    return False
+
+
 @app.post("/api/profile/avatar")
 def upload_profile_avatar():
     if "user_id" not in session:
@@ -1193,14 +1238,31 @@ def upload_profile_avatar():
     folder.mkdir(parents=True, exist_ok=True)
 
     filename = uuid.uuid4().hex + ".jpg"
-    (folder / filename).write_bytes(data)
+    new_file = folder / filename
+    new_file.write_bytes(data)
     avatar_url = "/uploads/avatars/" + filename
+    old_avatar = None
 
-    with connect() as con:
-        con.execute(
-            "UPDATE users SET avatar = ? WHERE id = ?",
-            (avatar_url, session["user_id"])
-        )
+    try:
+        with connect() as con:
+            user = con.execute(
+                "SELECT avatar FROM users WHERE id = ?",
+                (session["user_id"],),
+            ).fetchone()
+            if not user:
+                new_file.unlink(missing_ok=True)
+                return jsonify({"error": "Пользователь не найден"}), 404
+            old_avatar = user[0]
+            con.execute(
+                "UPDATE users SET avatar = ? WHERE id = ?",
+                (avatar_url, session["user_id"]),
+            )
+    except Exception:
+        new_file.unlink(missing_ok=True)
+        raise
+
+    if old_avatar and old_avatar != avatar_url:
+        remove_replaced_profile_media(old_avatar, "avatar")
 
     return jsonify({"ok": True, "avatar": avatar_url}), 200
 
@@ -1238,14 +1300,31 @@ def upload_profile_cover():
     folder = BASE / "uploads" / "profile_covers"
     folder.mkdir(parents=True, exist_ok=True)
     filename = uuid.uuid4().hex + extension
-    (folder / filename).write_bytes(data)
+    new_file = folder / filename
+    new_file.write_bytes(data)
     cover_url = "/uploads/profile-covers/" + filename
+    old_cover = None
 
-    with connect() as con:
-        con.execute(
-            "UPDATE users SET profile_cover = ? WHERE id = ?",
-            (cover_url, session["user_id"])
-        )
+    try:
+        with connect() as con:
+            user = con.execute(
+                "SELECT profile_cover FROM users WHERE id = ?",
+                (session["user_id"],),
+            ).fetchone()
+            if not user:
+                new_file.unlink(missing_ok=True)
+                return jsonify({"error": "Пользователь не найден"}), 404
+            old_cover = user[0]
+            con.execute(
+                "UPDATE users SET profile_cover = ? WHERE id = ?",
+                (cover_url, session["user_id"]),
+            )
+    except Exception:
+        new_file.unlink(missing_ok=True)
+        raise
+
+    if old_cover and old_cover != cover_url:
+        remove_replaced_profile_media(old_cover, "cover")
 
     return jsonify({"ok": True, "profile_cover": cover_url}), 200
 
@@ -2043,11 +2122,19 @@ def message_history():
         return jsonify({"error": "Войди в аккаунт"}), 401
 
     chat_with_id = request.args.get("chat_with_id")
+    limit_raw = request.args.get("limit", "50")
+    before_id_raw = request.args.get("before_id")
 
     try:
         chat_with_id = int(chat_with_id)
+        limit = int(limit_raw)
+        before_id = int(before_id_raw) if before_id_raw is not None else None
     except (TypeError, ValueError):
-        return jsonify({"error": "Некорректный пользователь"}), 400
+        return jsonify({"error": "Некорректные параметры истории сообщений"}), 400
+
+    if limit < 1 or (before_id is not None and before_id < 1):
+        return jsonify({"error": "Некорректные параметры истории сообщений"}), 400
+    limit = min(limit, 100)
 
     me = session["user_id"]
     if chat_with_id == me:
@@ -2055,6 +2142,14 @@ def message_history():
 
     with connect() as con:
         time_column = get_messages_time_column(con)
+        before_clause = " AND m.id < ?" if before_id is not None else ""
+        query_params = [
+            me, me, chat_with_id,
+            chat_with_id, me, me,
+        ]
+        if before_id is not None:
+            query_params.append(before_id)
+        query_params.append(limit + 1)
         rows = con.execute(f"""
             SELECT
                 m.id,
@@ -2093,11 +2188,14 @@ def message_history():
                     SELECT 1 FROM hidden_messages hm
                     WHERE hm.message_id = m.id AND hm.user_id = ?
                 )
-            ORDER BY m.id ASC
-        """, (
-            me, me, chat_with_id,
-            chat_with_id, me, me
-        )).fetchall()
+                {before_clause}
+            ORDER BY m.id DESC
+            LIMIT ?
+        """, query_params).fetchall()
+
+        has_more = len(rows) > limit
+        rows = rows[:limit]
+        rows.reverse()
         polls_by_message = {
             row[0]: serialize_message_poll(con, row[10], me)
             for row in rows if row[10]
@@ -2122,7 +2220,7 @@ def message_history():
                 item["reacted_by_me"] = item["reacted_by_me"] or user_id == me
                 item["users"].append(display_name or "Пользователь")
 
-    return jsonify([
+    messages = [
         {
             "id": row[0],
             "sender_id": row[1],
@@ -2145,7 +2243,12 @@ def message_history():
             } if row[11] else None),
         }
         for row in rows
-    ])
+    ]
+    return jsonify({
+        "messages": messages,
+        "has_more": has_more,
+        "next_before_id": rows[0][0] if rows else None,
+    }), 200
 
 
 
