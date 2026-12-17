@@ -1,6 +1,6 @@
 # Rebunar architecture map
 
-This document describes the current repository layout as inspected on 2026-11-20.
+This document describes the current repository layout as inspected on 2026-12-18.
 It is a navigation guide, not a claim that every legacy file is unused.
 
 ## Main application entry
@@ -32,7 +32,6 @@ Each feature is grouped under `frontend/features/<feature>/`. The current featur
 - `communities`: community view and styles.
 - `favorites`: favorites view and styles.
 - `ecosystem`: ecosystem view and styles.
-- `games`: games view and styles.
 - `settings`: settings view and styles.
 - `statistics`: statistics API, presence, view and styles.
 - `users`: users API, list, public profile and styles.
@@ -63,10 +62,13 @@ Feature views should call their feature API module or the shared API client rath
 5. Refactor in small commits, run the build and available tests after each step, and verify the deployed site and Android package separately.
 6. Remove obsolete scripts from `package.json` only after confirming they are not used by CI, local workflows, or developer instructions.
 
-## Known audit findings (2026-11-20)
+## Known audit findings (2026-12-18)
 
 - `server.py` was approximately 1,500 lines at the latest inspection and still mixes multiple domains.
 - The reader, messages, and profile CSS files are large and need selector/dependency mapping before splitting.
 - `package.json` references `tools/analyze_frames.py` and `tests/avatar/verify_frames.py`; those exact paths were not present in the inspected repository tree. Verify whether the scripts were retired or moved before changing the scripts.
 - The repository contains root-level legacy frontend files alongside the current `frontend/` application. Their usage needs to be traced before cleanup.
+- The unused `frontend/features/games/` placeholder screen is not imported by the current application and has no registered route; its view and stylesheet are removed in this cleanup.
+- The top-level `game/` directory is not present in the repository tree at this audit; this cleanup does not claim to remove that prototype.
+- `rebunar_full_code.txt` is an unreferenced historical code snapshot, not an application or build input; it is removed in this cleanup. The `backup/main-before-cleanup-2026-12-16` branch preserves an earlier repository snapshot.
 - The current visual test is `tests/visual/screenshot.mjs`; no separate unit-test suite was found in the inspected tree.
