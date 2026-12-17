@@ -8,6 +8,8 @@ import android.content.Context
 import android.content.ContentValues
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
@@ -42,8 +44,10 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import java.io.ByteArrayInputStream
+import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
 import java.io.FileNotFoundException
 import java.util.Locale
 import org.json.JSONObject
@@ -79,6 +83,7 @@ class MainActivity : Activity() {
     private var updateDownloadId = -1L
     private var pendingInstallerUri: Uri? = null
     private var receiverRegistered = false
+    @Volatile private var trustedAppPageLoaded = false
 
     private val updateDownloadReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -86,7 +91,11 @@ class MainActivity : Activity() {
             val uri = (getSystemService(DOWNLOAD_SERVICE) as DownloadManager).getUriForDownloadedFile(updateDownloadId)
             if (uri == null) {
                 android.widget.Toast.makeText(this@MainActivity, "Не удалось скачать обновление.", android.widget.Toast.LENGTH_LONG).show()
-            } else installDownloadedUpdate(uri)
+            } else if (verifyDownloadedUpdate(uri)) {
+                installDownloadedUpdate(uri)
+            } else {
+                android.widget.Toast.makeText(this@MainActivity, "Подпись APK не совпадает с установленной версией. Установка отменена.", android.widget.Toast.LENGTH_LONG).show()
+            }
         }
     }
 
@@ -180,6 +189,77 @@ class MainActivity : Activity() {
         setContentView(root)
     }
 
+    private fun isTrustedAppUrl(rawUrl: String?): Boolean {
+        val uri = rawUrl?.let { runCatching { Uri.parse(it) }.getOrNull() } ?: return false
+        val path = uri.path ?: return false
+        return uri.scheme == "https" &&
+            uri.host == APP_HOST &&
+            (uri.port == -1 || uri.port == 443) &&
+            (path == "/new" || path.startsWith("/new/"))
+    }
+
+    private fun verifyDownloadedUpdate(uri: Uri): Boolean {
+        val temporaryApk = runCatching {
+            File.createTempFile("rebunar-update-", ".apk", cacheDir)
+        }.getOrNull() ?: return false
+
+        return try {
+            val copied = contentResolver.openInputStream(uri)?.use { input ->
+                temporaryApk.outputStream().use { output -> input.copyTo(output) }
+            } ?: return false
+            if (copied <= 0L || temporaryApk.length() > 250L * 1024L * 1024L) return false
+
+            val flags = if (Build.VERSION.SDK_INT >= 28) {
+                PackageManager.GET_SIGNING_CERTIFICATES
+            } else {
+                @Suppress("DEPRECATION")
+                PackageManager.GET_SIGNATURES
+            }
+            val installed = if (Build.VERSION.SDK_INT >= 33) {
+                packageManager.getPackageInfo(
+                    packageName,
+                    PackageManager.PackageInfoFlags.of(flags.toLong())
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                packageManager.getPackageInfo(packageName, flags)
+            }
+            val downloaded = if (Build.VERSION.SDK_INT >= 33) {
+                packageManager.getPackageArchiveInfo(
+                    temporaryApk.absolutePath,
+                    PackageManager.PackageInfoFlags.of(flags.toLong())
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                packageManager.getPackageArchiveInfo(temporaryApk.absolutePath, flags)
+            } ?: return false
+
+            if (downloaded.packageName != packageName) return false
+            val installedSigners = signerDigests(installed)
+            val downloadedSigners = signerDigests(downloaded)
+            installedSigners.isNotEmpty() && installedSigners == downloadedSigners
+        } catch (error: Exception) {
+            Log.e("RebunarUpdate", "Unable to verify downloaded APK", error)
+            false
+        } finally {
+            temporaryApk.delete()
+        }
+    }
+
+    private fun signerDigests(info: PackageInfo): List<String> {
+        val signatures = if (Build.VERSION.SDK_INT >= 28) {
+            info.signingInfo?.apkContentsSigners
+        } else {
+            @Suppress("DEPRECATION")
+            info.signatures
+        }
+        return signatures?.map { signature ->
+            MessageDigest.getInstance("SHA-256")
+                .digest(signature.toByteArray())
+                .joinToString("") { byte -> "%02X".format(byte) }
+        }?.sorted().orEmpty()
+    }
+
     @Suppress("SetJavaScriptEnabled")
     private fun configureWebView() {
         webView.settings.apply {
@@ -207,6 +287,7 @@ class MainActivity : Activity() {
         webView.addJavascriptInterface(object {
             @JavascriptInterface
             fun open(url: String, title: String?) {
+                if (!trustedAppPageLoaded) return
                 runOnUiThread { openInternalBrowser(url, title.orEmpty()) }
             }
         }, "AndroidBrowser")
@@ -214,6 +295,7 @@ class MainActivity : Activity() {
         webView.addJavascriptInterface(object {
             @JavascriptInterface
             fun pickContact() {
+                if (!trustedAppPageLoaded) return
                 runOnUiThread {
                     val intent = Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI)
                     try {
@@ -228,6 +310,7 @@ class MainActivity : Activity() {
         webView.addJavascriptInterface(object {
             @JavascriptInterface
             fun loadRecentPhotos() {
+                if (!trustedAppPageLoaded) return
                 runOnUiThread {
                     if (!hasGalleryPermission()) {
                         requestGalleryPermission()
@@ -239,6 +322,7 @@ class MainActivity : Activity() {
 
             @JavascriptInterface
             fun readPhoto(uri: String): String {
+                if (!trustedAppPageLoaded) return ""
                 return readPhotoAsDataUrl(uri)
             }
         }, "AndroidMediaGallery")
@@ -249,7 +333,8 @@ class MainActivity : Activity() {
                 request: WebResourceRequest?
             ): WebResourceResponse? {
                 val uri = request?.url ?: return null
-                if (uri.scheme != "https" || uri.host != APP_HOST) return null
+                if (uri.scheme != "https" || uri.host != APP_HOST ||
+                    (uri.port != -1 && uri.port != 443)) return null
 
                 val path = uri.path ?: return null
                 if (path == "/new" || path == "/new/" || path.startsWith("/new/")) {
@@ -266,7 +351,7 @@ class MainActivity : Activity() {
             ): Boolean {
                 val uri = request?.url ?: return true
 
-                if (uri.scheme == "https" && uri.host == APP_HOST) return false
+                if (isTrustedAppUrl(uri.toString())) return false
 
                 if (uri.scheme == "rebunar" && uri.host == "studio" && uri.path == "/editor") {
                     openGodotEditor()
@@ -281,6 +366,12 @@ class MainActivity : Activity() {
             }
 
             override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
+                trustedAppPageLoaded = isTrustedAppUrl(url)
+                if (!trustedAppPageLoaded) {
+                    view?.stopLoading()
+                    showConnectionError()
+                    return
+                }
                 Log.i("RebunarWeb", "PAGE_STARTED")
                 errorPanel.visibility = View.GONE
                 progress.visibility = View.VISIBLE
@@ -305,7 +396,10 @@ class MainActivity : Activity() {
                 error: WebResourceError?
             ) {
                 Log.e("RebunarWeb", "LOAD_ERROR code=" + error?.errorCode)
-                if (request?.isForMainFrame == true) showConnectionError()
+                if (request?.isForMainFrame == true) {
+                    trustedAppPageLoaded = false
+                    showConnectionError()
+                }
             }
 
             override fun onReceivedSslError(
@@ -314,6 +408,7 @@ class MainActivity : Activity() {
                 error: android.net.http.SslError?
             ) {
                 Log.e("RebunarWeb", "SSL_ERROR primary=" + error?.primaryError)
+                trustedAppPageLoaded = false
                 handler?.cancel()
                 showConnectionError()
             }
@@ -677,6 +772,7 @@ class MainActivity : Activity() {
             val apkUrl = release.optJSONArray("assets")?.let { assets ->
                 (0 until assets.length()).map { assets.getJSONObject(it) }
                     .firstOrNull { it.optString("name") == "app-debug.apk" }
+                    .firstOrNull { it.optString("name") == "app-release.apk" }
                     ?.optString("browser_download_url")
             }.orEmpty()
             if (latestTag.isBlank() || apkUrl.isBlank() || compareVersions(latestTag, currentVersion) <= 0) return@Thread
@@ -708,7 +804,9 @@ class MainActivity : Activity() {
 
     private fun downloadUpdate(apkUrl: String, version: String) {
         val uri = runCatching { Uri.parse(apkUrl) }.getOrNull()
-        if (uri?.scheme != "https" || uri.host != "github.com") {
+        if (uri?.scheme != "https" ||
+            uri.host != "github.com" ||
+            uri.path?.startsWith("/aleksejdunicev43-cyber/Rebunar/releases/download/") != true) {
             android.widget.Toast.makeText(this, "Ссылка обновления недействительна.", android.widget.Toast.LENGTH_LONG).show()
             return
         }
@@ -845,7 +943,7 @@ class MainActivity : Activity() {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) settings.safeBrowsingEnabled = true
         }
         CookieManager.getInstance().setAcceptCookie(true)
-        CookieManager.getInstance().setAcceptThirdPartyCookies(view, true)
+        CookieManager.getInstance().setAcceptThirdPartyCookies(view, false)
         val tab = BrowserTab(nextBrowserTabId++, view, "Новая вкладка", rawUrl)
         browserTabs.add(tab)
         browserContent.addView(view, FrameLayout.LayoutParams(
