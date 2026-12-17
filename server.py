@@ -158,6 +158,15 @@ def init_db():
         """)
 
         con.execute("""
+            CREATE INDEX IF NOT EXISTS idx_messages_sender_receiver_id
+            ON messages(sender_id, receiver_id, id)
+        """)
+        con.execute("""
+            CREATE INDEX IF NOT EXISTS idx_messages_receiver_sender_id
+            ON messages(receiver_id, sender_id, id)
+        """)
+
+        con.execute("""
             CREATE TABLE IF NOT EXISTS hidden_chats (
                 user_id INTEGER NOT NULL,
                 other_user_id INTEGER NOT NULL,
