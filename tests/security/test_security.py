@@ -72,6 +72,22 @@ class SecurityTests(unittest.TestCase):
         second = self.csrf_token()
         self.assertEqual(first, second)
 
+    def test_rate_limit_storage_uses_hashed_client_identifier(self):
+        token = self.csrf_token()
+        self.client.post(
+            "/api/write",
+            json={},
+            headers={"X-CSRF-Token": token},
+        )
+
+        with self.connect() as con:
+            client_key = con.execute(
+                "SELECT client_key FROM security_rate_limit_events LIMIT 1"
+            ).fetchone()[0]
+
+        self.assertEqual(len(client_key), 64)
+        self.assertNotEqual(client_key, "127.0.0.1")
+
 
 if __name__ == "__main__":
     unittest.main()
