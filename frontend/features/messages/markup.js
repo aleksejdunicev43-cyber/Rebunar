@@ -1,4 +1,3 @@
-
 function renderReactionChips(message) {
   const groups = Array.isArray(message.reactions) ? message.reactions : [];
   if (!groups.length) return '';
@@ -8,18 +7,15 @@ function renderReactionChips(message) {
   }).join('') + '</div>';
 }
 
-
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 })[char]);
-
 
 function renderTextWithLinks(value) {
   return escapeHTML(value).replace(/(https?:\/\/[^\s<]+)/g, url =>
     `<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`
   );
 }
-
 
 function pollMarkup(poll) {
   if (!poll) return '';
@@ -50,12 +46,6 @@ function pollMarkup(poll) {
   `;
 }
 
-let messageHoldTimer = null;
-let messageHoldState = null;
-let messageSelectionActive = false;
-let suppressMessageClickFor = null;
-
-}
 function renderReplyQuote(reply) {
   if (!reply?.id) return '';
   const preview = reply.image_url
@@ -66,4 +56,3 @@ function renderReplyQuote(reply) {
     '<strong>' + escapeHTML(reply.display_name || 'Пользователь') + '</strong>' + preview +
     '</span></button>';
 }
-
