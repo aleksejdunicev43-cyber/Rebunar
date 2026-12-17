@@ -611,6 +611,11 @@ function openPollCreator() {
   outletRef?.querySelector('[data-conversation]')?.append(overlay);
   overlay.querySelector('[name="question"]')?.focus();
 }
+
+let messageHoldTimer = null;
+let messageHoldState = null;
+let messageSelectionActive = false;
+let suppressMessageClickFor = null;
 function selectedMessageRows() {
   return Array.from(outletRef?.querySelectorAll('.message-row.is-message-selected, .messages-favorite-row.is-message-selected') || []);
 }
@@ -676,6 +681,7 @@ function toggleMessageSelection(row) {
   row.classList.toggle('is-message-selected');
   if (!selectedMessageRows().length) { exitMessageSelection(); return; }
   updateMessageSelectionToolbar();
+}
 function renderComposerReplyPreview() {
   const form = outletRef?.querySelector('[data-send-form]');
   if (!form) return;
