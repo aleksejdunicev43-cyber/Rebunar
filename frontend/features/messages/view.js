@@ -1,5 +1,6 @@
 import './native-gallery.js';
 import { createCameraController } from './camera.js';
+import { createVoiceInputController } from './voice-input.js';
 import { openImageViewer } from './image-viewer.js';
 import { escapeHTML, renderReactionChips, renderTextWithLinks, pollMarkup, renderReplyQuote, renderChatListMarkup, renderMessageMarkup, renderFavoriteNoteMarkup } from './markup.js';
 import { getUser } from '../auth/session.js';
@@ -49,7 +50,6 @@ let refreshTimer = null;
 let screenToken = 0;
 let conversationToken = 0;
 let screenController = null;
-let voiceRecognition = null;
 let mediaRecorder = null;
 let voiceChunks = [];
 let voiceStream = null;
@@ -63,6 +63,11 @@ const MAX_VOICE_RECORDING_SECONDS = 10 * 60;
 const cameraController = createCameraController({
   getOutlet: () => outletRef,
   getChatKind: () => activeChat?.kind,
+  showStatus
+});
+
+const voiceInputController = createVoiceInputController({
+  getOutlet: () => outletRef,
   showStatus
 });
 
@@ -119,53 +124,6 @@ function updateComposerAction(form) {
   send.hidden = !hasText;
 }
 
-function stopVoiceInput() {
-  if (!voiceRecognition) return;
-  const current = voiceRecognition;
-  voiceRecognition = null;
-  try { current.stop(); } catch {}
-  outletRef?.querySelector('[data-note-form] [data-voice-input]')?.classList.remove('is-listening');
-}
-function toggleFavoriteVoiceInput(button) {
-  if (voiceRecognition) {
-    stopVoiceInput();
-    return;
-  }
-  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!Recognition) {
-    showStatus(outletRef?.querySelector('[data-message-list]'), 'Голосовой ввод не поддерживается этим браузером.');
-    return;
-  }
-  const form = button.closest('[data-note-form]');
-  const input = form?.querySelector('textarea[name="text"]');
-  if (!input) return;
-  const recognition = new Recognition();
-  recognition.lang = 'ru-RU';
-  recognition.interimResults = false;
-  recognition.continuous = false;
-  voiceRecognition = recognition;
-  button.classList.add('is-listening');
-  recognition.onresult = event => {
-    const transcript = Array.from(event.results || []).slice(event.resultIndex || 0)
-      .map(result => result[0]?.transcript || '').join(' ').trim();
-    if (transcript) {
-      input.value = input.value.trim() ? input.value.trim() + ' ' + transcript : transcript;
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-      input.focus();
-    }
-  };
-  recognition.onerror = () => showStatus(outletRef?.querySelector('[data-message-list]'), 'Не удалось распознать речь. Проверь разрешение на микрофон.');
-  recognition.onend = () => {
-    if (voiceRecognition === recognition) voiceRecognition = null;
-    button.classList.remove('is-listening');
-  };
-  try { recognition.start(); }
-  catch {
-    voiceRecognition = null;
-    button.classList.remove('is-listening');
-    showStatus(outletRef?.querySelector('[data-message-list]'), 'Не удалось включить голосовой ввод.');
-  }
-}
 function formatVoiceTime(totalSeconds) {
   const seconds = Math.max(0, Math.floor(totalSeconds));
   return String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
@@ -680,7 +638,7 @@ async function openChat(user) {
   clearReplyTarget();
   currentMessagesById = new Map();
   exitMessageSelection();
-  stopVoiceInput();
+  voiceInputController.stop();
   stopVoiceRecording(false);
   activeChat = user;
   renderChatList(outletRef?.querySelector('[data-chat-search]')?.value || '');
@@ -1061,7 +1019,7 @@ export function renderMessagesScreen(outlet, params = {}) {
     }
     const favoriteMic = event.target.closest('[data-voice-input]');
     if (favoriteMic && activeChat?.kind === 'favorite') {
-      toggleFavoriteVoiceInput(favoriteMic);
+      voiceInputController.toggle(favoriteMic);
       return;
     }
     const deleteChatButton = event.target.closest('[data-delete-chat]');
