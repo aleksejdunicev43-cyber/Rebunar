@@ -112,3 +112,44 @@ export function renderChatListMarkup({ chats, notes, activeChat, filter, getChat
     '<div class="messages-status">Пока нет переписок</div>'
   ));
 }
+
+
+export function renderMessageMarkup({ message, myId, getUser, avatarMarkup }) {
+  const isOwn = Number(message.sender_id) === myId;
+  // Для своих сообщений используем актуальную сессию: серверная история
+  // может содержать старый снимок профиля, если аватар/рамка менялись позже.
+  const profile = (isOwn ? getUser() : null) || message;
+  const avatar = avatarMarkup(profile, { size: 'message' });
+
+  return `
+    <div class="message-row ${isOwn ? 'is-own' : 'is-incoming'}" data-message-pressable data-message-id="${Number(message.id)}">
+      ${avatar}
+      <div class="message-content">
+        <div class="messages-bubble">
+          ${renderReplyQuote(message.reply_to)}
+          ${message.image_url ? `<a class="message-image-link" href="${escapeHTML(message.image_url)}" target="_blank" rel="noopener"><img class="message-image" src="${escapeHTML(message.image_url)}" alt="Фотография" loading="lazy"></a>` : ''}
+          ${message.audio_url ? `<audio class="message-audio" controls preload="metadata" src="${escapeHTML(message.audio_url)}"></audio>` : ''}
+          ${message.video_url ? `<video class="message-video" controls playsinline preload="metadata" src="${escapeHTML(message.video_url)}"></video>` : ''}
+          ${message.poll ? pollMarkup(message.poll) : ''}
+          ${message.text && message.text !== '[Фото]' && message.text !== '[Видео]' ? `<div class="message-text">${renderTextWithLinks(message.text)}</div>` : ''}
+          ${renderReactionChips(message)}
+        </div>
+        <time class="message-time">${escapeHTML(message.created_at || '')}</time>
+      </div>
+    </div>
+  `;
+}
+
+export function renderFavoriteNoteMarkup(note) {
+  return `
+    <div class="messages-favorite-row" data-note-pressable data-message-id="${Number(note.id)}">
+      <article class="messages-favorite-note">
+        ${note.image_url ? `<img class="messages-favorite-image" src="${escapeHTML(note.image_url)}" alt="Сохранённое фото" loading="lazy">` : ''}
+        ${note.text && note.text !== '[Фото]' ? `<p>${renderTextWithLinks(note.text)}</p>` : ''}
+        <div class="messages-favorite-note-footer">
+          <time>${escapeHTML(note.created_at || '')}</time>
+        </div>
+      </article>
+    </div>
+  `;
+}
