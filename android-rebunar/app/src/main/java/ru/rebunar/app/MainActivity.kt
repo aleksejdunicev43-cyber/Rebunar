@@ -91,10 +91,18 @@ class MainActivity : Activity() {
             val uri = (getSystemService(DOWNLOAD_SERVICE) as DownloadManager).getUriForDownloadedFile(updateDownloadId)
             if (uri == null) {
                 android.widget.Toast.makeText(this@MainActivity, "Не удалось скачать обновление.", android.widget.Toast.LENGTH_LONG).show()
-            } else if (verifyDownloadedUpdate(uri)) {
-                installDownloadedUpdate(uri)
             } else {
-                android.widget.Toast.makeText(this@MainActivity, "Подпись APK не совпадает с установленной версией. Установка отменена.", android.widget.Toast.LENGTH_LONG).show()
+                Thread {
+                    val verified = verifyDownloadedUpdate(uri)
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
+                        if (verified) {
+                            installDownloadedUpdate(uri)
+                        } else {
+                            android.widget.Toast.makeText(this@MainActivity, "Подпись APK не совпадает с установленной версией. Установка отменена.", android.widget.Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }.start()
             }
         }
     }
