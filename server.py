@@ -1,3 +1,5 @@
+import os
+from datetime import timedelta
 from flask import Flask, request, jsonify, send_from_directory, session
 import sqlite3
 import hashlib
@@ -12,18 +14,36 @@ from io import BytesIO
 import warnings
 from PIL import Image, ImageOps, UnidentifiedImageError
 
+from security import init_security_tables, register_security
+
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 64 * 1024 * 1024
 KEY_FILE = Path(__file__).resolve().parent / ".secret_key"
-if not KEY_FILE.exists():
-    import secrets
-    KEY_FILE.write_text(secrets.token_hex(32))
-app.secret_key = KEY_FILE.read_text().strip()
+secret_key = os.environ.get("REBUNAR_SECRET_KEY", "").strip()
+if not secret_key:
+    if not KEY_FILE.exists():
+        import secrets
+        KEY_FILE.write_text(secrets.token_hex(32))
+    secret_key = KEY_FILE.read_text().strip()
+    try:
+        KEY_FILE.chmod(0o600)
+    except OSError:
+        app.logger.warning("Could not restrict permissions on .secret_key")
+app.secret_key = secret_key
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SECURE=os.environ.get("REBUNAR_COOKIE_SECURE", "1") != "0",
+    SESSION_COOKIE_SAMESITE="Lax",
+    PERMANENT_SESSION_LIFETIME=timedelta(days=7),
+)
 BASE = Path(__file__).resolve().parent
 DB = BASE / "rebunar.db"
 
 def connect():
     return sqlite3.connect(DB)
+
+
+register_security(app, connect)
 
 
 from metrics_routes import register_metrics_routes
@@ -300,6 +320,9 @@ def init_db():
         columns = [row[1] for row in con.execute("PRAGMA table_info(posts)")]
         if "user_id" not in columns:
             con.execute("ALTER TABLE posts ADD COLUMN user_id INTEGER")
+
+    init_security_tables(connect)
+
 
 READER_STORAGE = BASE.parent / "reader_uploads"
 
@@ -819,8 +842,8 @@ def register():
     username = str(data.get("username", "")).strip()[:50]
     password = str(data.get("password", ""))
 
-    if len(username) < 3 or len(password) < 4:
-        return jsonify({"error": "Логин минимум 3 символа, пароль минимум 4"}), 400
+    if len(username) < 3 or len(password) < 8 or len(password) > 128:
+        return jsonify({"error": "Логин минимум 3 символа, пароль от 8 до 128 символов"}), 400
 
     password_hash = generate_password_hash(password)
 
@@ -882,8 +905,10 @@ def login():
     if not ok:
         return jsonify({"error": "Неверный логин или пароль"}), 401
 
+    session.clear()
     session["user_id"] = user["id"]
     session["username"] = user["username"]
+    session.permanent = True
 
     return jsonify({
         "id": user["id"],
@@ -904,9 +929,9 @@ def change_password():
     current_password = str(data.get("current_password", ""))
     new_password = str(data.get("new_password", ""))
 
-    if len(new_password) < 4:
+    if len(new_password) < 8 or len(new_password) > 128:
         return jsonify({
-            "error": "Новый пароль должен содержать минимум 4 символа"
+            "error": "Новый пароль должен содержать от 8 до 128 символов"
         }), 400
 
     with connect() as con:
