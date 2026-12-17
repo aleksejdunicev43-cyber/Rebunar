@@ -1,8 +1,9 @@
 import { updateProfile } from './api.js';
 import { setUser } from '../auth/session.js';
 import { openAvatarEditor } from './avatar-editor.js';
+import { escapeHTML } from './dom.js';
 
-export function openProfileEditor(container, user, onLogout) {
+export function openProfileEditorModule(container, user, onLogout, renderProfileScreen) {
   const overlay = document.createElement('div');
   overlay.className = 'profile-editor-overlay';
 
