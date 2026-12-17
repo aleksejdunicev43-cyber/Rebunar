@@ -73,6 +73,7 @@ jobs:
           test -s rebunar_avatar.png
           python - <<'PY'
           from pathlib import Path
+          import json
           import os
           import re
           is_preview = os.environ.get("GITHUB_EVENT_NAME") == "pull_request"
