@@ -11,6 +11,7 @@ import { openProfileInfo } from './info.js';
 import { openAvatarEditor } from './avatar-editor.js';
 import { openProfileCustomization } from './customization.js';
 import { openProfileEditorModule } from './editor.js';
+export { openCreatorChoice } from './creator-choice.js';
 
 
 export function renderProfileScreen(container, user, onLogout) {
