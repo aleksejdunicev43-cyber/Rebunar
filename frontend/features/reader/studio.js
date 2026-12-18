@@ -251,21 +251,24 @@ async function loadStudioWorks(list,panel,refreshLanding) {
       }
       if (
         work.category === 'novel' &&
-        work.title.trim().toLocaleLowerCase() === 'когда тьма пробуждается' &&
-        !studioChapters.some(chapter => chapter.chapter_number === 2)
+        work.title.trim().toLocaleLowerCase() === 'когда тьма пробуждается'
       ) {
-        actions.append(button('Импортировать главу 2 из проекта','reader-secondary-button',async event => {
-          const importButton = event?.currentTarget;
-          if (importButton) importButton.disabled = true;
-          try {
-            const imported = await api.post('/reader/works/'+work.id+'/import-project-chapter',{chapter_number:2});
-            window.alert('Глава '+imported.chapter_number+' «'+imported.title+'» импортирована как черновик. Проверь текст перед публикацией.');
-            await loadStudioWorks(list,panel,refreshLanding);
-          } catch(error) {
-            window.alert(error.message);
-            if (importButton) importButton.disabled = false;
-          }
-        }));
+        [2,3,4]
+          .filter(chapterNumber => !studioChapters.some(chapter => chapter.chapter_number === chapterNumber))
+          .forEach(chapterNumber => {
+            actions.append(button('Импортировать главу '+chapterNumber+' из проекта','reader-secondary-button',async event => {
+              const importButton = event?.currentTarget;
+              if (importButton) importButton.disabled = true;
+              try {
+                const imported = await api.post('/reader/works/'+work.id+'/import-project-chapter',{chapter_number:chapterNumber});
+                window.alert('Глава '+imported.chapter_number+' «'+imported.title+'» импортирована как черновик. Проверь текст перед публикацией.');
+                await loadStudioWorks(list,panel,refreshLanding);
+              } catch(error) {
+                window.alert(error.message);
+                if (importButton) importButton.disabled = false;
+              }
+            }));
+          });
       }
       if (work.status === 'draft') {
         const publishWork = button('Опубликовать произведение','reader-primary-button',async () => {
