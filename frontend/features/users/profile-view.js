@@ -45,22 +45,12 @@ export async function renderUserProfileScreen(container, params = {}) {
           </div>
           ${user.is_me
             ? '<div class="public-profile-self">Это ваш профиль</div>'
-            : '<button type="button" class="public-profile-message" data-write-message>✉ Написать в чат</button>'}
+            : '<p class="public-profile-self public-profile-messaging-unavailable">Личные сообщения пока не запущены.</p>'}
         </article>
       </section>
     `;
 
     container.querySelector('[data-back-users]')?.addEventListener('click', () => navigate('users'));
-    container.querySelector('[data-write-message]')?.addEventListener('click', () => {
-      navigate('messages', {
-        userId: Number(user.id),
-        user: {
-          display_name: user.display_name || user.username,
-          username: user.username,
-          avatar: user.avatar || '',
-        }
-      });
-    });
   } catch (error) {
     container.innerHTML = `
       <section class="screen public-profile-screen">
