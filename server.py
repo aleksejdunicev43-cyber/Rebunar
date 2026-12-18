@@ -1363,7 +1363,7 @@ def logout():
 
 from message_routes import register_message_routes
 
-register_message_routes(app, connect, BASE, get_messages_time_column)
+register_message_routes(app, lambda: connect(), BASE, get_messages_time_column)
 
 
 
