@@ -14,6 +14,8 @@ const report = {
   pageErrors: [],
   consoleErrors: [],
   httpErrors: [],
+  presenceResponses: [],
+  presenceHeartbeat: null,
   authenticated: false,
   notes: [],
 };
@@ -26,6 +28,12 @@ const context = await browser.newContext({
   hasTouch: true,
 });
 const page = await context.newPage();
+
+page.on('response', response => {
+  if (response.url().includes('/api/presence/heartbeat')) {
+    report.presenceResponses.push({ status: response.status(), method: response.request().method() });
+  }
+});
 
 page.on('pageerror', error => report.pageErrors.push({ message: error.message, stack: error.stack || null }));
 page.on('response', async response => {
@@ -96,7 +104,14 @@ try {
     await page.locator('.auth-submit').click();
     await page.waitForSelector('.app-shell', { timeout: 30000 });
     report.authenticated = true;
-    await page.waitForTimeout(1500);
+    await page.waitForTimeout(1800);
+    report.presenceHeartbeat = {
+      statuses: report.presenceResponses.map(item => item.status),
+      succeeded: report.presenceResponses.some(item => item.status >= 200 && item.status < 300),
+    };
+    if (!report.presenceHeartbeat.succeeded) {
+      throw new Error('Presence heartbeat did not succeed after CSRF token refresh: ' + JSON.stringify(report.presenceHeartbeat));
+    }
 
     // Install a synthetic wallpaper in this isolated test browser so the
     // production test verifies the real persisted-image rendering path.
