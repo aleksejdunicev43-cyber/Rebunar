@@ -1,0 +1,285 @@
+# Rebunar product and button audit
+
+Audit date: 2026-12-19  
+Audited revision: `a70a8bdaacf63cd329baa039e34cd860381e9a58` (after PR #344 was merged).  
+Scope: current Vite application served at `/new`, its frontend modules, connected Flask route modules, existing tests, and the navigation/route registration. This is a source-level audit. A control is marked **implemented in code** when its handler and API path exist; this is not a claim that the live production interaction was manually exercised. Production/browser verification is tracked separately below.
+
+## Status vocabulary
+
+- **Implemented in code** — handler and corresponding API/local action are present; automated coverage may still be incomplete.
+- **Partial / placeholder** — some UI or behavior exists, but the promised user outcome is not implemented.
+- **Hidden / deferred** — route/module remains in the application but should not be a public destination yet.
+- **Risk / defect** — behavior conflicts with the approved product direction or creates a correctness, safety, or usability concern.
+- **Runtime check required** — source inspection cannot establish real production behavior.
+
+## Executive summary
+
+| Area | Source-level status | Decision |
+|---|---|---|
+| Authentication | Login/register handlers exist; registration accepts a 4-character password in the UI | Keep; verify end-to-end and strengthen password policy consistently |
+| Home | Personal workspace, wallpaper editor, app dock and layout persistence; no discovery feed | Keep as shell, redesign content around discovery and continue reading |
+| Reader catalog | Published novel/webtoon catalog, client-side search, detail, chapters, library | Core; improve metadata, filters and robust reader controls |
+| Reader studio | Drafts, cover upload, chapters, previews, publish/delete, webtoon page manager | Core; test full lifecycle and recovery from partial uploads |
+| Communities | Posts, group list, join/leave, owner edit/delete | Core; add moderation, pagination and real community detail/management |
+| Profile | Avatar, cover, display-name/bio editor, customization entry, settings/info/logout | Keep; avatar/frame catalog is placeholder; privacy controls missing |
+| Users | Search, pagination, public profiles, online indicator | Secondary; keep but don't make primary |
+| Messages | Large private messenger implementation with media, voice, location, polls, reactions, contacts and deletion | Defer public exposure; remove accidental entry points, do not delete data/backend |
+| Favorites | Note composer and attachment UI, but save is not persistent | Hide/defer; merge intended saved works into Reader library |
+| Store | Two external web-app shortcuts (Pinterest and ChatGPT), local install shortcut | Deprioritize; not a Rebunar marketplace |
+| Search, notifications, mail, creator hub, game studio | Honest placeholders | Keep routes only if needed; don't expose as product destinations |
+| Statistics | Account totals/history and embedded user directory | Internal/admin-only decision needed; verify access policy |
+
+## Navigation and routing audit
+
+| Control / route | Current behavior in source | Status | Decision |
+|---|---|---|---|
+| Header Rebunar wordmark | Static branding; not a home navigation button | Partial | Make brand/logo return to Home, or clearly keep as static wordmark |
+| Header avatar | Routes to own profile; avatar updates on auth changes | Implemented in code | Keep |
+| Sidebar Home | Routes to `home` | Implemented in code | Keep |
+| Sidebar Reader | Routes to `reader` | Implemented in code | Keep |
+| Sidebar Communities | Routes to `communities` | Implemented in code | Keep |
+| Sidebar Users | Routes to `users` | Implemented in code | Keep as secondary |
+| Mobile Home / Reader / Communities | Same routes as desktop | Implemented in code | Keep |
+| Mobile “Ещё” | Opens a menu containing Users; closes after route selection/outside click | Implemented in code | Keep; verify small-screen layout |
+| Home dock “Чаты” | Routes to `messages` despite messages being deferred and removed from primary navigation | **Risk / defect** | Remove this public shortcut before any public launch; preserve route and data |
+| Home dock “Поиск” | Routes to a placeholder search screen | **Risk / defect** | Hide until unified search is functional |
+| Home dock “Избранное” | Routes to non-persistent notes placeholder | **Risk / defect** | Hide until a persistent saved-items model exists |
+| Home dock “Главная” / “Профиль” | Routes to Home/Profile | Implemented in code | Keep |
+| Direct hash routes | Router registers Store, Messages, Favorites, Creators, Mail, Search, Notifications, Composer, Settings, Statistics, Users and user profile | Hidden / deferred | Review direct access and authorization; hidden navigation is not access control |
+| Browser back/forward | Router handles popstate and restores registered routes | Runtime check required | Test on Android WebView and browser, including nested work/chapter screens |
+
+## Authentication
+
+| Control / function | Current behavior | Status | Required work |
+|---|---|---|---|
+| Login form | Calls login, then fetches current user, sets session state and enters app | Implemented in code | Test correct/incorrect credentials, expired session and slow network |
+| Register/login switch | Re-renders form in selected mode | Implemented in code | Keep |
+| Register button | Creates account, then logs in and fetches user | Implemented in code | Test duplicate username, invalid input and interrupted registration |
+| Password field | UI minimum is 4 characters | **Risk / defect** | Align UI and backend with stronger password policy; test legacy password migration |
+| Password recovery | No recovery control in current auth screen | Missing | Add secure recovery only when email/identity verification is supported |
+| Logout | Stops presence, logs out, disconnects Matrix, clears local user and returns to auth | Implemented in code | Test failure and session invalidation on server |
+
+## Home workspace
+
+| Control / function | Current behavior | Status | Required work |
+|---|---|---|---|
+| Wallpaper picker | Selects image and opens crop editor | Implemented in code | Test image types, large files and Android picker |
+| Crop drag / pinch zoom | Pointer-based positioning and pinch zoom | Implemented in code | Test touch gestures on real Android devices |
+| Rotate left/right | Rotates preview and exported image | Implemented in code | Test portrait/landscape and repeated rotations |
+| Zoom +/- | Changes crop zoom within bounds | Implemented in code | Keep |
+| Reset | Resets zoom, rotation and offsets | Implemented in code | Keep |
+| Cancel / Apply | Cancels or exports JPEG crop | Implemented in code | Test canvas failure and interrupted upload |
+| Wallpaper persistence | Stores locally and can sync account wallpaper; server supports upload/delete/settings | Implemented in code | Add explicit remove/reset UI verification; test cross-device sync |
+| App launcher pages/dots | Supports page switching and up to 10 pages | Implemented in code | Verify empty pages and restored layout |
+| Drag app icons | Long-press drag, page-edge movement, reorder and trash handling are implemented | Runtime check required | Test touch, mouse, drag cancellation and accessibility |
+| Dock shortcuts | Includes Home, Messages, Search, Favorites and Profile | **Risk / defect** | Align dock with approved product navigation; remove Messages/Search/Favorites shortcuts for now |
+| Store app install | Saves Pinterest/ChatGPT shortcut locally and dispatches home-app-added event | Partial | Label accurately as external web shortcuts, not native app installation |
+| Home content feed | No actual recommended works, new chapters or community feed is rendered in current home module | Missing core value | Build discovery feed: continue reading, new chapters, selected works, community posts |
+
+## Reader
+
+| Control / function | Current behavior | Status | Required work |
+|---|---|---|---|
+| Novels tab | Loads published novel catalog | Implemented in code | Add genre/status filters and sorting |
+| Webtoons tab | Loads published webtoon catalog | Implemented in code | Add genre/status filters and sorting |
+| My Library | Loads current user's saved published works | Implemented in code | Add categories/status and empty/loading/error tests |
+| Catalog search | Filters currently loaded catalog cards by title, author and description in browser | Partial | Add server-side search/pagination; current API limit is 100 |
+| Work card | Opens work detail | Implemented in code | Ensure missing cover/metadata states are clear |
+| Work detail | Shows title, author, cover, description and chapter list | Implemented in code | Show genres, status, chapter count and last update |
+| Description / Chapters tabs | Switches detail content | Implemented in code | Keep |
+| Add/remove from library | Calls authenticated add/delete endpoints and updates button state | Implemented in code | Test unauthenticated, repeated click and deleted/unpublished work |
+| Similar works | Shows up to four other works from the same category response; not relevance-ranked | Partial | Rename to “Other works” or implement actual similarity |
+| Chapter list | Opens published chapter | Implemented in code | Test navigation and chapter order |
+| Reader chapter list drawer | Opens list of chapters and indicates read/favorite status | Partial | Add previous/next controls and ensure status can be changed |
+| Novel reading | Displays chapter text | Implemented in code | Add font size, line spacing and theme controls |
+| Webtoon reading | Public chapter API returns ordered page image URLs | Implemented in code | Verify lazy loading, image failures, long-page performance and position restore |
+| Reading progress | Backend stores per-user read/favorite flags; reader UI currently reads progress but visible controls to update it are not confirmed in inspected code | Partial | Wire explicit mark-read/favorite and persist scroll/position; test user isolation |
+| Studio entry | Available from Reader studio mode and settings creator action | Implemented in code | Keep one canonical entry; remove duplicate creator placeholder |
+| Create work draft | Creates novel/webtoon draft; optional cover upload; upload failure leaves draft available | Implemented in code | Test upload interruption and retry |
+| Edit work | Saves title and description | Implemented in code | Keep |
+| Upload/replace cover | Uses Reader media upload endpoint | Implemented in code | Test file validation, size limit and cleanup |
+| Create novel chapter | Saves title and text as draft | Implemented in code | Add autosave/unsaved-change warning later |
+| Create webtoon chapter | Creates draft, uploads multiple pages sorted by filename and previews saved pages | Implemented in code | Test partial upload retry and duplicate prevention |
+| Chapter preview | Loads saved draft content/pages before publishing | Implemented in code | Keep |
+| Publish chapter | Calls publish endpoint; webtoon publishing disabled with zero pages | Implemented in code | Verify all publication preconditions server-side |
+| Publish work | Disabled until cover and at least one published chapter exist | Implemented in code | Verify server-side preconditions and status transitions |
+| Import project chapters 2–4 | Available only for project novel “Когда тьма пробуждается”; imports as drafts | Implemented in code | Keep as one-time migration helper; remove after content migration is complete |
+| Delete chapter/work | Confirmation dialog then delete endpoint | Implemented in code | Keep confirmation; test media cleanup and recovery policy |
+| Webtoon page add | Multi-file upload to current chapter | Implemented in code | Test partial upload and unsupported files |
+| Move page up/down | Sends complete page ID order to backend | Implemented in code | Test first/last page and concurrent edits |
+| Replace page | Uploads replacement for selected page | Implemented in code | Test orphan cleanup on rejected upload |
+| Delete page | Confirmation; disabled when only one page remains | Implemented in code | Verify intended minimum-one-page rule |
+| Page ownership | Server joins page→chapter→work and checks author ownership; PR #344 adds regression tests for foreign page list/add/replace/delete/reorder | Implemented + regression tests | Keep tests in CI |
+
+## Communities
+
+| Control / function | Current behavior | Status | Required work |
+|---|---|---|---|
+| All posts tab | Loads `/api/posts` and communities | Implemented in code | Add pagination; API currently returns latest 100 |
+| Communities tab | Displays group cards | Partial | Add community detail page, rules, member list and management |
+| Publish toggle | Opens/closes post composer | Implemented in code | Keep |
+| Title/text fields | Accept up to 200/10,000 characters | Implemented in code | Add richer post composition only after basic reliability |
+| Community selector | Publishes to general feed or selected community | Implemented in code | Verify membership/permission policy server-side |
+| Publish | Authenticated POST; clears composer and reloads feed | Implemented in code | Test guest state, duplicate submit and server error |
+| Retry | Retries failed feed load | Implemented in code | Keep |
+| Open feed | Opens selected community feed | Partial | Verify correct slug filter and add actual community detail |
+| First post CTA | Opens composer | Implemented in code | Keep |
+| Edit own post | Opens inline edit form | Implemented in code | Keep; verify ownership checks |
+| Save edit | PUTs title/text and refreshes feed | Implemented in code | Keep; test empty/long content |
+| Cancel edit | Hides edit form | Implemented in code | Keep |
+| Delete own post | DELETE after confirmation | Implemented in code | Keep; add moderation/admin policy |
+| Join/leave | Membership endpoint and dynamic button label exist | Implemented in code | Test membership counts, repeat clicks and authorization |
+| Support author | Disabled “скоро” button | Placeholder | Remove from visible UI until payments exist |
+| Comments/replies/reactions | Not present in inspected community post UI/API | Missing | Core social follow-up; implement comments before expanding private messaging |
+| Report/block/moderation | No complete user-facing moderation workflow confirmed | Missing | Required before open community launch |
+
+## Profile and account settings
+
+| Control / function | Current behavior | Status | Required work |
+|---|---|---|---|
+| Avatar button | Opens image selection/editor | Implemented in code | Test crop, upload failure and file limits |
+| Avatar editor zoom/drag | Pointer drag and zoom slider; saves processed 512px JPEG | Implemented in code | Test touch/accessibility |
+| Profile cover | Uploads JPEG/PNG/WebP up to 5 MB | Implemented in code | Add explicit replace/remove flow and test old file cleanup |
+| “Оформление” | Opens customization modal | Partial | Keep only working features visible |
+| Avatars tab | Shows “каталог скоро появится” | Placeholder | Hide tab or implement catalog |
+| Frames tab | Shows “рамки скоро появятся” | Placeholder | Hide tab or implement catalog |
+| Backgrounds tab | Allows selecting/uploading profile cover as background | Implemented in code | Rename clearly to “Обложка профиля”; avoid duplicate upload concepts |
+| Settings button | Opens Settings route | Implemented in code | Keep |
+| Info button | Opens informational modal with close/understood controls | Implemented in code | Verify all copy is current |
+| Users button | Opens Users directory | Implemented in code | Keep as secondary |
+| Profile editor | Edits display name, username and bio | Implemented in code | Verify validation, username uniqueness and refresh after save |
+| Logout | Ends session and returns to auth | Implemented in code | Keep |
+| Settings → Creator cabinet | Opens creator-choice dialog; real author studio is in Reader | Partial / duplicate | Replace with direct Reader Studio link; remove game-creation branch from public product |
+| Settings → Edit profile | Opens profile editor | Implemented in code | Keep |
+| Settings → Security | Password change dialog | Implemented in code | Raise minimum password length and test rate limiting |
+| Settings → Privacy | Disabled “скоро” row | Placeholder | Implement privacy controls before public growth |
+| Settings → Notifications | Disabled “скоро” row | Placeholder | Implement only when real notifications exist |
+| Settings → Help | Disabled “скоро” row | Placeholder | Add support/help route before open launch |
+| Settings → Matrix/E2EE | Separate Matrix account linking and unlinking | Partial / potentially misleading copy | Keep hidden until messaging decision; revise text so it does not imply public Rebunar DMs are launched |
+| Settings → Statistics | Opens platform totals/history and user directory | Implemented in code | Restrict to owner/admin or remove public exposure; verify API authorization |
+
+## Users directory and public profiles
+
+| Control / function | Current behavior | Status | Required work |
+|---|---|---|---|
+| Search input | Searches username/display name with 250ms debounce | Implemented in code | Test Cyrillic, @prefix, empty query and race conditions |
+| Clear search | Clears query and reloads page one | Implemented in code | Keep |
+| Previous/next | Server pagination, 20 per page | Implemented in code | Keep; test boundaries |
+| User card | Opens public profile on click or Enter/Space | Implemented in code | Keep; test accessibility |
+| Online status | Displays online/participant label from API data | Runtime check required | Confirm presence accuracy and privacy setting |
+| Public profile | Separate route and view exists | Runtime check required | Audit each field, follow action and privacy exposure separately |
+
+## Messages — deferred, not deleted
+
+The repository still contains a substantial direct-messaging implementation. It must not be treated as removed merely because the main navigation no longer links to it.
+
+| Control / function | Current behavior in source | Status | Decision |
+|---|---|---|---|
+| Chat list and chat search | Chat list/history and user search API exist | Hidden / deferred | Do not expose before legal, moderation and retention review |
+| Text send/reply | Send endpoint supports text and reply target | Hidden / deferred | Preserve data and backend; no public shortcut |
+| Load older messages | Cursor pagination API and UI control exist | Hidden / deferred | Keep regression tests |
+| Message selection | Reply, forward, delete selection toolbar | Hidden / deferred | Audit exact semantics before any future launch |
+| Delete for me / everyone | Backend delete scope support exists | Hidden / deferred | Review retention and user expectations |
+| Image upload/gallery/camera | Separate controllers and upload endpoints | Hidden / deferred | Review Android permissions and file validation |
+| Audio/voice | Audio upload, recorder and voice-input controllers | Hidden / deferred | Defer |
+| Video upload | Upload API exists | Hidden / deferred | Defer |
+| Poll creation/voting | Poll creator and vote endpoints exist | Hidden / deferred | Defer |
+| Reactions | Reaction controller and API exist | Hidden / deferred | Could later reuse a limited reaction model in public content |
+| Contact picker | Android bridge inserts selected contact details into composer | Risk / privacy-sensitive | Do not enable by default; review/remove contacts permission and bridge if chat is not launched |
+| Location sharing | Location-sharing controller exists | Risk / privacy-sensitive | Do not expose; location is not needed for core Rebunar |
+| Self notes / favorite notes | Private self-message endpoints and image upload exist | Partial | Decide whether to replace with saved-items/notes feature |
+| Hide chat | API hides chat for current user | Hidden / deferred | Verify it does not imply deletion for both parties |
+
+## Favorites, Store and placeholder sections
+
+| Control / function | Current behavior | Status | Decision |
+|---|---|---|---|
+| Favorites text area | Accepts a note in UI | Placeholder | Do not present as save feature |
+| Attach image | Selects file and displays filename only; does not upload/save | Placeholder | Remove until persistent storage exists |
+| Add link | Changes placeholder text only | Placeholder | Fold into saved links later |
+| Add code | Changes placeholder text only | Placeholder | Fold into saved snippets only if real use case |
+| Favorites Save | Reports that storage will be connected later; does not persist | **Broken promise / defect** | Hide route from dock; implement persistent saved items or retire screen |
+| Store search | Filters two hardcoded external apps | Implemented in code | Deprioritize |
+| Store categories | Filters Pinterest/ChatGPT into Ideas/Photo/AI | Partial | Categories are not meaningful for a two-item catalog |
+| Store app detail | Shows static descriptions and official-site destination | Implemented in code | Label as external shortcuts |
+| Install | Saves local shortcut; does not install native application | Partial | Rename to “Добавить ярлык” |
+| Creators hub | Static future plan for comics/animation/music | Placeholder | Hide; Reader Studio is the actual creator tool |
+| Game studio | Static future plan | Placeholder | Remove from public product roadmap for current launch |
+| Search page | Static description and link to Users | Placeholder | Hide until cross-content search exists |
+| Notifications page | Static description and link to Mail | Placeholder | Hide until event pipeline exists |
+| Mail | Static future mailbox description | Placeholder | Defer indefinitely unless a concrete need appears |
+
+## Backend and test coverage
+
+| Domain | Source evidence | Audit conclusion | Next tests |
+|---|---|---|---|
+| Reader public API | Published-only work/chapter queries | Good baseline | Unpublished work/chapter access, media authorization |
+| Reader library | Per-user list/add/remove, published works only | Good baseline | Cross-user isolation and deleted/unpublished behavior |
+| Reader progress | Per-user progress rows; only published chapters accepted for writes | Partial | Cross-user isolation, progress update idempotency, actual UI persistence |
+| Reader Studio | Author ownership filters on work/chapter/page operations | Good baseline | Full CRUD lifecycle and upload rollback |
+| Communities | Authenticated create/edit/delete; owner checks on post edits/deletes | Partial | Membership authorization, pagination, moderation |
+| Messages | Authenticated endpoints, media, pagination, polls and reactions | Sensitive / deferred | Full security and retention audit before launch |
+| Profile media | Upload and cleanup tests exist | Partial | Size/MIME/path tests, old-file cleanup on every edit route |
+| Security | CSRF, headers, rate limit and hashed client identifier tests exist | Good baseline, not complete | Password policy, session revocation, account recovery, abuse tests |
+| Android | Manifest/security config test and CI emulator build | Partial | Real-device WebView, external intents, permissions and offline behavior |
+| Frontend routes | Root/current entry route regression tests exist | Partial | Route-by-route browser smoke tests for all primary flows |
+
+## Critical issues ordered by priority
+
+### P0 — before public invitations
+
+1. Remove Messages, Search and Favorites from the Home dock. The current dock still links to deferred routes even though the sidebar navigation was simplified.
+2. Do not expose the Messages feature publicly. Keep implementation/data intact pending legal, moderation, security and retention review.
+3. Replace the Home workspace-only landing with actual content discovery and “continue reading”.
+4. Fix or hide Favorites: current “Save” action explicitly does not save anything.
+5. Add basic moderation/reporting and clear community rules before opening user-generated communities broadly.
+6. Review public Statistics access and ensure only authorized staff can view platform-level metrics if that is the intended policy.
+7. Align password policy across UI and backend; the current registration screen allows a 4-character password.
+8. Test registration end-to-end in production; previous manual report identified a white screen, so source presence is not enough.
+
+### P1 — core product completeness
+
+1. Finish Reader metadata and filters.
+2. Add working reading progress controls and resume position.
+3. Add comments/replies to works and community posts.
+4. Finish community detail, membership and admin workflows.
+5. Finish profile privacy controls and account recovery.
+6. Verify all image upload/replace/delete failure paths.
+7. Add pagination to feeds and public catalogs.
+
+### P2 — later
+
+1. Reader recommendations and author following.
+2. Notification event pipeline and preferences.
+3. Saved links/media/snippets if users demonstrate need.
+4. Store/monetization and creator support payments.
+5. Optional private messaging only after separate approval and compliance review.
+
+## Manual production verification still required
+
+The following cannot be certified from source code or CI alone:
+
+- Registration and login on the actual production domain.
+- Home wallpaper picker and layout gestures on a physical Android phone.
+- Current production contents of Home, Reader and Communities.
+- Novel chapter navigation and progress restoration.
+- Webtoon image loading on slow mobile internet.
+- Profile avatar/cover update and cross-session persistence.
+- Community create/edit/delete/join/leave in two separate user accounts.
+- Public user profile and online status privacy.
+- Android external links, back navigation, file picker and WebView session persistence.
+- Root legacy route `/` versus current app route `/new`. The root `index.html` is a separate legacy application and has not been exhaustively button-audited here.
+
+## Recommended implementation order after this audit
+
+1. P0 navigation correction (remove dock links to deferred features; do not delete their routes/data).
+2. Fix authentication and production registration white-screen report.
+3. Home discovery feed.
+4. Reader end-to-end quality: metadata, reader controls, progress and author workflow.
+5. Communities: detail, comments, moderation and permissions.
+6. Profile privacy and account lifecycle.
+7. Small closed test with 5–10 people; collect observed failures before adding more features.
+
+## Important limitation
+
+This audit is a code-and-route inventory, not a claim that every control has been clicked in a live browser. Items marked “runtime check required” must be verified against the deployed site and Android APK before being called working. The root legacy frontend is a separate audit task because it still serves a different route and contains a large independent UI.
