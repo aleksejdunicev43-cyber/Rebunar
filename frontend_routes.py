@@ -1,11 +1,11 @@
-from flask import send_from_directory
+from flask import redirect, send_from_directory
 
 
 def register_frontend_routes(app, base):
-    """Register the legacy root page and the built frontend entry points."""
+    """Register the current frontend entry points."""
     @app.get("/")
     def home():
-        return send_from_directory(base, "index.html")
+        return redirect("/new", code=302)
     
     @app.get("/new")
     def new_frontend():
