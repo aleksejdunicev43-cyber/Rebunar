@@ -283,3 +283,73 @@ The following cannot be certified from source code or CI alone:
 ## Important limitation
 
 This audit is a code-and-route inventory, not a claim that every control has been clicked in a live browser. Items marked “runtime check required” must be verified against the deployed site and Android APK before being called working. The root legacy frontend is a separate audit task because it still serves a different route and contains a large independent UI.
+
+
+---
+
+## Follow-up audit: legacy root app, Android shell and repository backlog
+
+Reviewed after the main audit was merged. Current main revision at the start of this follow-up: `b4da7a8ffc454789a118440c5dd0564d38912e94`.
+
+### Separate root application (`/`) — not the canonical `/new` application
+
+The repository still contains a second, legacy interface in root `index.html`, with separate scripts/styles (`rebunar-home.js`, `rebunar.css`, `rebunar-blood.css`). It is not the Vite app loaded by the current Android APK. It has its own controls and behavior and should not be confused with the audited canonical product.
+
+| Legacy control | Source behavior | Status / decision |
+|---|---|---|
+| “Подробнее” | Shows a static alert that the catalog is being populated | Placeholder; do not present as a real catalog action |
+| Legacy “Опубликовать” | Calls `publishPost()` | Runtime check required; inspect implementation and server response |
+| Demo community “Открыть” buttons | Show a demo alert | Placeholder; replace with real community route or retire |
+| “Изменить профиль” / “Сохранить” | Calls legacy profile edit/save functions | Runtime check required; do not assume same data model as /new |
+| “Выйти” / “Войти” / “Зарегистрироваться” | Calls legacy auth functions | Runtime check required; test against current server session |
+| Avatar editor “Отмена” / “Сохранить” | Closes or applies avatar crop | Runtime check required |
+| Sidebar “Главная” | Calls legacy `showScreen('Главная')` | Legacy navigation |
+| Sidebar “Игры” | Calls legacy `showScreen('Игры')` | Out of current product scope; remove from public roadmap |
+| Sidebar “Сообщества” | Calls legacy community screen | Duplicate surface; consolidate with /new |
+| Sidebar “Посты” | Button has no inline handler in inspected markup | Potential dead control; inspect delegated listeners |
+| Sidebar “Профиль” | Calls legacy profile screen | Duplicate surface; consolidate with /new |
+| “ПРИСОЕДИНИТЬСЯ” | No inline handler in inspected markup | Potential dead control; inspect delegated listeners |
+| Second “Опубликовать” | Calls `sbPublishPost()` | Runtime check required |
+| “Редактировать профиль” / “Выйти” | Calls legacy profile/logout handlers | Duplicate surface; consolidate |
+| Community/message switch | “Сообщества” renders community view; “Сообщения” calls legacy message screen | Do not expose private messages until separate product/legal/security review |
+| Community back buttons | No inline handler in inspected markup | Potential delegated behavior; verify |
+| New-chat “+”, close “×”, return “←”, cancel “✕”, add “+”, send “➤” | Legacy message composer controls | Deferred with messages; do not enable by default |
+| Delete note “✕” | Uses `data-delete-note` for delegated deletion | Runtime check required |
+
+The root legacy file contains 92 KB of markup and inline styling. A simple regex inventory cannot prove whether controls without inline handlers are dead: delegated event listeners may implement them. Do not delete the file or redirect `/` until its deployment role, routes and data dependencies are mapped. Treat `/new` as canonical only after verifying the production routing configuration.
+
+### Android APK permissions and native bridges
+
+| Permission / bridge | Purpose found in source | Decision |
+|---|---|---|
+| INTERNET | Required for server/API access | Required |
+| RECORD_AUDIO | WebView audio capture / voice recording | Keep only if voice features are intentionally enabled; otherwise remove after confirming no active feature depends on it |
+| CAMERA | WebView video/camera capture and file picker capture flow | Keep only if camera capture is part of approved product scope |
+| READ_MEDIA_IMAGES / READ_MEDIA_VISUAL_USER_SELECTED / legacy READ_EXTERNAL_STORAGE | Native recent-photo gallery bridge | Defer if messages/media gallery are not launched; use Android system photo picker where possible |
+| REQUEST_INSTALL_PACKAGES | User-confirmed signed APK updater | Keep only while in-app updates are supported; user must confirm Android install prompt |
+| AndroidBrowser | Opens links in separate internal browser; only while trusted app route loaded | Keep; test URL validation and tab isolation |
+| AndroidContacts | Opens Android contact picker | Remove/disable from user-facing app unless a clear, consent-based use case remains; contacts are not required for Reader/Communities |
+| AndroidMediaGallery | Reads recent photos after permission check | Defer until a user-facing upload feature requires it |
+| Main WebView | Bundles frontend assets locally but API calls remain HTTPS to PythonAnywhere | Online-only; test API outage, stale assets, cookie/session behavior and recovery |
+| Secondary browser WebView | Separate cookie context; no native bridges per README | Test login/cookie expectations and external link handling |
+
+Security protections verified in source/tests include: trusted-origin checks for native bridges, HTTPS-only app route, third-party cookies disabled in both WebViews, file access disabled, SSL errors cancelled, backup disabled, cleartext disabled, and updater signature/package verification. These controls do not replace physical-device testing or a full WebView threat review.
+
+### Old open pull requests — backlog triage, not approved work
+
+The repository currently has numerous old open PRs. Their existence does not mean their code is in `main` or should be merged. Several conflict with the current product decision:
+
+- Chat UI PRs (#191, #189, #173): defer; do not merge while private messaging is out of scope.
+- Game/Unity/Godot prototype PRs (#240, #238, #88): defer/close after checking for any reusable non-game code.
+- Old home dock cleanup PR #165: the patch removes the five default shortcuts and hides the dock, but GitHub currently reports it as not mergeable. Do not merge this stale branch; reimplement only the intended, reviewed behavior on a fresh branch after validating saved home-layout migration.
+- Android emulator/diagnostics PRs (#153, #152): inspect whether their checks are already superseded by current CI before deciding.
+- Other legacy PRs (#143, #89, #44, #40, #34, #33, #32, #14, #10, #9, #8): require individual changed-file and base-branch review; do not bulk merge.
+
+### Additional P0/P1 follow-up findings
+
+1. The Home dock cleanup is not present in current `main`; old PR #165 is not mergeable. The approved fix needs a new, small PR and a migration-safe treatment of previously saved dock entries.
+2. There are two separate app surfaces (`/` and `/new`). Confirm which route PythonAnywhere serves by default and prevent users landing on the legacy screen unexpectedly.
+3. Android permissions for microphone, camera, media and contacts are broader than the core Reader/Communities product requires. Remove only after tracing every remaining feature dependency and updating Android tests/docs.
+4. The APK bundles the frontend but calls the live backend. An internet/API outage can therefore leave a locally loaded interface unable to complete actions. Add explicit offline/API-unavailable states and retry paths.
+5. The current CI includes Reader, Community, Security, Message pagination, Profile media cleanup and frontend route tests. It does not yet demonstrate complete end-to-end coverage of every visible button or real-device behavior.
+
