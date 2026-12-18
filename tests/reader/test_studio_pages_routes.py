@@ -56,7 +56,12 @@ class ReaderStudioPagesRoutesTests(unittest.TestCase):
             con.execute("INSERT INTO reader_chapters VALUES (200, 20, 'draft')")
             con.executemany(
                 "INSERT INTO reader_pages (id, chapter_id, page_number, image_path) VALUES (?, ?, ?, ?)",
-                [(1, 100, 1, "webtoons/one.webp"), (2, 100, 2, "webtoons/two.webp"), (3, 100, 3, "webtoons/three.webp"), (4, 200, 1, "webtoons/foreign.webp")],
+                [
+                    (1, 100, 1, "webtoons/one.webp"),
+                    (2, 100, 2, "webtoons/two.webp"),
+                    (3, 100, 3, "webtoons/three.webp"),
+                    (4, 200, 1, "webtoons/foreign.webp"),
+                ],
             )
 
         register_reader_studio_pages_routes(
@@ -160,6 +165,12 @@ class ReaderStudioPagesRoutesTests(unittest.TestCase):
         self.assertFalse((self.storage / "webtoons/one.webp").exists())
         self.assertTrue((self.storage / row[1]).exists())
 
+
+    def test_author_can_list_their_own_pages(self):
+        self.sign_in(2)
+        response = self.client.get("/api/reader/studio/chapters/200/pages")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([page["id"] for page in response.json], [4])
 
     def test_owner_cannot_list_another_authors_pages(self):
         self.sign_in(1)
