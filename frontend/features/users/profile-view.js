@@ -51,8 +51,6 @@ export async function renderUserProfileScreen(container, params = {}) {
     `;
 
     container.querySelector('[data-back-users]')?.addEventListener('click', () => navigate('users'));
-
-    });
   } catch (error) {
     container.innerHTML = `
       <section class="screen public-profile-screen">
