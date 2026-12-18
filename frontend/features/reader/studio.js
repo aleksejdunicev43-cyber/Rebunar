@@ -30,22 +30,27 @@ export async function renderStudio(panel, refreshLanding) {
   form.append(type,title,description,coverLabel,feedback,submit);
   form.addEventListener('submit', async event => {
     event.preventDefault(); submit.disabled = true; message(feedback,'Создаём произведение…');
-    let createdId = null;
     try {
       const created = await api.post('/reader/works',{category:type.value,title:title.value,description:description.value});
-      createdId = created.id;
+      let coverError = null;
       if (cover.files[0]) {
         const data = new FormData(); data.append('image',cover.files[0]);
-        await api.upload('/reader/works/' + created.id + '/cover',data);
+        try {
+          await api.upload('/reader/works/' + created.id + '/cover',data);
+        } catch (error) {
+          coverError = error;
+        }
       }
-      message(feedback,cover.files[0]
-        ? 'Черновик создан. Теперь добавь первую главу.'
-        : 'Черновик создан. Обложку можно загрузить позже — сначала добавь первую главу.');
+      message(feedback,coverError
+        ? 'Черновик создан, но обложку загрузить не удалось: ' + coverError.message + ' Её можно добавить позже в списке произведений.'
+        : cover.files[0]
+          ? 'Черновик создан. Теперь добавь первую главу.'
+          : 'Черновик создан. Обложку можно загрузить позже — сначала добавь первую главу.',
+        Boolean(coverError));
       title.value=''; description.value=''; cover.value='';
       await loadStudioWorks(worksList, panel, refreshLanding);
     } catch(error) {
       message(feedback,error.message,true);
-      if (createdId) await loadStudioWorks(worksList, panel, refreshLanding);
     }
     finally { submit.disabled=false; }
   });
