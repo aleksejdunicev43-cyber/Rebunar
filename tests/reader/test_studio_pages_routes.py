@@ -55,8 +55,8 @@ class ReaderStudioPagesRoutesTests(unittest.TestCase):
             con.execute("INSERT INTO reader_chapters VALUES (100, 10, 'published')")
             con.execute("INSERT INTO reader_chapters VALUES (200, 20, 'draft')")
             con.executemany(
-                "INSERT INTO reader_pages (id, chapter_id, page_number, image_path) VALUES (?, 100, ?, ?)",
-                [(1, 1, "webtoons/one.webp"), (2, 2, "webtoons/two.webp"), (3, 3, "webtoons/three.webp"), (4, 1, "webtoons/foreign.webp")],
+                "INSERT INTO reader_pages (id, chapter_id, page_number, image_path) VALUES (?, ?, ?, ?)",
+                [(1, 100, 1, "webtoons/one.webp"), (2, 100, 2, "webtoons/two.webp"), (3, 100, 3, "webtoons/three.webp"), (4, 200, 1, "webtoons/foreign.webp")],
             )
 
         register_reader_studio_pages_routes(
