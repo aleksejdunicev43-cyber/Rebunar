@@ -6,7 +6,7 @@ It is a navigation guide, not a claim that every legacy file is unused.
 ## Main application entry
 
 - `frontend/index.html` is the Vite frontend entry document.
-- `frontend_routes.py` serves the production build at `/new`; the site root `/` redirects to `/new` so visitors reach the current application.
+- `frontend_routes.py` serves the production build at `/new`; the site root `/` still serves a separate legacy frontend from the repository root.
 - `frontend/app/app.js` initializes the application, imports feature screens and styles, sets up authentication, navigation, presence, theme, and Matrix callbacks.
 - `frontend/app/router.js` contains route registration, navigation, and route subscriptions.
 - `frontend/layout/shell.js` creates the shared application shell and header.
@@ -67,7 +67,7 @@ Feature views should call their feature API module or the shared API client rath
 
 - `server.py` was approximately 1,500 lines at the latest inspection and still mixes multiple domains.
 - The reader, messages, and profile CSS files are large and need selector/dependency mapping before splitting.
-- The repository still contains a root-level legacy frontend (`index.html`, `communities.js`, `rebunar-home.js`, `rebunar.css`, and `rebunar-blood.css`). The `/` route now redirects to `/new`; the legacy files are retained for now rather than deleted without a complete reference audit.
+- The repository still contains a root-level legacy frontend (`index.html`, `communities.js`, `rebunar-home.js`, `rebunar.css`, and `rebunar-blood.css`). Its `index.html` is about 93 KB / 4,230 lines and contains its own inline screens and API calls; `/` still serves it, while `/new` serves the current Vite application. Do not redirect or delete the legacy entry until its remaining functionality has been mapped and a migration decision is made.
 - `frontend/assets/rebunar-logo.svg` and `frontend/public/rebunar-logo.svg` have identical Git blob contents. The root `rebunar_avatar.png` and `frontend/public/rebunar_avatar.png` are also identical. Keep both copies until all import, URL, and Android packaging references are verified; the public avatar is currently used by the Android packaging workflow.
 - The unused `frontend/features/games/` placeholder screen is not imported by the current application and has no registered route; its view and stylesheet are removed in this cleanup.
 - The top-level `game/` directory is not present in the repository tree at this audit; this cleanup does not claim to remove that prototype.
