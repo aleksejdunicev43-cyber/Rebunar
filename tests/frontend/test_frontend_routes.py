@@ -20,10 +20,11 @@ class FrontendRoutesTests(unittest.TestCase):
     def tearDown(self):
         self.temp_dir.cleanup()
 
-    def test_root_redirects_to_current_application(self):
-        response = self.client.get("/", follow_redirects=False)
-        self.assertEqual(response.status_code, 302)
-        self.assertEqual(response.headers["Location"], "/new")
+    def test_root_keeps_legacy_entry_available(self):
+        (self.base / "index.html").write_text("legacy frontend", encoding="utf-8")
+        response = self.client.get("/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_data(as_text=True), "legacy frontend")
 
     def test_new_route_serves_source_entry_when_build_is_absent(self):
         (self.frontend_dir / "index.html").write_text("source frontend", encoding="utf-8")
