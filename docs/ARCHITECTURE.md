@@ -6,6 +6,7 @@ It is a navigation guide, not a claim that every legacy file is unused.
 ## Main application entry
 
 - `frontend/index.html` is the Vite frontend entry document.
+- `frontend_routes.py` serves the production build at `/new`; the site root `/` still serves a separate legacy frontend from the repository root.
 - `frontend/app/app.js` initializes the application, imports feature screens and styles, sets up authentication, navigation, presence, theme, and Matrix callbacks.
 - `frontend/app/router.js` contains route registration, navigation, and route subscriptions.
 - `frontend/layout/shell.js` creates the shared application shell and header.
@@ -57,7 +58,7 @@ Feature views should call their feature API module or the shared API client rath
 
 1. Preserve the current UI and API behavior unless a change is explicitly requested.
 2. Before moving a module, inspect all imports and dynamic references.
-3. Do not delete legacy files solely because they are not imported by the current app entry; the old root route and tools may still reference them.
+3. Do not delete legacy files solely because they are not imported by the current app entry; verify direct routes, deployment scripts, and external links first.
 4. Keep database migrations separate from normal application startup.
 5. Refactor in small commits, run the build and available tests after each step, and verify the deployed site and Android package separately.
 6. Remove obsolete scripts from `package.json` only after confirming they are not used by CI, local workflows, or developer instructions.
@@ -66,9 +67,9 @@ Feature views should call their feature API module or the shared API client rath
 
 - `server.py` was approximately 1,500 lines at the latest inspection and still mixes multiple domains.
 - The reader, messages, and profile CSS files are large and need selector/dependency mapping before splitting.
-- `package.json` references `tools/analyze_frames.py` and `tests/avatar/verify_frames.py`; those exact paths were not present in the inspected repository tree. Verify whether the scripts were retired or moved before changing the scripts.
-- The repository contains root-level legacy frontend files alongside the current `frontend/` application. Their usage needs to be traced before cleanup.
+- The repository still contains a root-level legacy frontend (`index.html`, `communities.js`, `rebunar-home.js`, `rebunar.css`, and `rebunar-blood.css`). Its `index.html` is about 93 KB / 4,230 lines and contains its own inline screens and API calls; `/` still serves it, while `/new` serves the current Vite application. Do not redirect or delete the legacy entry until its remaining functionality has been mapped and a migration decision is made.
+- `frontend/assets/rebunar-logo.svg` and `frontend/public/rebunar-logo.svg` have identical Git blob contents. The root `rebunar_avatar.png` and `frontend/public/rebunar_avatar.png` are also identical. Keep both copies until all import, URL, and Android packaging references are verified: the root avatar is copied into the Android package by CI, while the `frontend/public` avatar is referenced as the Vite favicon.
 - The unused `frontend/features/games/` placeholder screen is not imported by the current application and has no registered route; its view and stylesheet are removed in this cleanup.
 - The top-level `game/` directory is not present in the repository tree at this audit; this cleanup does not claim to remove that prototype.
 - `rebunar_full_code.txt` is an unreferenced historical code snapshot, not an application or build input; it is removed in this cleanup. The `backup/main-before-cleanup-2026-12-16` branch preserves an earlier repository snapshot.
-- The current visual test is `tests/visual/screenshot.mjs`; no separate unit-test suite was found in the inspected tree.
+- Automated tests are organized under `tests/reader`, `tests/communities`, `tests/security`, `tests/messages`, `tests/profile`, `tests/android`, and `tests/frontend`; the production visual smoke test is `tests/visual/screenshot.mjs`.
