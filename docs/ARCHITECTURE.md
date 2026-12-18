@@ -41,7 +41,7 @@ Feature views should call their feature API module or the shared API client rath
 
 ## Backend
 
-- `server.py` currently contains the Flask application, SQLite connection and schema initialization, plus remaining reader studio/mutation, authentication, users, profile, and self-message routes.
+- `server.py` contains the Flask application, SQLite connection and schema initialization, plus remaining reader studio/mutation, authentication, users, and profile routes. Message endpoints are registered from `message_routes.py`.
 - Reader public catalog endpoints live in `reader_public_routes.py`; reading progress endpoints live in `reader_progress_routes.py`; shared reader helpers live in `reader_helpers.py`.
 - The backend is partially modularized, but `server.py` remains the application entry point and still contains several route groups. Further extraction into blueprints and isolated database/migration modules is future work.
 - Database schema changes must be reviewed carefully. Do not drop or rewrite production tables as part of a cosmetic or structural refactor. Use explicit, backed-up, versioned migrations.
@@ -50,7 +50,7 @@ Feature views should call their feature API module or the shared API client rath
 
 - Root `package.json` defines Vite development and build scripts.
 - `vite.config.js` configures the frontend build.
-- `.github/workflows/ci.yml` builds the frontend, uploads the build and `server.py` to the PythonAnywhere app, reloads the web app, then runs production visual checks.
+- `.github/workflows/ci.yml` builds the frontend, uploads the build assets and backend modules to the PythonAnywhere app, reloads the web app, then runs production visual checks.
 - `.github/workflows/publish-android.yml` handles Android packaging/release.
 - A successful build is not sufficient by itself: confirm the deployment step and production checks before treating a website update as live.
 
@@ -65,7 +65,7 @@ Feature views should call their feature API module or the shared API client rath
 
 ## Known audit findings (2026-12-18)
 
-- `server.py` was approximately 1,500 lines at the latest inspection and still mixes multiple domains.
+- `server.py` was 1,373 lines at the latest inspection and still mixes several backend domains.
 - The reader, messages, and profile CSS files are large and need selector/dependency mapping before splitting.
 - The repository still contains a root-level legacy frontend (`index.html`, `communities.js`, `rebunar-home.js`, `rebunar.css`, and `rebunar-blood.css`). Its `index.html` is about 93 KB / 4,230 lines and contains its own inline screens and API calls; `/` still serves it, while `/new` serves the current Vite application. Do not redirect or delete the legacy entry until its remaining functionality has been mapped and a migration decision is made.
 - `frontend/assets/rebunar-logo.svg` and `frontend/public/rebunar-logo.svg` have identical Git blob contents. The root `rebunar_avatar.png` and `frontend/public/rebunar_avatar.png` are also identical. Keep both copies until all import, URL, and Android packaging references are verified: the root avatar is copied into the Android package by CI, while the `frontend/public` avatar is referenced as the Vite favicon.

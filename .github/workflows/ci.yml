@@ -39,7 +39,7 @@ jobs:
         run: python -m pip install -r requirements.txt
 
       - name: Check Python backend syntax
-        run: python3 -m py_compile server.py security.py metrics_routes.py community_routes.py static_routes.py matrix_routes.py frontend_routes.py reader_media_routes.py home_settings_routes.py reader_helpers.py reader_public_routes.py reader_progress_routes.py reader_studio_list_routes.py reader_library_routes.py reader_studio_edit_routes.py message_routes.py
+        run: python3 -m py_compile server.py security.py metrics_routes.py community_routes.py static_routes.py matrix_routes.py frontend_routes.py reader_media_routes.py home_settings_routes.py reader_helpers.py reader_public_routes.py reader_progress_routes.py reader_studio_list_routes.py reader_library_routes.py reader_studio_edit_routes.py reader_studio_pages_routes.py message_routes.py
 
       - name: Test Reader routes
         run: python -m unittest discover -s tests/reader -v
