@@ -6,22 +6,6 @@ import { navigate } from '../../app/router.js';
 import { renderStoreScreen } from './store-view.js';
 
 const sections = {
-  store: {
-    eyebrow: 'REBUNAR / APP STORE',
-    title: 'Магазин приложений',
-    description: 'Добавляй веб-приложения на главный экран Rebunar. Это ярлыки-ссылки: они не занимают память телефона и открывают оригинальные сайты.',
-    apps: [
-      {
-        id: 'pinterest',
-        name: 'Pinterest',
-        category: 'Идеи и вдохновение',
-        description: 'Сохраняй идеи, изображения, подборки и вдохновение в своих коллекциях.',
-        url: 'https://www.pinterest.com/',
-        icon: 'P',
-        color: '#bd081c'
-      }
-    ]
-  },
   studio: {
     eyebrow: 'REBUNAR / СОЗДАНИЕ ИГР',
     title: 'Rebunar Studio',
