@@ -43,8 +43,9 @@ export function renderAuthScreen(container, onSuccess = () => {}) {
               id="auth-password"
               name="rebunar_password"
               type="password"
-              minlength="4"
-              autocomplete="new-password"
+              minlength="8"
+              maxlength="128"
+              autocomplete="${isRegister ? 'new-password' : 'current-password'}"
               placeholder="Твой пароль"
               required
             >
