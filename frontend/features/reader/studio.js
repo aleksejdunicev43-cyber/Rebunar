@@ -21,8 +21,8 @@ export async function renderStudio(panel, refreshLanding) {
   });
   const title = node('input', 'reader-field'); title.placeholder = 'Название произведения'; title.maxLength = 160; title.required = true;
   const description = node('textarea', 'reader-field'); description.placeholder = 'Краткое описание'; description.maxLength = 3000; description.rows = 3;
-  const cover = node('input', 'reader-field'); cover.type = 'file'; cover.accept = 'image/jpeg,image/png,image/webp'; cover.required = true;
-  const coverLabel = node('label','reader-upload-label','Обложка произведения (JPG, PNG или WebP, до 8 МБ)');
+  const cover = node('input', 'reader-field'); cover.type = 'file'; cover.accept = 'image/jpeg,image/png,image/webp';
+  const coverLabel = node('label','reader-upload-label','Обложка произведения (необязательно сейчас; JPG, PNG или WebP, до 8 МБ)');
   coverLabel.append(cover);
   const feedback = node('p','reader-feedback'); feedback.hidden = true;
   const submit = node('button','reader-primary-button','Создать черновик');
@@ -34,9 +34,13 @@ export async function renderStudio(panel, refreshLanding) {
     try {
       const created = await api.post('/reader/works',{category:type.value,title:title.value,description:description.value});
       createdId = created.id;
-      const data = new FormData(); data.append('image',cover.files[0]);
-      await api.upload('/reader/works/' + created.id + '/cover',data);
-      message(feedback,'Черновик создан. Теперь добавь первую главу.');
+      if (cover.files[0]) {
+        const data = new FormData(); data.append('image',cover.files[0]);
+        await api.upload('/reader/works/' + created.id + '/cover',data);
+      }
+      message(feedback,cover.files[0]
+        ? 'Черновик создан. Теперь добавь первую главу.'
+        : 'Черновик создан. Обложку можно загрузить позже — сначала добавь первую главу.');
       title.value=''; description.value=''; cover.value='';
       await loadStudioWorks(worksList, panel, refreshLanding);
     } catch(error) {
