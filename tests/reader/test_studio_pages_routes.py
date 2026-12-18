@@ -47,7 +47,7 @@ class ReaderStudioPagesRoutesTests(unittest.TestCase):
         ensure_reader_tables()
         self.storage.mkdir(parents=True, exist_ok=True)
         (self.storage / "webtoons").mkdir()
-        for name in ("one.webp", "two.webp", "three.webp"):
+        for name in ("one.webp", "two.webp", "three.webp", "foreign.webp"):
             (self.storage / "webtoons" / name).write_bytes(b"old-image")
         with connect() as con:
             con.execute("INSERT INTO reader_works VALUES (10, 1, 'webtoon')")
@@ -56,7 +56,7 @@ class ReaderStudioPagesRoutesTests(unittest.TestCase):
             con.execute("INSERT INTO reader_chapters VALUES (200, 20, 'draft')")
             con.executemany(
                 "INSERT INTO reader_pages (id, chapter_id, page_number, image_path) VALUES (?, 100, ?, ?)",
-                [(1, 1, "webtoons/one.webp"), (2, 2, "webtoons/two.webp"), (3, 3, "webtoons/three.webp")],
+                [(1, 1, "webtoons/one.webp"), (2, 2, "webtoons/two.webp"), (3, 3, "webtoons/three.webp"), (4, 1, "webtoons/foreign.webp")],
             )
 
         register_reader_studio_pages_routes(
@@ -159,6 +159,72 @@ class ReaderStudioPagesRoutesTests(unittest.TestCase):
         self.assertNotEqual(row[1], "webtoons/one.webp")
         self.assertFalse((self.storage / "webtoons/one.webp").exists())
         self.assertTrue((self.storage / row[1]).exists())
+
+
+    def test_owner_cannot_list_another_authors_pages(self):
+        self.sign_in(1)
+        response = self.client.get("/api/reader/studio/chapters/200/pages")
+        self.assertEqual(response.status_code, 404)
+
+    def test_owner_cannot_add_page_to_another_authors_chapter(self):
+        self.sign_in(1)
+        image = Image.new("RGB", (24, 32), "blue")
+        stream = io.BytesIO()
+        image.save(stream, format="PNG")
+        response = self.client.post(
+            "/api/reader/chapters/200/pages/add",
+            data={"image": (io.BytesIO(stream.getvalue()), "foreign-chapter.png")},
+            content_type="multipart/form-data",
+        )
+        self.assertEqual(response.status_code, 404)
+        with self.connect() as con:
+            count = con.execute(
+                "SELECT COUNT(*) FROM reader_pages WHERE chapter_id = 200"
+            ).fetchone()[0]
+        self.assertEqual(count, 1)
+        self.assertEqual(
+            sorted(path.name for path in (self.storage / "webtoons").iterdir()),
+            ["foreign.webp", "one.webp", "three.webp", "two.webp"],
+        )
+
+    def test_owner_cannot_replace_or_delete_another_authors_page(self):
+        self.sign_in(1)
+        image = Image.new("RGB", (24, 32), "red")
+        stream = io.BytesIO()
+        image.save(stream, format="PNG")
+        replace = self.client.post(
+            "/api/reader/pages/4/replace",
+            data={"image": (io.BytesIO(stream.getvalue()), "intrusion.png")},
+            content_type="multipart/form-data",
+        )
+        self.assertEqual(replace.status_code, 404)
+        self.assertTrue((self.storage / "webtoons/foreign.webp").exists())
+        self.assertEqual(
+            sorted(path.name for path in (self.storage / "webtoons").iterdir()),
+            ["foreign.webp", "one.webp", "three.webp", "two.webp"],
+        )
+
+        delete = self.client.delete("/api/reader/pages/4")
+        self.assertEqual(delete.status_code, 404)
+        with self.connect() as con:
+            row = con.execute(
+                "SELECT chapter_id, image_path FROM reader_pages WHERE id = 4"
+            ).fetchone()
+        self.assertEqual(row, (200, "webtoons/foreign.webp"))
+        self.assertTrue((self.storage / "webtoons/foreign.webp").exists())
+
+    def test_owner_cannot_reorder_another_authors_pages(self):
+        self.sign_in(1)
+        response = self.client.put(
+            "/api/reader/chapters/200/pages/order",
+            json={"page_ids": [4]},
+        )
+        self.assertEqual(response.status_code, 404)
+        with self.connect() as con:
+            page_number = con.execute(
+                "SELECT page_number FROM reader_pages WHERE id = 4"
+            ).fetchone()[0]
+        self.assertEqual(page_number, 1)
 
     def test_mutations_require_login(self):
         response = self.client.put(
