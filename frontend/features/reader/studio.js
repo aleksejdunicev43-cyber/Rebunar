@@ -21,8 +21,8 @@ export async function renderStudio(panel, refreshLanding) {
   });
   const title = node('input', 'reader-field'); title.placeholder = 'Название произведения'; title.maxLength = 160; title.required = true;
   const description = node('textarea', 'reader-field'); description.placeholder = 'Краткое описание'; description.maxLength = 3000; description.rows = 3;
-  const cover = node('input', 'reader-field'); cover.type = 'file'; cover.accept = 'image/jpeg,image/png,image/webp'; cover.required = true;
-  const coverLabel = node('label','reader-upload-label','Обложка произведения (JPG, PNG или WebP, до 8 МБ)');
+  const cover = node('input', 'reader-field'); cover.type = 'file'; cover.accept = 'image/jpeg,image/png,image/webp';
+  const coverLabel = node('label','reader-upload-label','Обложка произведения (необязательно сейчас; JPG, PNG или WebP, до 8 МБ)');
   coverLabel.append(cover);
   const feedback = node('p','reader-feedback'); feedback.hidden = true;
   const submit = node('button','reader-primary-button','Создать черновик');
@@ -30,18 +30,27 @@ export async function renderStudio(panel, refreshLanding) {
   form.append(type,title,description,coverLabel,feedback,submit);
   form.addEventListener('submit', async event => {
     event.preventDefault(); submit.disabled = true; message(feedback,'Создаём произведение…');
-    let createdId = null;
     try {
       const created = await api.post('/reader/works',{category:type.value,title:title.value,description:description.value});
-      createdId = created.id;
-      const data = new FormData(); data.append('image',cover.files[0]);
-      await api.upload('/reader/works/' + created.id + '/cover',data);
-      message(feedback,'Черновик создан. Теперь добавь первую главу.');
+      let coverError = null;
+      if (cover.files[0]) {
+        const data = new FormData(); data.append('image',cover.files[0]);
+        try {
+          await api.upload('/reader/works/' + created.id + '/cover',data);
+        } catch (error) {
+          coverError = error;
+        }
+      }
+      message(feedback,coverError
+        ? 'Черновик создан, но обложку загрузить не удалось: ' + coverError.message + ' Её можно добавить позже в списке произведений.'
+        : cover.files[0]
+          ? 'Черновик создан. Теперь добавь первую главу.'
+          : 'Черновик создан. Обложку можно загрузить позже — сначала добавь первую главу.',
+        Boolean(coverError));
       title.value=''; description.value=''; cover.value='';
       await loadStudioWorks(worksList, panel, refreshLanding);
     } catch(error) {
       message(feedback,error.message,true);
-      if (createdId) await loadStudioWorks(worksList, panel, refreshLanding);
     }
     finally { submit.disabled=false; }
   });
@@ -242,21 +251,24 @@ async function loadStudioWorks(list,panel,refreshLanding) {
       }
       if (
         work.category === 'novel' &&
-        work.title.trim().toLocaleLowerCase() === 'когда тьма пробуждается' &&
-        !studioChapters.some(chapter => chapter.chapter_number === 2)
+        work.title.trim().toLocaleLowerCase() === 'когда тьма пробуждается'
       ) {
-        actions.append(button('Импортировать главу 2 из проекта','reader-secondary-button',async event => {
-          const importButton = event?.currentTarget;
-          if (importButton) importButton.disabled = true;
-          try {
-            const imported = await api.post('/reader/works/'+work.id+'/import-project-chapter',{chapter_number:2});
-            window.alert('Глава '+imported.chapter_number+' «'+imported.title+'» импортирована как черновик. Проверь текст перед публикацией.');
-            await loadStudioWorks(list,panel,refreshLanding);
-          } catch(error) {
-            window.alert(error.message);
-            if (importButton) importButton.disabled = false;
-          }
-        }));
+        [2,3,4]
+          .filter(chapterNumber => !studioChapters.some(chapter => chapter.chapter_number === chapterNumber))
+          .forEach(chapterNumber => {
+            actions.append(button('Импортировать главу '+chapterNumber+' из проекта','reader-secondary-button',async event => {
+              const importButton = event?.currentTarget;
+              if (importButton) importButton.disabled = true;
+              try {
+                const imported = await api.post('/reader/works/'+work.id+'/import-project-chapter',{chapter_number:chapterNumber});
+                window.alert('Глава '+imported.chapter_number+' «'+imported.title+'» импортирована как черновик. Проверь текст перед публикацией.');
+                await loadStudioWorks(list,panel,refreshLanding);
+              } catch(error) {
+                window.alert(error.message);
+                if (importButton) importButton.disabled = false;
+              }
+            }));
+          });
       }
       if (work.status === 'draft') {
         const publishWork = button('Опубликовать произведение','reader-primary-button',async () => {
