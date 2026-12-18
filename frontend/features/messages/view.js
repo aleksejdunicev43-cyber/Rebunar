@@ -4,6 +4,7 @@ import { createVoiceInputController } from './voice-input.js';
 import { createVoiceRecorderController } from './voice-recorder.js';
 import { createLocationSharingController } from './location-sharing.js';
 import { createReactionController } from './reaction-controller.js';
+import { closePollCreator as closePollCreatorScreen, openPollCreator as openPollCreatorScreen } from './poll-creator.js';
 import { openImageViewer } from './image-viewer.js';
 import { escapeHTML, renderReactionChips, renderTextWithLinks, pollMarkup, renderReplyQuote, renderChatListMarkup, renderMessageMarkup, renderFavoriteNoteMarkup } from './markup.js';
 import { getUser } from '../auth/session.js';
@@ -134,42 +135,11 @@ function renderChatList(filter = '') {
 
 
 function closePollCreator() {
-  outletRef?.querySelector('[data-poll-creator]')?.remove();
+  closePollCreatorScreen(outletRef);
 }
 
 function openPollCreator() {
-  if (!activeChat?.user_id || activeChat.kind === 'favorite') return;
-  closePollCreator();
-  const overlay = document.createElement('div');
-  overlay.className = 'messages-poll-creator';
-  overlay.dataset.pollCreator = '1';
-  overlay.innerHTML = `
-    <form class="messages-poll-form" data-poll-form>
-      <header class="messages-poll-header">
-        <button type="button" data-poll-close aria-label="Закрыть">×</button>
-        <span>Новый опрос</span>
-      </header>
-      <div class="messages-poll-editor-body">
-        <label class="messages-poll-label" for="messages-poll-question">Вопрос</label>
-        <textarea id="messages-poll-question" name="question" maxlength="300" placeholder="Задать вопрос" required></textarea>
-        <label class="messages-poll-label messages-poll-options-label">Варианты</label>
-        <div class="messages-poll-options" data-poll-options>
-          <div class="messages-poll-option-row"><input name="option" maxlength="120" placeholder="Вариант 1"><button type="button" data-remove-poll-option aria-label="Удалить вариант">×</button></div>
-          <div class="messages-poll-option-row"><input name="option" maxlength="120" placeholder="Вариант 2"><button type="button" data-remove-poll-option aria-label="Удалить вариант">×</button></div>
-        </div>
-      </div>
-      <footer class="messages-poll-footer">
-        <label class="messages-poll-multiple">
-          <span>Разрешить несколько голосов</span>
-          <input type="checkbox" name="multiple_answers" checked>
-          <i aria-hidden="true"></i>
-        </label>
-        <button type="submit" class="messages-poll-submit">Отправить</button>
-      </footer>
-    </form>
-  `;
-  outletRef?.querySelector('[data-conversation]')?.append(overlay);
-  overlay.querySelector('[name="question"]')?.focus();
+  openPollCreatorScreen(outletRef, activeChat);
 }
 
 let messageHoldTimer = null;
