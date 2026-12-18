@@ -56,6 +56,9 @@ jobs:
       - name: Test Profile media cleanup
         run: python3 -m unittest discover -s tests/profile -v
 
+      - name: Test frontend routes
+        run: python3 -m unittest discover -s tests/frontend -v
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
