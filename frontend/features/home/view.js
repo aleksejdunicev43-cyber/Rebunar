@@ -225,7 +225,7 @@ function openWallpaperEditor(file, workspace) {
 
 
 const HOME_APPS = [];
-const HOME_DOCK_DEFAULT = ['dock-home','dock-messages','dock-search','dock-favorites','dock-profile'];
+const HOME_DOCK_DEFAULT = ['dock-home',null,null,null,'dock-profile'];
 const HOME_DOCK_APPS = [
   {id:'dock-home',name:'Главная',icon:'⌂',color:'#286b48',route:'home'},
   {id:'dock-messages',name:'Чаты',icon:'✉',color:'#315b72',route:'messages'},
