@@ -41,7 +41,7 @@ export function initNavigation(root, navigate, subscribeToRoute) {
       button.setAttribute('aria-current', isActive ? 'page' : 'false');
     });
     const moreToggle = root.querySelector('.mobile-more-toggle');
-    const hasSecondaryActive = ['favorites', 'creators'].includes(route.path);
+    const hasSecondaryActive = route.path === 'users';
     moreToggle?.classList.toggle('is-active', hasSecondaryActive);
   }
 
