@@ -674,7 +674,15 @@ async function loadHomeDiscovery(workspace) {
       section.hidden = false; works.slice(0,6).forEach(work => content.append(renderHomeWorkCard(work,item.kind)));
     } catch (error) {
       section.hidden = item.key === 'continue' && /401|войти|аккаунт/i.test(error.message);
-      if (!section.hidden) content.replaceChildren(homeElement('p','home-discovery-feedback','Не удалось загрузить раздел. Проверь соединение и попробуй позже.'));
+      if (!section.hidden) {
+        const feedback = homeElement('div','home-discovery-feedback');
+        feedback.append(homeElement('p','','Не удалось загрузить раздел. Проверь соединение и попробуй ещё раз.'));
+        const retry = homeElement('button','home-discovery-retry','Повторить');
+        retry.type = 'button';
+        retry.addEventListener('click', () => loadHomeDiscovery(workspace));
+        feedback.append(retry);
+        content.replaceChildren(feedback);
+      }
     }
   }));
   feed.querySelector('.home-discovery-empty').hidden = [...feed.querySelectorAll('.home-discovery-section')].some(section => !section.hidden);
