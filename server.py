@@ -55,6 +55,10 @@ from community_routes import register_community_routes
 
 register_community_routes(app, connect, BASE)
 
+from community_comment_routes import register_community_comment_routes
+
+register_community_comment_routes(app, connect)
+
 from static_routes import register_static_routes
 
 register_static_routes(app, BASE)

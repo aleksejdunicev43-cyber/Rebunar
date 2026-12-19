@@ -87,6 +87,13 @@ def register_community_routes(app, connect, base):
                 return jsonify({"error": "Публикация не найдена"}), 404
             if post[0] != session["user_id"]:
                 return jsonify({"error": "Можно удалять только свои публикации"}), 403
+            # Remove dependent discussion rows when the additive table exists.
+            comments_table = con.execute(
+                "SELECT 1 FROM sqlite_master WHERE type = ? AND name = ?",
+                ("table", "post_comments")
+            ).fetchone()
+            if comments_table:
+                con.execute("DELETE FROM post_comments WHERE post_id = ?", (post_id,))
             con.execute("DELETE FROM posts WHERE id = ?", (post_id,))
 
         return jsonify({"deleted": True, "id": post_id})
