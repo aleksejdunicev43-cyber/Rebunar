@@ -1,3 +1,5 @@
+import sqlite3
+
 from flask import jsonify, request, session
 
 
@@ -18,6 +20,52 @@ def register_reader_progress_routes(app, connect, ensure_reader_tables):
                 "is_read": bool(row[1]),
                 "is_favorite": bool(row[2]),
                 "position": int(row[3] or 0)
+            }
+            for row in rows
+        ])
+    @app.get("/api/reader/continue")
+    def reader_continue_reading():
+        if not session.get("user_id"):
+            return jsonify({"error": "Войди в аккаунт, чтобы продолжить чтение"}), 401
+        ensure_reader_tables()
+        with connect() as con:
+            con.row_factory = sqlite3.Row
+            rows = con.execute("""
+                SELECT
+                    w.id AS work_id,
+                    w.title AS work_title,
+                    w.category AS category,
+                    w.cover_path AS cover_url,
+                    COALESCE(u.display_name, u.username) AS author_name,
+                    c.id AS chapter_id,
+                    c.chapter_number AS chapter_number,
+                    c.title AS chapter_title,
+                    p.position AS position,
+                    p.is_read AS is_read,
+                    p.updated_at AS updated_at
+                FROM reader_progress p
+                JOIN reader_works w ON w.id = p.work_id
+                JOIN reader_chapters c ON c.id = p.chapter_id AND c.work_id = w.id
+                JOIN users u ON u.id = w.author_id
+                WHERE p.user_id = ?
+                  AND w.status = 'published'
+                  AND c.status = 'published'
+                ORDER BY p.updated_at DESC, p.chapter_id DESC
+                LIMIT 6
+            """, (session["user_id"],)).fetchall()
+        return jsonify([
+            {
+                "work_id": row["work_id"],
+                "work_title": row["work_title"],
+                "category": row["category"],
+                "cover_url": row["cover_url"] or "",
+                "author_name": row["author_name"] or "",
+                "chapter_id": row["chapter_id"],
+                "chapter_number": row["chapter_number"],
+                "chapter_title": row["chapter_title"],
+                "position": int(row["position"] or 0),
+                "is_read": bool(row["is_read"]),
+                "updated_at": row["updated_at"]
             }
             for row in rows
         ])
