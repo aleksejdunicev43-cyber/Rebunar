@@ -119,7 +119,7 @@ export async function showPublicWork(panel, workId, back) {
   }
 }
 
-async function showChapter(panel, chapterId, back) {
+export async function showChapter(panel, chapterId, back) {
   const scrollArea = panel.closest('#screen-outlet');
   const previousPositionHandler = scrollArea?.__rebunarReaderPositionHandler;
   if (previousPositionHandler) {
