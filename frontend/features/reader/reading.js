@@ -120,6 +120,11 @@ export async function showPublicWork(panel, workId, back) {
 }
 
 export async function showChapter(panel, chapterId, back) {
+  chapterId = Number(chapterId);
+  if (!Number.isSafeInteger(chapterId) || chapterId <= 0) {
+    panel.replaceChildren(node('p', 'reader-feedback is-error', 'Некорректный номер главы.'));
+    return;
+  }
   const scrollArea = panel.closest('#screen-outlet');
   const previousPositionHandler = scrollArea?.__rebunarReaderPositionHandler;
   if (previousPositionHandler) {
