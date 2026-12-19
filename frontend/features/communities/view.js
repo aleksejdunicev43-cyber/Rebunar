@@ -21,6 +21,41 @@ const postActionsMarkup = post => post.is_owner ? `
   </form>
 ` : '';
 
+const commentThreadMarkup = postId => `
+  <section class="post-comments" data-comments-post="${Number(postId)}">
+    <button type="button" class="post-comments-toggle" data-load-comments="${Number(postId)}" aria-expanded="false">Комментарии</button>
+    <div class="post-comments-panel" data-comments-panel="${Number(postId)}" hidden>
+      <div class="post-comments-list" data-comments-list="${Number(postId)}"><span class="post-comments-muted">Загружаем комментарии…</span></div>
+      <button type="button" class="post-comments-more" data-comments-more="${Number(postId)}" hidden>Показать ещё</button>
+      <form class="post-comment-form" data-comment-form="${Number(postId)}">
+        <textarea name="text" maxlength="3000" rows="2" placeholder="Написать комментарий…" required></textarea>
+        <div><span class="post-comment-status" data-comment-status="${Number(postId)}" role="status"></span><button type="submit">Отправить</button></div>
+      </form>
+    </div>
+  </section>
+`;
+
+const commentMarkup = comment => `
+  <article class="post-comment" data-comment-id="${Number(comment.id)}">
+    <div class="post-comment-heading">
+      <strong>${escapeHTML(comment.author || 'Участник')}</strong>
+      <time>${escapeHTML(formatDate(comment.created_at))}</time>
+      ${comment.updated_at ? '<span class="post-comment-edited">изменён</span>' : ''}
+    </div>
+    <p data-comment-body>${escapeHTML(comment.body || '')}</p>
+    ${comment.is_owner ? `<div class="post-comment-actions">
+      <button type="button" data-edit-comment="${Number(comment.id)}">Изменить</button>
+      <button type="button" data-delete-comment="${Number(comment.id)}">Удалить</button>
+    </div>
+    <form class="post-comment-edit" data-comment-edit-form="${Number(comment.id)}" hidden>
+      <textarea maxlength="3000" rows="2">${escapeHTML(comment.body || '')}</textarea>
+      <button type="submit">Сохранить</button>
+      <button type="button" data-cancel-comment="${Number(comment.id)}">Отмена</button>
+      <span role="status"></span>
+    </form>` : ''}
+  </article>
+`;
+
 const formatDate = value => {
   if (!value) return '';
   const date = new Date(value.includes?.('Z') ? value : value.replace(' ', 'T') + 'Z');
@@ -130,6 +165,7 @@ export async function renderCommunitiesScreen(outlet) {
           <button class="creator-support-button" disabled title="Платежи подключим после юридической и технической подготовки">♡ Поддержать автора · скоро</button>
         </div>
         ${postActionsMarkup(post)}
+        ${commentThreadMarkup(post.id)}
       </article>
     `).join('');
   }
@@ -176,7 +212,76 @@ export async function renderCommunitiesScreen(outlet) {
     }
   });
 
+  const commentState = new Map();
+
+  async function loadComments(postId, beforeId = null, append = false) {
+    const list = content.querySelector('[data-comments-list="' + postId + '"]');
+    const more = content.querySelector('[data-comments-more="' + postId + '"]');
+    if (!list) return;
+    if (!append) list.innerHTML = '<span class="post-comments-muted">Загружаем комментарии…</span>';
+    try {
+      const params = new URLSearchParams({ limit: '30' });
+      if (beforeId) params.set('before_id', String(beforeId));
+      const data = await requestJSON('/api/posts/' + postId + '/comments?' + params.toString());
+      const previous = append ? list.innerHTML : '';
+      list.innerHTML = previous + (data.comments.length ? data.comments.map(commentMarkup).join('') : (append ? '' : '<span class="post-comments-muted">Пока нет комментариев. Начни обсуждение.</span>'));
+      commentState.set(Number(postId), { beforeId: data.next_before_id, hasMore: data.has_more });
+      if (more) more.hidden = !data.has_more;
+    } catch (error) {
+      list.innerHTML = '<span class="post-comments-error">' + escapeHTML(error.message) + '</span>';
+    }
+  }
+
   content.addEventListener('click', async event => {
+    const loadButton = event.target.closest('[data-load-comments]');
+    if (loadButton) {
+      const postId = Number(loadButton.dataset.loadComments);
+      const panel = content.querySelector('[data-comments-panel="' + postId + '"]');
+      const opening = panel.hidden;
+      panel.hidden = !opening;
+      loadButton.setAttribute('aria-expanded', String(opening));
+      if (opening && !commentState.has(postId)) await loadComments(postId);
+      return;
+    }
+
+    const moreButton = event.target.closest('[data-comments-more]');
+    if (moreButton) {
+      const postId = Number(moreButton.dataset.commentsMore);
+      const state = commentState.get(postId);
+      if (state?.hasMore && state.beforeId) await loadComments(postId, state.beforeId, true);
+      return;
+    }
+
+    const editCommentButton = event.target.closest('[data-edit-comment]');
+    if (editCommentButton) {
+      const form = content.querySelector('[data-comment-edit-form="' + editCommentButton.dataset.editComment + '"]');
+      if (form) form.hidden = !form.hidden;
+      return;
+    }
+
+    const cancelCommentButton = event.target.closest('[data-cancel-comment]');
+    if (cancelCommentButton) {
+      const form = content.querySelector('[data-comment-edit-form="' + cancelCommentButton.dataset.cancelComment + '"]');
+      if (form) form.hidden = true;
+      return;
+    }
+
+    const deleteCommentButton = event.target.closest('[data-delete-comment]');
+    if (deleteCommentButton) {
+      if (!window.confirm('Удалить комментарий?')) return;
+      const commentId = Number(deleteCommentButton.dataset.deleteComment);
+      const article = deleteCommentButton.closest('[data-comment-id]');
+      deleteCommentButton.disabled = true;
+      try {
+        await requestJSON('/api/comments/' + commentId, { method: 'DELETE' });
+        article?.remove();
+      } catch (error) {
+        window.alert(error.message);
+        deleteCommentButton.disabled = false;
+      }
+      return;
+    }
+
     const editButton = event.target.closest('[data-edit-post]');
     const saveButton = event.target.closest('[data-save-post]');
     const cancelButton = event.target.closest('[data-cancel-post]');
@@ -250,7 +355,7 @@ export async function renderCommunitiesScreen(outlet) {
           <span>Участников: ${Number(membership.count) || 0}</span>
           <button id="community-join">${membership.joined ? 'Покинуть сообщество' : 'Вступить'}</button>
         </div>
-        ${posts.length ? posts.map(post => `<article class="creator-post"><div class="creator-post-top">${avatarMarkup(post, { size: 'community' })}<div class="creator-author"><strong>${escapeHTML(post.author || 'Автор')}</strong><span>${escapeHTML(formatDate(post.created_at))}</span></div></div><h2>${escapeHTML(post.title || 'Публикация')}</h2><p class="creator-post-body">${escapeHTML(post.body || '')}</p>${postActionsMarkup(post)}</article>`).join('') : '<div class="community-empty">Здесь пока нет публикаций.</div>'}
+        ${posts.length ? posts.map(post => `<article class="creator-post"><div class="creator-post-top">${avatarMarkup(post, { size: 'community' })}<div class="creator-author"><strong>${escapeHTML(post.author || 'Автор')}</strong><span>${escapeHTML(formatDate(post.created_at))}</span></div></div><h2>${escapeHTML(post.title || 'Публикация')}</h2><p class="creator-post-body">${escapeHTML(post.body || '')}</p>${postActionsMarkup(post)}${commentThreadMarkup(post.id)}</article>`).join('') : '<div class="community-empty">Здесь пока нет публикаций.</div>'}
       `;
       content.querySelector('#community-back').addEventListener('click', () => renderFeed(postsCache));
       content.querySelector('#community-join').addEventListener('click', async event => {
@@ -268,6 +373,62 @@ export async function renderCommunitiesScreen(outlet) {
       });
     } catch (error) {
       content.innerHTML = `<div class="community-empty">${escapeHTML(error.message)}</div>`;
+    }
+  });
+
+  content.addEventListener('submit', async event => {
+    const commentForm = event.target.closest('[data-comment-form]');
+    const editForm = event.target.closest('[data-comment-edit-form]');
+    if (commentForm) {
+      event.preventDefault();
+      const postId = Number(commentForm.dataset.commentForm);
+      const field = commentForm.querySelector('textarea');
+      const status = content.querySelector('[data-comment-status="' + postId + '"]');
+      const submit = commentForm.querySelector('button[type="submit"]');
+      const text = field.value.trim();
+      if (!text) return;
+      submit.disabled = true;
+      status.textContent = 'Отправляем…';
+      try {
+        await requestJSON('/api/posts/' + postId + '/comments', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text })
+        });
+        field.value = '';
+        status.textContent = '';
+        await loadComments(postId);
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        submit.disabled = false;
+      }
+      return;
+    }
+    if (editForm) {
+      event.preventDefault();
+      const commentId = Number(editForm.dataset.commentEditForm);
+      const field = editForm.querySelector('textarea');
+      const status = editForm.querySelector('[role="status"]');
+      const submit = editForm.querySelector('button[type="submit"]');
+      const text = field.value.trim();
+      if (!text) { status.textContent = 'Комментарий не может быть пустым.'; return; }
+      submit.disabled = true;
+      status.textContent = 'Сохраняем…';
+      try {
+        await requestJSON('/api/comments/' + commentId, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text })
+        });
+        const article = editForm.closest('[data-comment-id]');
+        if (article) article.querySelector('[data-comment-body]').textContent = text;
+        editForm.hidden = true;
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        submit.disabled = false;
+      }
     }
   });
 
