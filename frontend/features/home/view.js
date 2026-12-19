@@ -1,4 +1,4 @@
-import { readWallpaper, writeWallpaper, deleteWallpaper } from './wallpaper-storage.js';
+import { readWallpaper, writeWallpaper, deleteWallpaper, archiveWallpaper, listWallpaperHistory, readWallpaperHistory } from './wallpaper-storage.js';
 import { navigate } from '../../app/router.js';
 import { subscribeToAuth } from '../auth/session.js';
 import { api } from '../../shared/api/client.js';
@@ -18,6 +18,13 @@ async function fetchHomeSettings() {
   const response = await fetch('/api/home/settings', { credentials: 'same-origin' });
   if (!response.ok) throw new Error('Не удалось получить настройки аккаунта.');
   return response.json();
+}
+
+async function deleteAccountWallpaper() {
+  const response = await fetch('/api/home/wallpaper', { method: 'DELETE', credentials: 'same-origin' });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok && response.status !== 401) throw new Error(data.error || 'Не удалось убрать обои из аккаунта.');
+  return data;
 }
 
 async function uploadAccountWallpaper(blob) {
@@ -109,6 +116,88 @@ function showWallpaperMessage(workspace, message, isError = false) {
   const status = workspace.querySelector('.home-wallpaper-status');
   status.textContent = message;
   status.classList.toggle('is-error', isError);
+}
+
+function openWallpaperMenu(workspace, onChange) {
+  const overlay = document.createElement('div');
+  overlay.className = 'wallpaper-menu-overlay';
+  overlay.innerHTML = `
+    <section class="wallpaper-menu" role="dialog" aria-modal="true" aria-labelledby="wallpaper-menu-title">
+      <header><div><span class="wallpaper-menu-eyebrow">REBUNAR / WORKSPACE</span><h2 id="wallpaper-menu-title">Обои рабочего стола</h2></div><button type="button" class="wallpaper-menu-close" aria-label="Закрыть">×</button></header>
+      <div class="wallpaper-menu-actions">
+        <button type="button" data-wallpaper-action="change"><span>▧</span><span><strong>Изменить обои</strong><small>Выбрать изображение на устройстве</small></span><b>›</b></button>
+        <button type="button" data-wallpaper-action="remove"><span>◌</span><span><strong>Убрать обои</strong><small>Вернуть стандартный фон Rebunar</small></span><b>›</b></button>
+        <button type="button" data-wallpaper-action="history"><span>◷</span><span><strong>История обоев</strong><small>Последние 5 использованных изображений</small></span><b>›</b></button>
+      </div>
+      <div class="wallpaper-menu-history" hidden></div>
+      <p class="wallpaper-menu-status" role="status" aria-live="polite"></p>
+    </section>`;
+  document.body.appendChild(overlay);
+  const close = () => overlay.remove();
+  overlay.querySelector('.wallpaper-menu-close').addEventListener('click', close);
+  overlay.addEventListener('click', event => { if (event.target === overlay) close(); });
+  overlay.querySelector('[data-wallpaper-action="change"]').addEventListener('click', () => { close(); onChange(); });
+  overlay.querySelector('[data-wallpaper-action="remove"]').addEventListener('click', async event => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    const status = overlay.querySelector('.wallpaper-menu-status');
+    status.textContent = 'Убираю обои…';
+    try {
+      await deleteAccountWallpaper();
+      await deleteWallpaper();
+      applyWallpaper(workspace, null);
+      showWallpaperMessage(workspace, 'Установлен стандартный фон Rebunar.');
+      close();
+    } catch (error) {
+      status.textContent = error.message || 'Не удалось убрать обои.';
+      button.disabled = false;
+    }
+  });
+  overlay.querySelector('[data-wallpaper-action="history"]').addEventListener('click', async () => {
+    const host = overlay.querySelector('.wallpaper-menu-history');
+    const status = overlay.querySelector('.wallpaper-menu-status');
+    host.hidden = false;
+    host.replaceChildren();
+    status.textContent = 'Загружаю историю…';
+    try {
+      const entries = await listWallpaperHistory();
+      status.textContent = '';
+      if (!entries.length) {
+        host.textContent = 'История пока пуста. После смены обоев предыдущие изображения будут появляться здесь.';
+        return;
+      }
+      for (const entry of entries) {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'wallpaper-history-item';
+        const preview = document.createElement('img');
+        preview.alt = '';
+        const blob = await readWallpaperHistory(entry.id);
+        if (blob) preview.src = URL.createObjectURL(blob);
+        const label = document.createElement('span');
+        label.textContent = new Date(entry.createdAt).toLocaleString();
+        item.append(preview, label);
+        item.addEventListener('click', async () => {
+          item.disabled = true;
+          try {
+            if (!blob) throw new Error('Изображение больше недоступно.');
+            await archiveWallpaper(await readWallpaper().catch(() => null));
+            await uploadAccountWallpaper(blob);
+            await writeWallpaper(blob);
+            applyWallpaper(workspace, blob);
+            showWallpaperMessage(workspace, 'Предыдущие обои восстановлены.');
+            close();
+          } catch (error) {
+            status.textContent = error.message || 'Не удалось восстановить обои.';
+            item.disabled = false;
+          }
+        });
+        host.append(item);
+      }
+    } catch (error) {
+      status.textContent = error.message || 'Не удалось открыть историю.';
+    }
+  });
 }
 
 
@@ -786,8 +875,10 @@ export function renderHomeScreen(outlet) {
     event.preventDefault();
     event.stopPropagation();
     hidePicker();
-    fileInput.value = '';
-    fileInput.click();
+    openWallpaperMenu(workspace, () => {
+      fileInput.value = '';
+      fileInput.click();
+    });
   });
 
   workspace.addEventListener('contextmenu', event => event.preventDefault());
@@ -821,6 +912,8 @@ export function renderHomeScreen(outlet) {
       const edited = await openWallpaperEditor(file, workspace);
       if (!edited) return;
       showWallpaperMessage(workspace, 'Сохраняю обои…');
+      const previousWallpaper = await readWallpaper().catch(() => null);
+      if (previousWallpaper) await archiveWallpaper(previousWallpaper);
       await uploadAccountWallpaper(edited);
       await writeWallpaper(edited);
       applyWallpaper(workspace, edited);
