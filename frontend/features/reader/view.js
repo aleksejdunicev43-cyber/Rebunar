@@ -4,7 +4,7 @@
  */
 import { node, button } from './dom.js';
 import { categories, loadCatalog, loadLibrary } from './catalog.js';
-import { showPublicWork } from './reading.js';
+import { showPublicWork, showChapter } from './reading.js';
 import { renderStudio } from './studio.js';
 
 
@@ -57,7 +57,11 @@ export function renderReaderScreen(outlet, params = {}) {
   }else{
     activateCategory(initialCategory);
     if (params.workId !== undefined && params.workId !== null) {
-      showPublicWork(panel, params.workId, () => activateCategory(initialCategory));
+      showPublicWork(panel, params.workId, () => activateCategory(initialCategory)).then(() => {
+        if (params.chapterId !== undefined && params.chapterId !== null) {
+          showChapter(panel, params.chapterId, () => showPublicWork(panel, params.workId, () => activateCategory(initialCategory)));
+        }
+      });
     }
   }
 }
