@@ -40,6 +40,7 @@ class ReaderProgressRoutesTests(unittest.TestCase):
                         chapter_id INTEGER NOT NULL,
                         is_read INTEGER NOT NULL DEFAULT 0,
                         is_favorite INTEGER NOT NULL DEFAULT 0,
+                        position INTEGER NOT NULL DEFAULT 0,
                         updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
                         PRIMARY KEY(user_id, chapter_id)
                     );
@@ -100,7 +101,7 @@ class ReaderProgressRoutesTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(
             response.get_json(),
-            [{"chapter_id": 100, "is_read": True, "is_favorite": True}],
+            [{"chapter_id": 100, "is_read": True, "is_favorite": True, "position": 0}],
         )
 
     def test_partial_update_preserves_other_progress_flag(self):
@@ -116,7 +117,7 @@ class ReaderProgressRoutesTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(
             response.get_json(),
-            {"chapter_id": 100, "is_read": True, "is_favorite": False},
+            {"chapter_id": 100, "is_read": True, "is_favorite": False, "position": 0},
         )
 
     def test_progress_rejects_draft_chapter_and_draft_work(self):
@@ -128,6 +129,36 @@ class ReaderProgressRoutesTests(unittest.TestCase):
                     json={"is_read": True},
                 )
                 self.assertEqual(response.status_code, 404)
+
+    def test_reading_position_is_saved_and_restored_in_progress(self):
+        self.login_as(1)
+        response = self.client.post(
+            "/api/reader/chapters/100/progress",
+            json={"position": 1840},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["position"], 1840)
+
+        response = self.client.get("/api/reader/works/10/progress")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()[0]["position"], 1840)
+
+        response = self.client.post(
+            "/api/reader/chapters/100/progress",
+            json={"is_read": True},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["position"], 1840)
+
+    def test_reading_position_rejects_invalid_values(self):
+        self.login_as(1)
+        for position in (-1, 10_000_001, 1.5, True, "500"):
+            with self.subTest(position=position):
+                response = self.client.post(
+                    "/api/reader/chapters/100/progress",
+                    json={"position": position},
+                )
+                self.assertEqual(response.status_code, 400)
 
     def test_repeated_updates_upsert_one_row(self):
         self.login_as(1)

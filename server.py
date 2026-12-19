@@ -391,10 +391,14 @@ def ensure_reader_tables():
                 chapter_id INTEGER NOT NULL,
                 is_read INTEGER NOT NULL DEFAULT 0,
                 is_favorite INTEGER NOT NULL DEFAULT 0,
+                position INTEGER NOT NULL DEFAULT 0,
                 updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
                 PRIMARY KEY(user_id, chapter_id)
             )
         """)
+        progress_columns = {row[1] for row in con.execute("PRAGMA table_info(reader_progress)")}
+        if "position" not in progress_columns:
+            con.execute("ALTER TABLE reader_progress ADD COLUMN position INTEGER NOT NULL DEFAULT 0")
         con.execute("CREATE INDEX IF NOT EXISTS idx_reader_progress_work ON reader_progress(user_id, work_id)")
 
         con.execute("""
