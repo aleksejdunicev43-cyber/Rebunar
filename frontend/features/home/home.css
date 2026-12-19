@@ -802,3 +802,24 @@
   padding:0;
   border:0;
 }
+
+
+/* Wallpaper controls */
+.wallpaper-menu-overlay{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:18px;background:rgba(3,7,9,.76);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.wallpaper-menu{width:min(100%,430px);max-height:min(82vh,680px);overflow:auto;padding:22px;border:1px solid rgba(16,185,129,.28);border-radius:20px;background:linear-gradient(145deg,#171d22,#0d1217);color:#e8eee9;box-shadow:0 24px 80px rgba(0,0,0,.48)}
+.wallpaper-menu header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:20px}
+.wallpaper-menu-eyebrow{font-size:10px;letter-spacing:.18em;color:#10b981}
+.wallpaper-menu h2{margin:7px 0 0;font-size:20px;font-weight:650}
+.wallpaper-menu-close{width:34px;height:34px;border:1px solid #35413e;border-radius:50%;background:#20282b;color:#dce8e1;font-size:23px;line-height:1}
+.wallpaper-menu-actions{display:grid;gap:9px}
+.wallpaper-menu-actions>button{display:grid;grid-template-columns:34px 1fr 16px;align-items:center;gap:12px;width:100%;padding:13px;text-align:left;border:1px solid rgba(148,163,184,.15);border-radius:13px;background:#12191d;color:#dce8e1}
+.wallpaper-menu-actions>button>span:first-child{color:#10b981;font-size:23px;text-align:center}
+.wallpaper-menu-actions strong,.wallpaper-menu-actions small{display:block}
+.wallpaper-menu-actions strong{font-size:14px;font-weight:600}
+.wallpaper-menu-actions small{margin-top:4px;color:#91a19a;font-size:11px}
+.wallpaper-menu-actions b{color:#10b981;font-size:20px;font-weight:400}
+.wallpaper-menu-actions button:disabled{opacity:.55}
+.wallpaper-menu-history{display:grid;gap:8px;margin-top:14px;color:#9eada5;font-size:12px}
+.wallpaper-history-item{display:flex;align-items:center;gap:12px;padding:8px;border:1px solid rgba(148,163,184,.15);border-radius:10px;background:#11181c;color:#dce8e1;text-align:left}
+.wallpaper-history-item img{width:64px;height:48px;object-fit:cover;border-radius:6px;background:#26332e}
+.wallpaper-menu-status{min-height:16px;margin:12px 0 0;color:#9eada5;font-size:12px}
