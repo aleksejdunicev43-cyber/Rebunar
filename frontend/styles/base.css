@@ -5,14 +5,14 @@
 :root {
   color-scheme: dark;
 
-  --bg-main: #101216;
-  --bg-panel: #191d22;
-  --bg-panel-2: #242a30;
+  --bg-main: #0e1015;
+  --bg-panel: #161922;
+  --bg-panel-2: #202531;
   --text-main: #f0f2f4;
   --text-muted: #9da6af;
-  --border: #414951;
-  --accent: #e33b50;
-  --accent-bright: #ff6474;
+  --border: #303744;
+  --accent: #39b978;
+  --accent-bright: #76e3a7;
 
   --radius-sm: 6px;
   --radius-md: 10px;
