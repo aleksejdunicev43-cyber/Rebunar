@@ -93,7 +93,7 @@ Scope: current Vite application served at `/new`, its frontend modules, connecte
 | Reader chapter list drawer | Opens list of chapters and indicates read/favorite status | Partial | Add previous/next controls and ensure status can be changed |
 | Novel reading | Displays chapter text | Implemented in code | Add font size, line spacing and theme controls |
 | Webtoon reading | Public chapter API returns ordered page image URLs | Implemented in code | Verify lazy loading, image failures, long-page performance and position restore |
-| Reading progress | Backend stores per-user read/favorite flags; reader UI currently reads progress but visible controls to update it are not confirmed in inspected code | Partial | Wire explicit mark-read/favorite and persist scroll/position; test user isolation |
+| Reading progress | Reader toolbar already exposes mark-read and favorite controls; both update per-user flags through the progress API and the chapter drawer displays saved flags | Implemented in code; regression tests added in PR #350 | Keep explicit controls; test user isolation and add position/continue-reading persistence as a separate feature |
 | Studio entry | Available from Reader studio mode and settings creator action | Implemented in code | Keep one canonical entry; remove duplicate creator placeholder |
 | Create work draft | Creates novel/webtoon draft; optional cover upload; upload failure leaves draft available | Implemented in code | Test upload interruption and retry |
 | Edit work | Saves title and description | Implemented in code | Keep |
@@ -367,7 +367,7 @@ The following source changes were merged into `main` after the initial button au
 | #347 | `793585cb197e2f0a4665bb6f3231f854e88e831c` | Default Home dock now exposes only Home and Profile; deferred shortcuts are not restored from old saved layouts | PR checks passed; main workflows triggered |
 | #348 | `4fb0ff05d2f0e60a008430ef8dfb127111068a9e` | Auth password field now matches server minimum/maximum and uses correct autocomplete by mode | Frontend build and Android emulator PR checks passed; main workflows triggered |
 
-At the time this change log was written, the post-merge main workflows for `4fb0ff05d2f0e60a008430ef8dfb127111068a9e` had been triggered but were still pending/in progress. Do not treat the latest main build as green until those exact runs complete successfully.
+Post-merge main workflows for `4fb0ff05d2f0e60a008430ef8dfb127111068a9e` completed successfully (frontend and Android emulator workflows).
 
 ### Next execution order
 
@@ -375,6 +375,6 @@ At the time this change log was written, the post-merge main workflows for `4fb0
 2. Run a focused auth flow verification, especially the previously reported blank registration screen on the live site.
 3. Audit and test Home dock saved-layout migration on an existing account/device.
 4. Implement Home discovery in small, testable slices: continue reading first, then new/updated works, then selected community posts. Avoid a generic AI-generated feed.
-5. Wire Reader progress controls before adding recommendation algorithms.
+5. Complete Reader progress verification; the read/favorite controls already exist, so focus next on position restore and a reliable Continue Reading entry point.
 6. Implement basic report/block/moderation before opening Communities to a broad audience.
 7. Keep deferred routes and user data intact while hiding incomplete destinations.
