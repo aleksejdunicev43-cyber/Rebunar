@@ -224,6 +224,240 @@
 
 
 
+/* Home-screen application grid and movable dock. */
+.home-app-launcher {
+  position: absolute;
+  touch-action: none;
+  -webkit-user-select: none;
+  z-index: 3;
+  top: 58px;
+  right: 0;
+  bottom: calc(68px + env(safe-area-inset-bottom));
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-height: 0;
+  padding: 8px 7px 7px;
+  pointer-events: none;
+}
+.home-app-pages {
+  display: flex;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  overflow: visible;
+  transition: transform .24s cubic-bezier(.2,.75,.25,1);
+  will-change: transform;
+}
+.home-app-grid {
+  display: grid;
+  flex: 0 0 100%;
+  width: 100%;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-rows: repeat(6, minmax(0, 1fr));
+  gap: 2px 3px;
+  min-height: 0;
+  align-content: stretch;
+}
+.home-app-page-indicators {
+  display: flex;
+  flex: 0 0 9px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  pointer-events: auto;
+}
+.home-app-page-dot {
+  width: 6px;
+  height: 6px;
+  min-width: 6px;
+  min-height: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(236,255,243,.42);
+}
+.home-app-page-dot.is-active {
+  width: 17px;
+  border-radius: 8px;
+  background: #79efa8;
+  box-shadow: 0 0 9px rgba(121,239,168,.42);
+}
+.home-app-slot {
+  position: relative;
+  touch-action: none;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: 15px;
+  pointer-events: auto;
+}
+.home-app-slot.is-empty {
+  border-color: rgba(194,255,215,.035);
+}
+.home-app-button {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 2px 1px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: #f0fff5;
+  font: inherit;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  text-shadow: 0 1px 5px rgba(0,0,0,.9);
+}
+.home-app-icon {
+  display: flex;
+  width: clamp(39px, 11vw, 53px);
+  height: clamp(39px, 11vw, 53px);
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(238,255,244,.3);
+  border-radius: 50%;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--app-icon-color) 94%, white 6%), var(--app-icon-color));
+  box-shadow: 0 5px 15px rgba(0,0,0,.28), inset 0 1px 1px rgba(255,255,255,.22);
+  color: #fff;
+  font-size: 23px;
+  line-height: 1;
+  text-shadow: 0 1px 4px rgba(0,0,0,.24);
+}
+.home-app-name {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  color: rgba(250,255,251,.96);
+  font-size: clamp(9px, 2.6vw, 11px);
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.home-app-button:active .home-app-icon {
+  transform: scale(.94);
+}
+.home-app-button.is-dragging {
+  opacity: .96;
+  filter: drop-shadow(0 12px 18px rgba(0,0,0,.55));
+  touch-action: none;
+}
+/* Keep drop targets invisible while dragging; the app grid stays clean. */
+.home-app-launcher.is-dragging .home-app-slot {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+.home-app-dock {
+  display: grid;
+  flex: 0 0 74px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 2px;
+  padding: 3px 4px;
+  border: 1px solid rgba(210,255,225,.16);
+  border-radius: 20px;
+  background: rgba(5,19,12,.48);
+  box-shadow: 0 8px 25px rgba(0,0,0,.2);
+  backdrop-filter: blur(15px);
+  -webkit-backdrop-filter: blur(15px);
+}
+.home-app-dock .home-app-icon {
+  width: clamp(40px, 11vw, 50px);
+  height: clamp(40px, 11vw, 50px);
+}
+.home-app-dock .home-app-name {
+  font-size: 9px;
+}
+.home-app-launcher.is-dragging,
+.home-app-launcher.is-dragging * {
+  user-select: none;
+  -webkit-user-select: none;
+}
+@media (max-height: 700px) {
+  .home-app-launcher { gap: 3px; padding-top: 5px; }
+  .home-app-icon { width: 39px; height: 39px; font-size: 20px; }
+  .home-app-dock { flex-basis: 66px; }
+}
+@media (min-width: 761px) {
+  .home-app-launcher {
+    top: 66px;
+    bottom: 18px;
+    left: 50%;
+    width: min(100%, 760px);
+    padding: 16px;
+    transform: translateX(-50%);
+  }
+  .home-app-grid { gap: 8px; }
+  .home-app-icon { width: 56px; height: 56px; }
+  .home-app-name { font-size: 12px; }
+  .home-app-dock { flex-basis: 88px; }
+}
+
+
+/* App icons are intentionally clean: no favorite badges or quick filters. */
+
+
+/* Trash target appears in the top-right header only while dragging an app. */
+.home-workspace-active .header-actions .home-app-trash {
+  display: none;
+  width: 42px;
+  height: 42px;
+  min-width: 42px;
+  padding: 9px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 50%;
+  color: #fff;
+  background: rgba(91,25,38,.9);
+  box-shadow: 0 4px 16px rgba(0,0,0,.35), 0 0 12px rgba(255,70,100,.18);
+  pointer-events: auto;
+  transition: background .16s ease, transform .16s ease, box-shadow .16s ease;
+}
+.home-workspace-active .header-actions .home-app-trash svg {
+  display: block;
+  width: 23px;
+  height: 23px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.home-workspace-active .header-actions.is-home-app-dragging {
+  z-index: 20;
+}
+.home-workspace-active .header-actions.is-home-app-dragging .header-icon-button {
+  visibility: hidden;
+}
+.home-workspace-active .header-actions.is-home-app-dragging .home-app-trash {
+  display: flex;
+  transform: scale(1.04);
+}
+.home-workspace-active .header-actions .home-app-trash.is-over {
+  color: #fff;
+  border-color: rgba(255,145,160,.9);
+  background: #c52e4b;
+  box-shadow: 0 0 0 5px rgba(255,75,105,.18), 0 0 24px rgba(255,65,95,.65);
+  transform: scale(1.18);
+}
+
+
+
 /* Data-backed Home discovery feed fills the wallpaper canvas.
    Header and bottom navigation are kept clear with internal padding. */
 .home-discovery { position:absolute; z-index:2; inset:0; overflow-y:auto; overscroll-behavior:contain; padding:76px 16px calc(104px + env(safe-area-inset-bottom)); color:#f0fff5; pointer-events:auto; user-select:text; -webkit-user-select:text; }
