@@ -1,7 +1,7 @@
 # Rebunar product and button audit
 
 Audit date: 2026-12-19  
-Audited revision: `a70a8bdaacf63cd329baa039e34cd860381e9a58` (after PR #344 was merged).  
+Audited source revision: `4fb0ff05d2f0e60a008430ef8dfb127111068a9e` (after PRs #346, #347 and #348 were merged).  
 Scope: current Vite application served at `/new`, its frontend modules, connected Flask route modules, existing tests, and the navigation/route registration. This is a source-level audit. A control is marked **implemented in code** when its handler and API path exist; this is not a claim that the live production interaction was manually exercised. Production/browser verification is tracked separately below.
 
 ## Status vocabulary
@@ -16,7 +16,7 @@ Scope: current Vite application served at `/new`, its frontend modules, connecte
 
 | Area | Source-level status | Decision |
 |---|---|---|
-| Authentication | Login/register handlers exist; registration accepts a 4-character password in the UI | Keep; verify end-to-end and strengthen password policy consistently |
+| Authentication | Login/register handlers exist; UI now enforces 8–128 characters, matching backend policy | Keep; verify end-to-end and production registration flow |
 | Home | Personal workspace, wallpaper editor, app dock and layout persistence; no discovery feed | Keep as shell, redesign content around discovery and continue reading |
 | Reader catalog | Published novel/webtoon catalog, client-side search, detail, chapters, library | Core; improve metadata, filters and robust reader controls |
 | Reader studio | Drafts, cover upload, chapters, previews, publish/delete, webtoon page manager | Core; test full lifecycle and recovery from partial uploads |
@@ -41,10 +41,10 @@ Scope: current Vite application served at `/new`, its frontend modules, connecte
 | Sidebar Users | Routes to `users` | Implemented in code | Keep as secondary |
 | Mobile Home / Reader / Communities | Same routes as desktop | Implemented in code | Keep |
 | Mobile “Ещё” | Opens a menu containing Users; closes after route selection/outside click | Implemented in code | Keep; verify small-screen layout |
-| Home dock “Чаты” | Routes to `messages` despite messages being deferred and removed from primary navigation | **Risk / defect** | Remove this public shortcut before any public launch; preserve route and data |
-| Home dock “Поиск” | Routes to a placeholder search screen | **Risk / defect** | Hide until unified search is functional |
-| Home dock “Избранное” | Routes to non-persistent notes placeholder | **Risk / defect** | Hide until a persistent saved-items model exists |
-| Home dock “Главная” / “Профиль” | Routes to Home/Profile | Implemented in code | Keep |
+| Home dock “Чаты” | Removed from default dock layout by PR #347; route and data remain | Hidden / deferred | Keep private messaging inaccessible from primary shortcuts pending review |
+| Home dock “Поиск” | Removed from default dock layout by PR #347; route remains | Hidden / deferred | Keep hidden until unified search is functional |
+| Home dock “Избранное” | Removed from default dock layout by PR #347; route remains | Hidden / deferred | Keep hidden until persistent saved items exist |
+| Home dock “Главная” / “Профиль” | Remain as the two default dock shortcuts; three other slots are empty | Implemented in code | Keep; test saved-layout migration and touch interactions |
 | Direct hash routes | Router registers Store, Messages, Favorites, Creators, Mail, Search, Notifications, Composer, Settings, Statistics, Users and user profile | Hidden / deferred | Review direct access and authorization; hidden navigation is not access control |
 | Browser back/forward | Router handles popstate and restores registered routes | Runtime check required | Test on Android WebView and browser, including nested work/chapter screens |
 
@@ -55,7 +55,7 @@ Scope: current Vite application served at `/new`, its frontend modules, connecte
 | Login form | Calls login, then fetches current user, sets session state and enters app | Implemented in code | Test correct/incorrect credentials, expired session and slow network |
 | Register/login switch | Re-renders form in selected mode | Implemented in code | Keep |
 | Register button | Creates account, then logs in and fetches user | Implemented in code | Test duplicate username, invalid input and interrupted registration |
-| Password field | UI minimum is 4 characters | **Risk / defect** | Align UI and backend with stronger password policy; test legacy password migration |
+| Password field | UI enforces 8–128 characters; registration/login autocomplete values are mode-specific (PR #348) | Implemented in code | Test registration, login and legacy account compatibility |
 | Password recovery | No recovery control in current auth screen | Missing | Add secure recovery only when email/identity verification is supported |
 | Logout | Stops presence, logs out, disconnects Matrix, clears local user and returns to auth | Implemented in code | Test failure and session invalidation on server |
 
@@ -93,7 +93,7 @@ Scope: current Vite application served at `/new`, its frontend modules, connecte
 | Reader chapter list drawer | Opens list of chapters and indicates read/favorite status | Partial | Add previous/next controls and ensure status can be changed |
 | Novel reading | Displays chapter text | Implemented in code | Add font size, line spacing and theme controls |
 | Webtoon reading | Public chapter API returns ordered page image URLs | Implemented in code | Verify lazy loading, image failures, long-page performance and position restore |
-| Reading progress | Backend stores per-user read/favorite flags; reader UI currently reads progress but visible controls to update it are not confirmed in inspected code | Partial | Wire explicit mark-read/favorite and persist scroll/position; test user isolation |
+| Reading progress | Reader toolbar already exposes mark-read and favorite controls; both update per-user flags through the progress API and the chapter drawer displays saved flags | Implemented in code; regression tests added in PR #350 | Keep explicit controls; test user isolation and add position/continue-reading persistence as a separate feature |
 | Studio entry | Available from Reader studio mode and settings creator action | Implemented in code | Keep one canonical entry; remove duplicate creator placeholder |
 | Create work draft | Creates novel/webtoon draft; optional cover upload; upload failure leaves draft available | Implemented in code | Test upload interruption and retry |
 | Edit work | Saves title and description | Implemented in code | Keep |
@@ -353,3 +353,28 @@ The repository currently has numerous old open PRs. Their existence does not mea
 4. The APK bundles the frontend but calls the live backend. An internet/API outage can therefore leave a locally loaded interface unable to complete actions. Add explicit offline/API-unavailable states and retry paths.
 5. The current CI includes Reader, Community, Security, Message pagination, Profile media cleanup and frontend route tests. It does not yet demonstrate complete end-to-end coverage of every visible button or real-device behavior.
 
+
+
+---
+
+## Audit change log — post-audit fixes on 2026-12-19
+
+The following source changes were merged into `main` after the initial button audit:
+
+| PR | Main commit | Change | Verification |
+|---|---|---|---|
+| #346 | `b4da7a8ffc454789a118440c5dd0564d38912e94` | Extended audit to legacy root UI, Android permissions/native bridges and stale PR backlog | PR checks passed; main build passed |
+| #347 | `793585cb197e2f0a4665bb6f3231f854e88e831c` | Default Home dock now exposes only Home and Profile; deferred shortcuts are not restored from old saved layouts | PR checks passed; main workflows triggered |
+| #348 | `4fb0ff05d2f0e60a008430ef8dfb127111068a9e` | Auth password field now matches server minimum/maximum and uses correct autocomplete by mode | Frontend build and Android emulator PR checks passed; main workflows triggered |
+
+Post-merge main workflows for `4fb0ff05d2f0e60a008430ef8dfb127111068a9e` completed successfully (frontend and Android emulator workflows).
+
+### Next execution order
+
+1. Confirm post-merge main frontend and Android workflows complete successfully.
+2. Run a focused auth flow verification, especially the previously reported blank registration screen on the live site.
+3. Audit and test Home dock saved-layout migration on an existing account/device.
+4. Implement Home discovery in small, testable slices: continue reading first, then new/updated works, then selected community posts. Avoid a generic AI-generated feed.
+5. Complete Reader progress verification; the read/favorite controls already exist, so focus next on position restore and a reliable Continue Reading entry point.
+6. Implement basic report/block/moderation before opening Communities to a broad audience.
+7. Keep deferred routes and user data intact while hiding incomplete destinations.
