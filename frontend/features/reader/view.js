@@ -56,5 +56,8 @@ export function renderReaderScreen(outlet, params = {}) {
     renderStudio(studio,refreshLanding);
   }else{
     activateCategory(initialCategory);
+    if (params.workId !== undefined && params.workId !== null) {
+      showPublicWork(panel, params.workId, () => activateCategory(initialCategory));
+    }
   }
 }
