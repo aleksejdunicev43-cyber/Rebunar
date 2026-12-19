@@ -665,6 +665,11 @@ function renderHomeWorkCard(work, kind) {
 async function loadHomeDiscovery(workspace) {
   const feed = workspace.querySelector('.home-discovery'); if (!feed) return;
   const sections = [{key:'continue',path:'/reader/continue',kind:'continue'},{key:'novels',path:'/reader/works?category=novel',kind:'catalog'},{key:'webtoons',path:'/reader/works?category=webtoon',kind:'catalog'}];
+  sections.forEach(item => {
+    const section = feed.querySelector('[data-home-section="' + item.key + '"]');
+    section.hidden = false;
+    section.querySelector('.home-discovery-items').replaceChildren(homeElement('p','home-discovery-loading','Загружаем…'));
+  });
   await Promise.all(sections.map(async item => {
     const section = feed.querySelector('[data-home-section="' + item.key + '"]');
     const content = section.querySelector('.home-discovery-items');
