@@ -1,7 +1,7 @@
 # Rebunar product and button audit
 
 Audit date: 2026-12-19  
-Audited source revision: `4fb0ff05d2f0e60a008430ef8dfb127111068a9e` (after PRs #346, #347 and #348 were merged).  
+Audited source revision: `6d30cf1bd5fc012b71ab48a17a613bc7e96decf4` (after PRs #350 and #351 were merged; source-level follow-up).  
 Scope: current Vite application served at `/new`, its frontend modules, connected Flask route modules, existing tests, and the navigation/route registration. This is a source-level audit. A control is marked **implemented in code** when its handler and API path exist; this is not a claim that the live production interaction was manually exercised. Production/browser verification is tracked separately below.
 
 ## Status vocabulary
@@ -17,7 +17,7 @@ Scope: current Vite application served at `/new`, its frontend modules, connecte
 | Area | Source-level status | Decision |
 |---|---|---|
 | Authentication | Login/register handlers exist; UI now enforces 8–128 characters, matching backend policy | Keep; verify end-to-end and production registration flow |
-| Home | Personal workspace, wallpaper editor, app dock and layout persistence; no discovery feed | Keep as shell, redesign content around discovery and continue reading |
+| Home | Personal wallpaper workspace and app launcher; built-in app grid is empty, dock defaults to Home/Profile, and no discovery feed is rendered | Keep personalization as optional layer; replace empty launcher-first landing with useful discovery content |
 | Reader catalog | Published novel/webtoon catalog, client-side search, detail, chapters, library | Core; improve metadata, filters and robust reader controls |
 | Reader studio | Drafts, cover upload, chapters, previews, publish/delete, webtoon page manager | Core; test full lifecycle and recovery from partial uploads |
 | Communities | Posts, group list, join/leave, owner edit/delete | Core; add moderation, pagination and real community detail/management |
@@ -69,12 +69,12 @@ Scope: current Vite application served at `/new`, its frontend modules, connecte
 | Zoom +/- | Changes crop zoom within bounds | Implemented in code | Keep |
 | Reset | Resets zoom, rotation and offsets | Implemented in code | Keep |
 | Cancel / Apply | Cancels or exports JPEG crop | Implemented in code | Test canvas failure and interrupted upload |
-| Wallpaper persistence | Stores locally and can sync account wallpaper; server supports upload/delete/settings | Implemented in code | Add explicit remove/reset UI verification; test cross-device sync |
-| App launcher pages/dots | Supports page switching and up to 10 pages | Implemented in code | Verify empty pages and restored layout |
+| Wallpaper persistence | Stores locally and can sync account wallpaper; server supports upload/delete/settings | Partial: upload/sync exist; delete API exists but no user-facing remove action is wired in view.js (the imported deleteWallpaper is unused) | Add an explicit remove wallpaper action with confirmation and verify local + account copies are cleared |
+| App launcher pages/dots | Supports page switching and up to 10 pages, but built-in app grid is empty; only Home/Profile dock entries and optional external shortcuts can appear | Partial / low value as landing content | Do not add filler shortcuts; prioritize content discovery and keep launcher secondary or optional |
 | Drag app icons | Long-press drag, page-edge movement, reorder and trash handling are implemented | Runtime check required | Test touch, mouse, drag cancellation and accessibility |
-| Dock shortcuts | Includes Home, Messages, Search, Favorites and Profile | **Risk / defect** | Align dock with approved product navigation; remove Messages/Search/Favorites shortcuts for now |
+| Dock shortcuts | Dock catalog still defines Home, Messages, Search, Favorites and Profile, but default layout includes only Home and Profile | Implemented with legacy choices retained for existing saved layouts | Keep Home/Profile defaults; ensure old saved layouts do not re-expose deferred destinations without deliberate user action |
 | Store app install | Saves Pinterest/ChatGPT shortcut locally and dispatches home-app-added event | Partial | Label accurately as external web shortcuts, not native app installation |
-| Home content feed | No actual recommended works, new chapters or community feed is rendered in current home module | Missing core value | Build discovery feed: continue reading, new chapters, selected works, community posts |
+| Home content feed | No recommended works, new chapters, continue-reading cards or community feed is rendered; current screen renders wallpaper controls and app launcher only | Missing core value | Build data-backed Home feed: Continue reading (only when progress exists), new/updated published works, curated starter works, then selected community posts; provide honest empty/loading/error states |
 
 ## Reader
 
@@ -93,7 +93,7 @@ Scope: current Vite application served at `/new`, its frontend modules, connecte
 | Reader chapter list drawer | Opens list of chapters and indicates read/favorite status | Partial | Add previous/next controls and ensure status can be changed |
 | Novel reading | Displays chapter text | Implemented in code | Add font size, line spacing and theme controls |
 | Webtoon reading | Public chapter API returns ordered page image URLs | Implemented in code | Verify lazy loading, image failures, long-page performance and position restore |
-| Reading progress | Reader toolbar already exposes mark-read and favorite controls; both update per-user flags through the progress API and the chapter drawer displays saved flags | Implemented in code; regression tests added in PR #350 | Keep explicit controls; test user isolation and add position/continue-reading persistence as a separate feature |
+| Reading progress | Reader toolbar exposes mark-read and favorite controls; PR #350 adds regression coverage. PR #351 adds per-user chapter scroll position, retrieval, validation and restore in the reader | Implemented in code; PRs #350 and #351 merged | Verify on a real Android device with long webtoon images and slow network; next expose Continue Reading on Home using the saved position |
 | Studio entry | Available from Reader studio mode and settings creator action | Implemented in code | Keep one canonical entry; remove duplicate creator placeholder |
 | Create work draft | Creates novel/webtoon draft; optional cover upload; upload failure leaves draft available | Implemented in code | Test upload interruption and retry |
 | Edit work | Saves title and description | Implemented in code | Keep |
@@ -378,3 +378,36 @@ Post-merge main workflows for `4fb0ff05d2f0e60a008430ef8dfb127111068a9e` complet
 5. Complete Reader progress verification; the read/favorite controls already exist, so focus next on position restore and a reliable Continue Reading entry point.
 6. Implement basic report/block/moderation before opening Communities to a broad audience.
 7. Keep deferred routes and user data intact while hiding incomplete destinations.
+
+## Home discovery follow-up (2026-12-19)
+
+The current Home implementation is still a personal workspace, not a platform landing page. renderHomeScreen renders a wallpaper surface and the app launcher. The built-in app list is empty, and there is no content request or render path for Reader works, reading progress, or community posts. The app launcher can still display external shortcuts previously added by the user; these are not Rebunar content.
+
+### Decisions before implementation
+
+1. Keep wallpaper customization, but make it secondary to content. A user should see useful content without configuring the screen.
+2. First content block: **Continue reading**, sourced from the authenticated user's saved Reader progress and library. Do not invent a card if the user has no reading history.
+3. Second block: **Recently published / updated** published works, linking to the existing Reader work detail route. Until editorial curation exists, label this honestly as new works rather than recommended.
+4. Third block: a small curated starter shelf, only when actual works are published and selected; no fake/demo cards.
+5. Community posts come after Reader content and should be a compact preview linking to Communities.
+6. Guests should receive a useful public view (new published works and community posts) and a clear sign-in action for personal Continue Reading.
+7. Every section needs loading, empty, and retryable error states. A failed endpoint must not blank the whole Home screen.
+8. Mobile-first: cards should be readable in a two-column or horizontal layout, with no heavy autoplay or large image preloads. Respect reduced data and memory constraints.
+
+### Existing API capabilities and gaps
+
+- GET /api/reader/works returns up to 100 published works, optionally filtered by novel/webtoon category.
+- GET /api/reader/library returns the signed-in user's saved published works.
+- GET /api/reader/works/<work_id>/progress returns per-user chapter flags and saved scroll positions.
+- GET /api/posts returns the latest 100 posts, optionally filtered by community.
+- There is no single Home aggregation endpoint and no explicit recently-updated sort in the inspected public works endpoint (it currently sorts by publication/creation time).
+- The progress endpoint is work-scoped, so a Continue Reading block needs a bounded way to resolve recent progress to published work/chapter metadata. Do not issue one request per card or scan all works on every Home load; design a compact server endpoint or bounded query first.
+
+### Next implementation sequence
+
+1. Add and test a compact authenticated Home summary endpoint returning only the user's most recent reading items, with public work/chapter metadata and saved position; no private draft data.
+2. Add a public discovery endpoint or reuse the existing public works/posts endpoints with clear limits and stable ordering.
+3. Render Home sections independently with loading/empty/error states and safe links to Reader/Communities.
+4. Add a visible wallpaper reset action; server delete already exists but the current Home view does not wire a user-facing action.
+5. Add API and frontend tests for guest behavior, account isolation, missing/deleted/unpublished works, empty content, network failure and small-screen rendering.
+6. Only after these are stable, decide whether to retain the app launcher as a secondary customization panel.
