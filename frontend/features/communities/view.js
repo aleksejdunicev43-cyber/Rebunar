@@ -49,7 +49,7 @@ export async function renderCommunitiesScreen(outlet) {
           <button class="community-tab is-active" data-feed="all">Все публикации</button>
           <button class="community-tab" data-feed="groups">Сообщества</button>
         </div>
-        <button class="community-create-button" id="community-compose">＋ Опубликовать</button>
+        <button class="community-create-button" id="community-compose">＋ Написать</button>
       </div>
       <div class="communities-compose" id="community-compose-panel" hidden>
         <label for="community-post-title">Заголовок</label>
@@ -108,11 +108,7 @@ export async function renderCommunitiesScreen(outlet) {
     }
 
     if (!posts.length) {
-      content.innerHTML = '<div class="community-empty"><span>✦</span><strong>Лента пока начинается с тебя</strong><p>Опубликуй первую работу, идею или новеллу — пусть её увидят другие участники.</p><button id="community-first-post">Создать публикацию</button></div>';
-      content.querySelector('#community-first-post')?.addEventListener('click', () => {
-        compose.hidden = false;
-        outlet.querySelector('#community-post-title').focus();
-      });
+      content.innerHTML = '<div class="community-empty"><span>✦</span><strong>Лента пока начинается с тебя</strong><p>Опубликуй первую работу, идею или новеллу — кнопка «Написать» находится вверху.</p></div>';
       return;
     }
 
