@@ -171,13 +171,21 @@
   object-position: center center;
   pointer-events: none;
 }
+.home-workspace::before {
+  position:absolute;
+  z-index:1;
+  inset:0;
+  content:"";
+  pointer-events:none;
+  background:linear-gradient(180deg,rgba(13,16,21,.42) 0%,rgba(13,16,21,.62) 42%,rgba(13,16,21,.82) 100%);
+}
 .home-workspace::after {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  border: 0;
-  content: "";
-  pointer-events: none;
+  position:absolute;
+  z-index:1;
+  inset:0;
+  border:0;
+  content:"";
+  pointer-events:none;
 }
 .home-wallpaper-input {
   position: absolute;
@@ -716,8 +724,9 @@
   .wallpaper-source-bottom button{min-height:48px}
 }
 
-/* Data-backed Home discovery feed. */
-.home-discovery { position:absolute; z-index:2; top:64px; right:0; bottom:calc(76px + env(safe-area-inset-bottom)); left:0; overflow-y:auto; overscroll-behavior:contain; padding:18px 16px 28px; color:#f0fff5; pointer-events:auto; user-select:text; -webkit-user-select:text; }
+/* Data-backed Home discovery feed fills the wallpaper canvas.
+   Header and bottom navigation are kept clear with internal padding. */
+.home-discovery { position:absolute; z-index:2; inset:0; overflow-y:auto; overscroll-behavior:contain; padding:76px 16px calc(104px + env(safe-area-inset-bottom)); color:#f0fff5; pointer-events:auto; user-select:text; -webkit-user-select:text; }
 .home-discovery-heading { max-width:760px; margin:0 auto 24px; }
 .home-discovery-eyebrow { color:#91eab2; font-size:10px; font-weight:800; letter-spacing:.2em; }
 .home-discovery-heading h1 { margin:8px 0 6px; color:#f5fff8; font-size:clamp(25px,6vw,36px); line-height:1.12; letter-spacing:-.035em; }
@@ -737,7 +746,7 @@
 .home-discovery-card-meta { color:#9ceab7; font-size:10px; line-height:1.3; }
 .home-discovery-feedback, .home-discovery-empty { max-width:760px; margin:8px auto; padding:14px; border:1px solid rgba(209,255,224,.13); border-radius:13px; background:rgba(5,18,12,.55); color:rgba(235,255,242,.75); font-size:13px; line-height:1.5; }
 .home-discovery-card:focus-visible, .home-discovery-section-heading button:focus-visible { outline:2px solid #91eab2; outline-offset:3px; }
-@media (min-width:761px) { .home-discovery { top:78px; bottom:24px; padding:28px 28px 40px; } .home-discovery-items { grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; } .home-discovery-card-copy strong { font-size:14px; } }
+@media (min-width:761px) { .home-discovery { inset:0; padding:94px 28px 64px; } .home-discovery-items { grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; } .home-discovery-card-copy strong { font-size:14px; } }
 @media (max-width:360px) { .home-discovery { padding-right:11px; padding-left:11px; } .home-discovery-items { gap:7px; } .home-discovery-card-copy { padding:0 8px; } }
 
 .home-discovery-retry { min-height:34px; margin-top:8px; padding:0 12px; border:1px solid rgba(145,234,178,.3); border-radius:9px; background:rgba(23,75,48,.65); color:#c8ffda; font:inherit; font-size:12px; cursor:pointer; }
@@ -745,16 +754,7 @@
 .home-discovery-loading { min-height:72px; display:flex; align-items:center; justify-content:center; margin:0; border:1px dashed rgba(209,255,224,.18); border-radius:13px; color:rgba(235,255,242,.6); background:rgba(5,18,12,.32); font-size:12px; }
 
 
-/* Home discovery readability: keep wallpaper art visible while protecting text. */
-.home-discovery::before {
-  content:"";
-  position:fixed;
-  z-index:0;
-  inset:64px 0 calc(76px + env(safe-area-inset-bottom));
-  pointer-events:none;
-  background:linear-gradient(180deg,rgba(13,15,18,.42) 0%,rgba(13,15,18,.64) 44%,rgba(13,15,18,.88) 100%);
-}
-.home-discovery > * {position:relative;z-index:1}
+/* The wallpaper overlay belongs to the full-screen wallpaper layer. */
 .home-discovery-heading {
   padding:18px 16px 22px;
   border:1px solid rgba(255,255,255,.07);
@@ -770,6 +770,35 @@
   background:rgba(13,15,18,.78);
   color:#a5e8bd;
 }
-@media(min-width:761px) {
-  .home-discovery::before {inset:78px 0 24px}
+
+/* Native Rebunar wallpaper action, including its held/pressed state. */
+.home-wallpaper-picker {
+  border:1px solid #10b981;
+  background:#161922;
+  color:#e8f5ed;
+  box-shadow:0 6px 18px rgba(0,0,0,.34);
+  text-shadow:none;
+}
+.home-wallpaper-picker::before {display:none}
+.home-wallpaper-picker-icon {color:#10b981;filter:none}
+.home-wallpaper-picker-sparkle {color:#6ee7b7;text-shadow:none}
+.home-wallpaper-picker:active,
+.home-wallpaper-picker[aria-pressed="true"] {
+  border-color:#10b981;
+  background:#1b3028;
+  color:#d1fae5;
+  box-shadow:0 0 0 2px rgba(16,185,129,.18),0 5px 14px rgba(0,0,0,.3);
+  transform:scale(.97);
+}
+.home-wallpaper-picker:focus-visible {
+  outline:2px solid #6ee7b7;
+  outline-offset:3px;
+}
+
+/* No additional outer spacing between the shell and the home canvas. */
+.home-workspace-active .main-content,
+.home-workspace-active #screen-outlet {
+  margin:0;
+  padding:0;
+  border:0;
 }
