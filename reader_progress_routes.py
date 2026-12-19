@@ -1,3 +1,5 @@
+import sqlite3
+
 from flask import jsonify, request, session
 
 
@@ -27,7 +29,7 @@ def register_reader_progress_routes(app, connect, ensure_reader_tables):
             return jsonify({"error": "Войди в аккаунт, чтобы продолжить чтение"}), 401
         ensure_reader_tables()
         with connect() as con:
-            con.row_factory = __import__("sqlite3").Row
+            con.row_factory = sqlite3.Row
             rows = con.execute("""
                 SELECT
                     w.id AS work_id,
