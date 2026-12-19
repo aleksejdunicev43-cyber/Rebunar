@@ -6,7 +6,6 @@ import { uploadProfileCover } from './api.js';
 import { navigate } from '../../app/router.js';
 import { getUser, setUser } from '../auth/session.js';
 import { avatarMarkup } from '../../shared/avatar.js?v=avatar-outline-20261105-1';
-import { enhanceProfileScreen } from './enhancements.js';
 import { escapeHTML, showProfileToast } from './dom.js';
 import { openProfileInfo } from './info.js';
 import { openAvatarEditor } from './avatar-editor.js';
@@ -54,9 +53,6 @@ export function renderProfileScreen(container, user, onLogout) {
           <span>Все пользователи Rebunar</span>
           <span class="profile-users-button-arrow" aria-hidden="true">›</span>
         </button>
-        <div class="profile-activity" aria-label="Статус и достижения"></div>
-
-
         <button class="profile-logout" type="button">
           Выйти из аккаунта
         </button>
@@ -114,8 +110,6 @@ export function renderProfileScreen(container, user, onLogout) {
       showProfileToast(container, error.message || 'Не удалось загрузить обложку');
     }
   });
-
-  enhanceProfileScreen(container, user);
 }
 
 
