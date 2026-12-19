@@ -743,3 +743,32 @@
 .home-discovery-retry { min-height:34px; margin-top:8px; padding:0 12px; border:1px solid rgba(145,234,178,.3); border-radius:9px; background:rgba(23,75,48,.65); color:#c8ffda; font:inherit; font-size:12px; cursor:pointer; }
 
 .home-discovery-loading { min-height:72px; display:flex; align-items:center; justify-content:center; margin:0; border:1px dashed rgba(209,255,224,.18); border-radius:13px; color:rgba(235,255,242,.6); background:rgba(5,18,12,.32); font-size:12px; }
+
+
+/* Home discovery readability: keep wallpaper art visible while protecting text. */
+.home-discovery::before {
+  content:"";
+  position:fixed;
+  z-index:-1;
+  inset:64px 0 calc(76px + env(safe-area-inset-bottom));
+  pointer-events:none;
+  background:linear-gradient(180deg,rgba(13,15,18,.42) 0%,rgba(13,15,18,.64) 44%,rgba(13,15,18,.88) 100%);
+}
+.home-discovery-heading {
+  padding:18px 16px 22px;
+  border:1px solid rgba(255,255,255,.07);
+  border-radius:18px;
+  background:linear-gradient(180deg,rgba(13,15,18,.62),rgba(13,15,18,.82));
+  box-shadow:0 12px 34px rgba(0,0,0,.2);
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+}
+.home-discovery-heading h1,
+.home-discovery-heading p {text-shadow:0 2px 12px rgba(0,0,0,.72)}
+.home-discovery-section-heading button {
+  background:rgba(13,15,18,.78);
+  color:#a5e8bd;
+}
+@media(min-width:761px) {
+  .home-discovery::before {inset:78px 0 24px}
+}
