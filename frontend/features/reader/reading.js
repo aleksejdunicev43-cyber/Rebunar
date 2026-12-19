@@ -120,6 +120,12 @@ export async function showPublicWork(panel, workId, back) {
 }
 
 async function showChapter(panel, chapterId, back) {
+  const scrollArea = panel.closest('#screen-outlet');
+  const previousPositionHandler = scrollArea?.__rebunarReaderPositionHandler;
+  if (previousPositionHandler) {
+    await previousPositionHandler.save();
+    previousPositionHandler.dispose();
+  }
   panel.replaceChildren(node('p', 'reader-loading', 'Загружаем главу…'));
   try {
     const chapter = await api.get('/reader/chapters/' + chapterId);
@@ -128,7 +134,7 @@ async function showChapter(panel, chapterId, back) {
       api.get('/reader/works/' + chapter.work_id + '/progress').catch(() => [])
     ]);
     const index = chapters.findIndex(item => item.id === chapterId);
-    const state = progress.find(item => item.chapter_id === chapterId) || { is_read: false, is_favorite: false };
+    const state = progress.find(item => item.chapter_id === chapterId) || { is_read: false, is_favorite: false, position: 0 };
     const screen = panel.closest('.reader-screen');
     screen?.classList.remove('reader-detail-mode');
     screen?.classList.add('reader-reading-mode');
@@ -165,7 +171,11 @@ async function showChapter(panel, chapterId, back) {
     listButton.setAttribute('aria-expanded', 'false');
     toolbar.append(listButton);
 
-    const returnButton = button('↩', 'reader-toolbar-button reader-toolbar-icon', back);
+    const returnButton = button('↩', 'reader-toolbar-button reader-toolbar-icon', async () => {
+      const handler = scrollArea?.__rebunarReaderPositionHandler;
+      if (handler) { await handler.save(); handler.dispose(); }
+      back();
+    });
     returnButton.setAttribute('aria-label', 'Вернуться к произведению');
     returnButton.title = 'К произведению';
     toolbar.append(returnButton);
@@ -227,8 +237,38 @@ async function showChapter(panel, chapterId, back) {
       panel.append(pages);
     }
     panel.append(toolbar);
-    const scrollArea = panel.closest('#screen-outlet');
-    if (scrollArea) scrollArea.scrollTop = 0;
+    if (scrollArea) {
+      const restorePosition = () => {
+        scrollArea.scrollTop = Math.max(0, Number(state.position) || 0);
+      };
+      requestAnimationFrame(restorePosition);
+      // Webtoon images may expand the scroll area after their first layout.
+      window.setTimeout(restorePosition, 250);
+
+      let saveTimer = null;
+      const save = () => api.post('/reader/chapters/' + chapterId + '/progress', {
+        position: Math.max(0, Math.round(scrollArea.scrollTop))
+      }).catch(() => null);
+      const onScroll = () => {
+        if (saveTimer !== null) window.clearTimeout(saveTimer);
+        saveTimer = window.setTimeout(() => {
+          saveTimer = null;
+          save();
+        }, 700);
+      };
+      const dispose = () => {
+        if (saveTimer !== null) {
+          window.clearTimeout(saveTimer);
+          saveTimer = null;
+        }
+        scrollArea.removeEventListener('scroll', onScroll);
+        if (scrollArea.__rebunarReaderPositionHandler?.chapterId === chapterId) {
+          delete scrollArea.__rebunarReaderPositionHandler;
+        }
+      };
+      scrollArea.__rebunarReaderPositionHandler = { chapterId, save, dispose };
+      scrollArea.addEventListener('scroll', onScroll, { passive: true });
+    }
   } catch (error) {
     panel.replaceChildren(node('p', 'reader-feedback is-error', error.message));
   }
