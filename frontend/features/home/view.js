@@ -649,7 +649,7 @@ function renderHomeWorkCard(work, kind) {
   const card = document.createElement('button');
   card.type = 'button';
   card.className = 'home-discovery-card';
-  card.addEventListener('click', () => navigate('reader', { category: work.category === 'webtoon' ? 'webtoons' : 'novels', workId: work.work_id || work.id }));
+  card.addEventListener('click', () => navigate('reader', { category: work.category === 'webtoon' ? 'webtoons' : 'novels', workId: work.work_id || work.id, chapterId: kind === 'continue' ? work.chapter_id : undefined }));
   const title = work.work_title || work.title || 'Без названия';
   if (work.cover_url) {
     const cover = homeElement('img', 'home-discovery-cover');
