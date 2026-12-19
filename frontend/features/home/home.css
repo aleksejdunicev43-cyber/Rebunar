@@ -739,3 +739,5 @@
 .home-discovery-card:focus-visible, .home-discovery-section-heading button:focus-visible { outline:2px solid #91eab2; outline-offset:3px; }
 @media (min-width:761px) { .home-discovery { top:78px; bottom:24px; padding:28px 28px 40px; } .home-discovery-items { grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; } .home-discovery-card-copy strong { font-size:14px; } }
 @media (max-width:360px) { .home-discovery { padding-right:11px; padding-left:11px; } .home-discovery-items { gap:7px; } .home-discovery-card-copy { padding:0 8px; } }
+
+.home-discovery-retry { min-height:34px; margin-top:8px; padding:0 12px; border:1px solid rgba(145,234,178,.3); border-radius:9px; background:rgba(23,75,48,.65); color:#c8ffda; font:inherit; font-size:12px; cursor:pointer; }
