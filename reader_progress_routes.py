@@ -28,6 +28,8 @@ def register_reader_progress_routes(app, connect, ensure_reader_tables):
         if not session.get("user_id"):
             return jsonify({"error": "Войди в аккаунт, чтобы сохранять прогресс чтения"}), 401
         data = request.get_json(silent=True) or {}
+        if not isinstance(data, dict):
+            return jsonify({"error": "Некорректные данные прогресса"}), 400
         position_provided = "position" in data
         position = data.get("position")
         if position_provided and (
