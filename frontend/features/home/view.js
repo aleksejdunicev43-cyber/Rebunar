@@ -1,6 +1,7 @@
 import { readWallpaper, writeWallpaper, deleteWallpaper } from './wallpaper-storage.js';
 import { navigate } from '../../app/router.js';
 import { subscribeToAuth } from '../auth/session.js';
+import { api } from '../../shared/api/client.js';
 
 /**
  * REBUNAR — HOME WORKSPACE
@@ -637,6 +638,60 @@ function renderHomeAppLauncher(workspace) {
   });
   paint();
 }
+function homeElement(tag, className, value) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (value !== undefined) element.textContent = value;
+  return element;
+}
+
+function renderHomeWorkCard(work, kind) {
+  const card = document.createElement('button');
+  card.type = 'button';
+  card.className = 'home-discovery-card';
+  card.addEventListener('click', () => navigate('reader', { category: work.category === 'webtoon' ? 'webtoons' : 'novels', workId: work.work_id || work.id, chapterId: kind === 'continue' ? work.chapter_id : undefined }));
+  const title = work.work_title || work.title || 'Без названия';
+  if (work.cover_url) {
+    const cover = homeElement('img', 'home-discovery-cover');
+    cover.src = work.cover_url; cover.alt = 'Обложка: ' + title; cover.loading = 'lazy'; cover.decoding = 'async'; card.append(cover);
+  } else card.append(homeElement('div', 'home-discovery-cover home-discovery-cover-empty', 'REBUNAR'));
+  const copy = homeElement('span', 'home-discovery-card-copy');
+  copy.append(homeElement('strong', '', title));
+  copy.append(homeElement('small', '', work.author_name || work.author || 'Автор Rebunar'));
+  copy.append(homeElement('span', 'home-discovery-card-meta', kind === 'continue' ? 'Продолжить · ' + (work.chapter_title || ('Глава ' + work.chapter_number)) : (work.category === 'webtoon' ? 'Вебтун' : 'Новелла')));
+  card.append(copy); return card;
+}
+
+async function loadHomeDiscovery(workspace) {
+  const feed = workspace.querySelector('.home-discovery'); if (!feed) return;
+  const sections = [{key:'continue',path:'/reader/continue',kind:'continue'},{key:'novels',path:'/reader/works?category=novel',kind:'catalog'},{key:'webtoons',path:'/reader/works?category=webtoon',kind:'catalog'}];
+  sections.forEach(item => {
+    const section = feed.querySelector('[data-home-section="' + item.key + '"]');
+    section.hidden = false;
+    section.querySelector('.home-discovery-items').replaceChildren(homeElement('p','home-discovery-loading','Загружаем…'));
+  });
+  await Promise.all(sections.map(async item => {
+    const section = feed.querySelector('[data-home-section="' + item.key + '"]');
+    const content = section.querySelector('.home-discovery-items');
+    try {
+      const works = await api.get(item.path); content.replaceChildren();
+      if (!Array.isArray(works) || !works.length) { section.hidden = true; return; }
+      section.hidden = false; works.slice(0,6).forEach(work => content.append(renderHomeWorkCard(work,item.kind)));
+    } catch (error) {
+      section.hidden = item.key === 'continue' && /401|войти|аккаунт/i.test(error.message);
+      if (!section.hidden) {
+        const feedback = homeElement('div','home-discovery-feedback');
+        feedback.append(homeElement('p','','Не удалось загрузить раздел. Проверь соединение и попробуй ещё раз.'));
+        const retry = homeElement('button','home-discovery-retry','Повторить');
+        retry.type = 'button';
+        retry.addEventListener('click', () => loadHomeDiscovery(workspace));
+        feedback.append(retry);
+        content.replaceChildren(feedback);
+      }
+    }
+  }));
+  feed.querySelector('.home-discovery-empty').hidden = [...feed.querySelectorAll('.home-discovery-section')].some(section => !section.hidden);
+}
 export function renderHomeScreen(outlet) {
   homeLayoutTouched = false;
   const shell = outlet.closest('.app-shell');
@@ -657,12 +712,19 @@ export function renderHomeScreen(outlet) {
         <span class="home-wallpaper-picker-sparkle" aria-hidden="true">✦</span>
       </button>
       <div class="home-wallpaper-status" role="status" aria-live="polite"></div>
+      <main class="home-discovery" aria-label="Открытия Rebunar">
+        <header class="home-discovery-heading"><span class="home-discovery-eyebrow">REBUNAR / DISCOVER</span><h1>Найди свою историю</h1><p>Новеллы и вебтуны, к которым хочется возвращаться.</p></header>
+        <section class="home-discovery-section" data-home-section="continue" hidden><div class="home-discovery-section-heading"><h2>Продолжить чтение</h2></div><div class="home-discovery-items"></div></section>
+        <section class="home-discovery-section" data-home-section="novels" hidden><div class="home-discovery-section-heading"><h2>Новеллы</h2><button type="button" data-home-open-reader="novels">Все →</button></div><div class="home-discovery-items"></div></section>
+        <section class="home-discovery-section" data-home-section="webtoons" hidden><div class="home-discovery-section-heading"><h2>Вебтуны</h2><button type="button" data-home-open-reader="webtoons">Все →</button></div><div class="home-discovery-items"></div></section>
+        <p class="home-discovery-empty" hidden>Первые истории скоро появятся. Rebunar начинается с авторов и их произведений.</p>
+      </main>
     </section>
   `);
 
   const workspace = host.querySelector(':scope > .home-workspace');
-  renderHomeAppLauncher(workspace);
-  syncAccountHomeLayout(workspace);
+  workspace.querySelectorAll('[data-home-open-reader]').forEach(control => control.addEventListener('click', () => navigate('reader', { category: control.dataset.homeOpenReader })));
+  loadHomeDiscovery(workspace);
   const fileInput = workspace.querySelector('.home-wallpaper-input');
   const pickerButton = workspace.querySelector('.home-wallpaper-picker');
   let holdTimer = null;
