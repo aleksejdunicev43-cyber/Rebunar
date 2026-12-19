@@ -676,7 +676,20 @@ async function loadHomeDiscovery(workspace) {
     try {
       const works = await api.get(item.path); content.replaceChildren();
       if (!Array.isArray(works) || !works.length) { section.hidden = true; return; }
-      section.hidden = false; works.slice(0,6).forEach(work => content.append(renderHomeWorkCard(work,item.kind)));
+      section.hidden = false;
+      if (item.kind === 'continue') {
+        // The API may return one progress row per chapter. Keep only the newest
+        // progress entry for each title so a novel appears once in Continue Reading.
+        const seenWorks = new Set();
+        works.forEach(work => {
+          const workId = String(work.work_id || work.id);
+          if (seenWorks.has(workId)) return;
+          seenWorks.add(workId);
+          if (seenWorks.size <= 6) content.append(renderHomeWorkCard(work, item.kind));
+        });
+      } else {
+        works.slice(0,6).forEach(work => content.append(renderHomeWorkCard(work,item.kind)));
+      }
     } catch (error) {
       section.hidden = item.key === 'continue' && /401|войти|аккаунт/i.test(error.message);
       if (!section.hidden) {
