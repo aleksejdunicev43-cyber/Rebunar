@@ -9,13 +9,14 @@ import { api } from '../../shared/api/client.js';
  */
 
 let wallpaperUrl = null;
+let wallpaperRevision = 0;
 
 
 
 
 
 async function fetchHomeSettings() {
-  const response = await fetch('/api/home/settings', { credentials: 'same-origin' });
+  const response = await fetch('/api/home/settings', { credentials: 'same-origin', cache: 'no-store' });
   if (!response.ok) throw new Error('Не удалось получить настройки аккаунта.');
   return response.json();
 }
@@ -66,17 +67,22 @@ async function syncAccountHomeLayout(workspace) {
 }
 
 async function loadAccountWallpaper(workspace) {
+  const revisionAtStart = wallpaperRevision;
   try {
     const settings = await fetchHomeSettings();
+    if (revisionAtStart !== wallpaperRevision) return;
     if (settings.logged_in && settings.wallpaper_url) {
       const response = await fetch(settings.wallpaper_url, { credentials: 'same-origin', cache: 'no-store' });
       if (!response.ok) throw new Error('Не удалось загрузить обои аккаунта.');
       const blob = await response.blob();
+      if (revisionAtStart !== wallpaperRevision) return;
       await writeWallpaper(blob);
+      if (revisionAtStart !== wallpaperRevision) return;
       applyWallpaper(workspace, blob);
       return;
     }
     const localBlob = await readWallpaper();
+    if (revisionAtStart !== wallpaperRevision) return;
     if (localBlob) {
       applyWallpaper(workspace, localBlob);
       if (settings.logged_in) {
@@ -91,6 +97,7 @@ async function loadAccountWallpaper(workspace) {
 }
 
 function applyWallpaper(workspace, blob) {
+  wallpaperRevision += 1;
   if (wallpaperUrl) URL.revokeObjectURL(wallpaperUrl);
   wallpaperUrl = blob ? URL.createObjectURL(blob) : null;
   const image = workspace.querySelector('.home-wallpaper-image');
@@ -136,16 +143,22 @@ function openWallpaperMenu(workspace, onChange) {
   const close = () => overlay.remove();
   overlay.querySelector('.wallpaper-menu-close').addEventListener('click', close);
   overlay.addEventListener('click', event => { if (event.target === overlay) close(); });
-  overlay.querySelector('[data-wallpaper-action="change"]').addEventListener('click', () => { close(); onChange(); });
+  overlay.querySelector('[data-wallpaper-action="change"]').addEventListener('click', () => { onChange(); close(); });
   overlay.querySelector('[data-wallpaper-action="remove"]').addEventListener('click', async event => {
     const button = event.currentTarget;
     button.disabled = true;
     const status = overlay.querySelector('.wallpaper-menu-status');
     status.textContent = 'Убираю обои…';
     try {
-      await deleteAccountWallpaper();
       await deleteWallpaper();
       applyWallpaper(workspace, null);
+      try {
+        await deleteAccountWallpaper();
+      } catch (syncError) {
+        showWallpaperMessage(workspace, 'Обои убраны на этом устройстве, но не удалось обновить аккаунт. Проверь соединение.', true);
+        close();
+        return;
+      }
       showWallpaperMessage(workspace, 'Установлен стандартный фон Rebunar.');
       close();
     } catch (error) {

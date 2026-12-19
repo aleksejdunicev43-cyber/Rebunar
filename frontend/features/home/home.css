@@ -192,7 +192,8 @@
   width: 1px;
   height: 1px;
   opacity: 0;
-  pointer-events: none;
+  pointer-events: auto;
+  z-index: 4;
 }
 .home-wallpaper-picker {
   position: absolute;
