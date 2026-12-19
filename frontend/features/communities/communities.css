@@ -47,3 +47,28 @@
 .creator-post-edit button{padding:8px 12px;border:1px solid rgba(38,190,125,.38);border-radius:8px;background:rgba(15,105,72,.2);color:#8be0b5;font:inherit;font-size:12px;font-weight:700}
 .creator-post-edit [data-cancel-post]{border-color:var(--border,#444);background:transparent;color:var(--text-muted,#aaa)}
 .creator-post-edit [data-edit-status]{font-size:12px;color:var(--text-muted,#aaa)}
+
+
+/* Communities: one compact create action, no duplicate empty-state CTA. */
+.communities-toolbar {align-items:center;margin:14px 0 18px}
+.community-create-button {
+  width:auto !important;
+  min-height:38px;
+  padding:8px 13px;
+  border:1px solid rgba(76,190,126,.32);
+  border-radius:10px;
+  background:#1a3025;
+  color:#b8f0cc;
+  font-size:12px;
+}
+.community-tab.is-active {
+  background:#1a3025;
+  border-color:rgba(76,190,126,.42);
+  color:#c6f5d5;
+}
+.community-empty {padding:26px 18px}
+@media(max-width:600px) {
+  .communities-toolbar {align-items:center;flex-direction:row}
+  .communities-tabs {width:auto;flex:1}
+  .community-create-button {width:auto !important;flex:0 0 auto}
+}
