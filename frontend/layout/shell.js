@@ -67,10 +67,6 @@ export function createShell(root) {
               ${navButton('reader', 'Читалка')}
               ${navButton('communities', 'Сообщества')}
             </div>
-            <div class="nav-group">
-              <span class="nav-group-title">УЧАСТНИКИ</span>
-              ${navButton('users', 'Пользователи')}
-            </div>
           </nav>
         </aside>
 
@@ -86,13 +82,6 @@ export function createShell(root) {
         ${navButton('home', 'Главная')}
         ${navButton('reader', 'Читалка')}
         ${navButton('communities', 'Сообщества')}
-        <button type="button" class="nav-item mobile-more-toggle" aria-expanded="false" aria-label="Дополнительные разделы" title="Дополнительно">
-          ${navIcons.more}
-          <span>Ещё</span>
-        </button>
-        <div class="mobile-more-menu" hidden>
-          ${navButton('users', 'Пользователи')}
-        </div>
       </nav>
 
     </div>
