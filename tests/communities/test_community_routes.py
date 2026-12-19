@@ -185,6 +185,52 @@ class CommunityRoutesTests(unittest.TestCase):
         self.assertFalse(left.get_json()["joined"])
         self.assertEqual(left.get_json()["count"], 0)
 
+
+    def test_post_creation_rejects_unknown_community(self):
+        self.sign_in()
+        response = self.client.post(
+            "/api/posts",
+            json={"title": "Публикация", "text": "Текст", "community_id": 999}
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(self.client.get("/api/posts").get_json(), [])
+
+    def test_public_feed_marks_only_current_users_own_posts(self):
+        self.sign_in()
+        own = self.client.post(
+            "/api/posts", json={"title": "Моя", "text": "Мой текст"}
+        )
+        own_id = own.get_json()["id"]
+        with self.client.session_transaction() as session:
+            session["user_id"] = 2
+            session["username"] = "other"
+        other = self.client.post(
+            "/api/posts", json={"title": "Чужая", "text": "Другой текст"}
+        )
+        self.assertEqual(other.status_code, 201)
+        posts = self.client.get("/api/posts").get_json()
+        by_id = {post["id"]: post for post in posts}
+        self.assertFalse(by_id[own_id]["is_owner"])
+        self.assertTrue(by_id[other.get_json()["id"]]["is_owner"])
+
+    def test_unknown_community_membership_returns_not_found(self):
+        self.sign_in()
+        self.assertEqual(self.client.get("/api/membership/not-real").status_code, 404)
+        self.assertEqual(self.client.post("/api/join/not-real").status_code, 404)
+        self.assertEqual(self.client.post("/api/leave/not-real").status_code, 404)
+
+    def test_membership_status_is_public_but_joined_is_user_specific(self):
+        self.sign_in()
+        self.client.post("/api/join/indie-games")
+        joined = self.client.get("/api/membership/indie-games").get_json()
+        self.assertTrue(joined["joined"])
+        self.assertEqual(joined["count"], 1)
+        with self.client.session_transaction() as session:
+            session.clear()
+        anonymous = self.client.get("/api/membership/indie-games").get_json()
+        self.assertFalse(anonymous["joined"])
+        self.assertEqual(anonymous["count"], 1)
+
     def test_membership_changes_require_login(self):
         self.assertEqual(self.client.post("/api/join/indie-games").status_code, 401)
         self.assertEqual(self.client.post("/api/leave/indie-games").status_code, 401)
