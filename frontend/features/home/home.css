@@ -741,3 +741,5 @@
 @media (max-width:360px) { .home-discovery { padding-right:11px; padding-left:11px; } .home-discovery-items { gap:7px; } .home-discovery-card-copy { padding:0 8px; } }
 
 .home-discovery-retry { min-height:34px; margin-top:8px; padding:0 12px; border:1px solid rgba(145,234,178,.3); border-radius:9px; background:rgba(23,75,48,.65); color:#c8ffda; font:inherit; font-size:12px; cursor:pointer; }
+
+.home-discovery-loading { min-height:72px; display:flex; align-items:center; justify-content:center; margin:0; border:1px dashed rgba(209,255,224,.18); border-radius:13px; color:rgba(235,255,242,.6); background:rgba(5,18,12,.32); font-size:12px; }
